@@ -6,6 +6,9 @@
   <meta name="theme-color" content="#05070a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <!-- Inline PWA Manifest so Chrome on Android can install without the search bar -->
+  <link rel="manifest" href='data:application/manifest+json,{"name":"IONIQ EV OBD2 Cluster","short_name":"IONIQ OBD2","start_url":".","display":"standalone","orientation":"any","background_color":"#05070a","theme_color":"#05070a"}' />
   <title>IONIQ EV // OBD2 CLUSTER</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -38,9 +41,12 @@
       background-color: #05070a;
       color: #f8fafc;
       font-family: 'Inter', sans-serif;
-      overflow-x: hidden;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
       margin: 0;
       padding: 0;
+      overscroll-behavior: none;
     }
     /* Custom Scrollbar for Modals */
     ::-webkit-scrollbar {
@@ -93,10 +99,10 @@
     }
   </style>
 </head>
-<body class="cluster-bg min-h-screen flex flex-col justify-between select-none">
+<body class="cluster-bg h-[100dvh] w-screen overflow-hidden flex flex-col justify-between select-none">
 
   <!-- ==================== TOP HEADER BAR ==================== -->
-  <header class="w-full border-b border-slateborder bg-[#070a0f]/95 backdrop-blur-md px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
+  <header class="w-full shrink-0 border-b border-slateborder bg-[#070a0f]/95 backdrop-blur-md px-2 sm:px-4 py-1.5 flex items-center justify-between gap-1.5 z-20 overflow-x-auto">
     <!-- Brand & Status Pill -->
     <div class="flex items-center gap-3">
       <div class="flex items-center gap-2">
@@ -164,21 +170,28 @@
         </svg>
         Profiles
       </button>
+
+      <!-- Fullscreen Toggle Button -->
+      <button id="btn-fullscreen" title="Toggle Fullscreen" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold border border-slateborder bg-[#0d121a] text-slate-200 hover:border-cyan-500/50 transition flex items-center gap-1">
+        <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+        </svg>
+      </button>
     </div>
   </header>
 
   <!-- ==================== MAIN INSTRUMENT CLUSTER ==================== -->
-  <main class="flex-1 w-full max-w-[1440px] mx-auto px-2 sm:px-5 py-3 sm:py-4 grid grid-cols-12 gap-3 sm:gap-4 items-stretch">
+  <main class="flex-1 min-h-0 w-full max-w-[1440px] mx-auto px-1.5 sm:px-3 py-1.5 sm:py-2 grid grid-cols-12 gap-1.5 sm:gap-3 items-stretch overflow-hidden">
 
     <!-- ===== FAR-LEFT VERTICAL BAR: CHARGE / PWR ===== -->
-    <section class="col-span-3 md:col-span-2 bg-[#080c12]/90 border border-slateborder rounded-2xl p-2.5 sm:p-3 flex flex-col items-center justify-between relative overflow-hidden">
-      <div class="w-full flex items-center justify-between text-[10px] font-mono font-bold tracking-widest">
+    <section class="col-span-2 md:col-span-2 min-h-0 bg-[#080c12]/90 border border-slateborder rounded-2xl p-1.5 sm:p-2.5 flex flex-col items-center justify-between relative overflow-hidden">
+      <div class="w-full shrink-0 flex items-center justify-between text-[9px] sm:text-[10px] font-mono font-bold tracking-wider">
         <span class="text-white">PWR</span>
-        <span id="max-power-label" class="text-amber-400">MAX 100</span>
+        <span id="max-power-label" class="text-amber-400 hidden sm:inline">MAX 100</span>
       </div>
 
       <!-- Vertical Segmented Bar Container -->
-      <div class="relative flex-1 w-full flex items-center justify-center my-2 min-h-[260px] sm:min-h-[340px]">
+      <div class="relative flex-1 min-h-0 w-full flex items-center justify-center my-1">
         <!-- Limit Marker: Max Power (Top) -->
         <div id="marker-max-power" class="absolute left-0 right-0 flex items-center pointer-events-none z-10 transition-all duration-300" style="bottom: 88%;">
           <div class="w-full border-t border-dashed border-amber-400/80"></div>
@@ -216,12 +229,12 @@
     </section>
 
     <!-- ===== CENTRE COLUMN (PACK / REGEN ARC + RING + TEMP GAUGE) ===== -->
-    <section class="col-span-6 md:col-span-8 flex flex-col gap-3 sm:gap-4 justify-between">
+    <section class="col-span-8 md:col-span-8 min-h-0 flex flex-col gap-1.5 sm:gap-2 justify-between overflow-hidden">
 
       <!-- Top Row: Pack Voltage/Current + Top-Right Regen Harvest Arc -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="shrink-0 grid grid-cols-2 gap-1.5 sm:gap-2">
         <!-- Pack V & A Compact Card -->
-        <div class="bg-[#080c12]/90 border border-slateborder rounded-2xl px-4 py-2.5 flex items-center justify-between">
+        <div class="bg-[#080c12]/90 border border-slateborder rounded-xl px-2.5 sm:px-4 py-1.5 flex items-center justify-between">
           <div>
             <div class="text-[10px] font-mono text-slate-400 tracking-wider">BATT DC VOLTAGE</div>
             <div class="font-mono text-lg sm:text-xl font-bold text-white mt-0.5"><span id="val-batt-volts">362.4</span> <span class="text-xs text-slate-400">V</span></div>
@@ -254,7 +267,7 @@
       </div>
 
       <!-- Centre Instrument Ring (GPS Speed + Sweeping Power/Throttle Arc + Drive Modes) -->
-      <div class="flex-1 bg-[#080c12]/80 border border-slateborder rounded-3xl p-3 sm:p-4 flex flex-col items-center justify-center relative overflow-hidden min-h-[260px] sm:min-h-[320px]">
+      <div class="flex-1 min-h-0 bg-[#080c12]/80 border border-slateborder rounded-2xl sm:rounded-3xl p-2 sm:p-3 flex flex-col items-center justify-center relative overflow-hidden">
         <!-- Subtle Radial Glow -->
         <div id="centre-glow" class="absolute w-64 h-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none transition-colors duration-300"></div>
 
@@ -273,7 +286,7 @@
         </div>
 
         <!-- Main Circular SVG Ring -->
-        <div id="centre-ring-view" class="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
+        <div id="centre-ring-view" class="relative flex-1 min-h-0 aspect-square max-h-[240px] max-w-[240px] flex items-center justify-center my-0.5">
           <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 240 240">
             <!-- Outer Tick Track -->
             <circle cx="120" cy="120" r="108" fill="none" stroke="#141c28" stroke-width="2" stroke-dasharray="3 6" />
@@ -285,9 +298,9 @@
 
           <!-- Centre Readout (GPS Speed) -->
           <div class="relative z-10 text-center flex flex-col items-center">
-            <div id="speed-source-label" class="text-[10px] font-mono tracking-[0.22em] text-slate-400 font-semibold">GPS SPEED (SIM)</div>
-            <div id="val-speed" class="font-mono text-6xl sm:text-7xl font-black text-white leading-none tracking-tight cluster-glow-white mt-0.5">0</div>
-            <div class="text-[11px] font-mono text-slate-400 tracking-widest mt-0.5">MPH</div>
+            <div id="speed-source-label" class="text-[9px] sm:text-[10px] font-mono tracking-[0.18em] text-slate-400 font-semibold">GPS SPEED (SIM)</div>
+            <div id="val-speed" class="font-mono text-4xl sm:text-6xl font-black text-white leading-none tracking-tight cluster-glow-white mt-0.5">0</div>
+            <div class="text-[10px] font-mono text-slate-400 tracking-widest mt-0.5">MPH</div>
 
             <!-- Unified Power Badge inside ring -->
             <div id="centre-pwr-badge" class="mt-2.5 px-3 py-1 rounded-full border border-slate-700 bg-[#0d1420] font-mono text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
@@ -344,7 +357,7 @@
 
       </div>
       <!-- Battery Temperature Fast-Charge Readiness Gauge (Symmetrical Optimal Center) -->
-      <div class="bg-[#080c12]/90 border border-slateborder rounded-2xl px-4 py-3 flex flex-col gap-2.5">
+      <div class="shrink-0 bg-[#080c12]/90 border border-slateborder rounded-xl sm:rounded-2xl px-2.5 sm:px-4 py-1.5 sm:py-2 flex flex-col gap-1.5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             <div id="temp-icon-box" class="w-10 h-10 rounded-xl border border-emerald-500/40 bg-emerald-500/10 flex items-center justify-center shrink-0">
@@ -384,7 +397,7 @@
         </div>
 
         <!-- Quick Mock Temperature Presets (Visible in Mock Mode) -->
-        <div id="mock-temp-presets" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slateborder/70">
+        <div id="mock-temp-presets" class="hidden sm:flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slateborder/70">
           <span class="text-[9px] font-mono text-slate-500 tracking-wider uppercase">Mock Temp Test:</span>
           <div class="flex flex-wrap items-center gap-1.5">
             <button data-temp="5" class="temp-preset-btn px-2 py-0.5 rounded text-[10px] font-mono border border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500/20 transition">Cold 5°C</button>
@@ -400,15 +413,15 @@
     </section>
 
     <!-- ===== FAR-RIGHT VERTICAL BAR: SOC (0 to 1) ===== -->
-    <section class="col-span-3 md:col-span-2 bg-[#080c12]/90 border border-slateborder rounded-2xl p-2.5 sm:p-3 flex flex-col items-center justify-between relative overflow-hidden">
-      <div class="w-full flex items-center justify-between text-[10px] font-mono font-bold tracking-widest">
+    <section class="col-span-2 md:col-span-2 min-h-0 bg-[#080c12]/90 border border-slateborder rounded-2xl p-1.5 sm:p-2.5 flex flex-col items-center justify-between relative overflow-hidden">
+      <div class="w-full shrink-0 flex items-center justify-between text-[9px] sm:text-[10px] font-mono font-bold tracking-wider">
         <span class="text-white">SOC</span>
         <span class="text-cyan-400">1</span>
       </div>
 
       <!-- Vertical Segmented Bar Container -->
-      <div class="relative flex-1 w-full flex items-center justify-center my-2 min-h-[260px] sm:min-h-[340px]">
-        <div id="bar-soc" class="w-10 sm:w-14 h-full flex flex-col-reverse justify-between gap-[4px] py-1">
+      <div class="relative flex-1 min-h-0 w-full flex items-center justify-center my-1">
+        <div id="bar-soc" class="w-8 sm:w-14 h-full flex flex-col-reverse justify-between gap-[2px] sm:gap-[4px] py-0.5">
           <!-- JS injects 20 segments -->
         </div>
       </div>
@@ -436,8 +449,8 @@
   </main>
 
   <!-- ==================== SECONDARY / STATUS STRIP (BOTTOM) ==================== -->
-  <footer class="w-full border-t border-slateborder bg-[#070a0f]/95 px-3 sm:px-5 py-2.5">
-    <div class="max-w-[1440px] mx-auto grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+  <footer class="w-full shrink-0 border-t border-slateborder bg-[#070a0f]/95 px-2 sm:px-4 py-1.5">
+    <div class="max-w-[1440px] mx-auto grid grid-cols-3 lg:grid-cols-6 gap-1.5 sm:gap-2">
       <!-- Max Cell V -->
       <div class="bg-[#0b1017] border border-slateborder rounded-xl px-3 py-1.5 flex items-center justify-between">
         <div>
@@ -1454,6 +1467,17 @@
     });
 
     // Initial boot log
+    // Fullscreen toggle (backup if launched from a regular Chrome tab)
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {
+          showToast('Fullscreen blocked — re-install from Chrome menu.');
+        });
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+
     appendLog('SYSTEM: IONIQ EV OBD2 Cluster initialized (Read-Only SafetyFilter active).');
     appendLog('SYSTEM: MockTelemetrySimulator running — 16 Hyundai 7E4 PIDs loaded.');
   </script>
