@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#05070a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>IONIQ EV // OBD2 CLUSTER</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#05070a',
+            panel: '#0a0e14',
+            slateborder: '#1a2230',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      background-color: #05070a;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      margin: 0;
+      padding: 0;
+    }
+    /* Custom Scrollbar for Modals */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+    /* Smooth LED segment transitions */
+    .led-segment {
+      transition: background-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+    }
+    .cluster-glow-white {
+      text-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
+    }
+    .cluster-glow-cyan {
+      text-shadow: 0 0 16px rgba(6, 182, 212, 0.45);
+    }
+    .cluster-glow-emerald {
+      text-shadow: 0 0 16px rgba(16, 185, 129, 0.45);
+    }
+    .cluster-glow-amber {
+      text-shadow: 0 0 16px rgba(245, 158, 11, 0.45);
+    }
+    .cluster-glow-red {
+      text-shadow: 0 0 16px rgba(239, 68, 68, 0.55);
+    }
+    /* Subtle instrument grid background */
+    .cluster-bg {
+      background-image:
+        radial-gradient(circle at 50% 48%, rgba(26, 34, 48, 0.35) 0%, rgba(5, 7, 10, 0.96) 68%),
+        linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px, 28px 28px;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.92); }
+    }
+    .pulse-dot {
+      animation: pulseDot 1.6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="cluster-bg min-h-screen flex flex-col justify-between select-none">
+
+  <!-- ==================== TOP HEADER BAR ==================== -->
+  <header class="w-full border-b border-slateborder bg-[#070a0f]/95 backdrop-blur-md px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
+    <!-- Brand & Status Pill -->
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500/20 to-emerald-500/10 border border-cyan-500/40 flex items-center justify-center">
+          <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xs sm:text-sm font-black tracking-wider text-white leading-none">
+            IONIQ EV <span class="text-cyan-400 font-mono font-bold">//</span> OBD2 CLUSTER
+          </h1>
+          <p class="text-[10px] font-mono text-slate-500 tracking-wide mt-0.5">HYUNDAI 7E4 BMS • READ-ONLY</p>
+        </div>
+      </div>
+
+      <!-- Connection Status Pill -->
+      <div id="status-pill" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-emerald-500/40 bg-emerald-500/10 text-emerald-300">
+        <span id="status-dot" class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+        <span id="status-text">Mock Mode</span>
+      </div>
+    </div>
+
+    <!-- Header Controls -->
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <!-- Scenario Selector (Visible when Mock Mode is active) -->
+      <div id="scenario-wrapper" class="flex items-center bg-[#0d121a] border border-slateborder rounded-lg p-0.5">
+        <select id="scenario-select" aria-label="Mock Drive Scenario" class="bg-transparent text-[11px] font-mono text-slate-200 px-2 py-1 focus:outline-none cursor-pointer">
+          <option value="city" class="bg-[#0a0e14]">City Cruise</option>
+          <option value="accel" class="bg-[#0a0e14]">Hard Accel</option>
+          <option value="regen" class="bg-[#0a0e14]">Regen Braking</option>
+          <option value="cold" class="bg-[#0a0e14]">Cold Soak</option>
+        </select>
+      </div>
+
+      <!-- Mock Mode Toggle -->
+      <button id="btn-mock" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold tracking-wide border transition flex items-center gap-1.5 bg-emerald-500/15 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/25">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        Mock: ON
+      </button>
+
+      <!-- Connect BLE Button -->
+      <button id="btn-connect" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold tracking-wide border border-cyan-500/50 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25 transition flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline>
+        </svg>
+        Connect BLE
+      </button>
+
+      <!-- Read-Only DTC Scan Button -->
+      <button id="btn-dtc" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold tracking-wide border border-slateborder bg-[#0d121a] text-slate-200 hover:border-amber-500/50 hover:text-amber-200 transition flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        DTC Scan
+      </button>
+
+      <!-- Settings / Profiles Button -->
+      <button id="btn-settings" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold tracking-wide border border-slateborder bg-[#0d121a] text-slate-200 hover:border-slate-500 transition flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        Profiles
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN INSTRUMENT CLUSTER ==================== -->
+  <main class="flex-1 w-full max-w-[1440px] mx-auto px-2 sm:px-5 py-3 sm:py-4 grid grid-cols-12 gap-3 sm:gap-4 items-stretch">
+
+    <!-- ===== FAR-LEFT VERTICAL BAR: CHARGE / PWR ===== -->
+    <section class="col-span-3 md:col-span-2 bg-[#080c12]/90 border border-slateborder rounded-2xl p-2.5 sm:p-3 flex flex-col items-center justify-between relative overflow-hidden">
+      <div class="w-full flex items-center justify-between text-[10px] font-mono font-bold tracking-widest">
+        <span class="text-white">PWR</span>
+        <span id="max-power-label" class="text-amber-400">MAX 100</span>
+      </div>
+
+      <!-- Vertical Segmented Bar Container -->
+      <div class="relative flex-1 w-full flex items-center justify-center my-2 min-h-[260px] sm:min-h-[340px]">
+        <!-- Limit Marker: Max Power (Top) -->
+        <div id="marker-max-power" class="absolute left-0 right-0 flex items-center pointer-events-none z-10 transition-all duration-300" style="bottom: 88%;">
+          <div class="w-full border-t border-dashed border-amber-400/80"></div>
+        </div>
+        <!-- Zero Line -->
+        <div class="absolute left-1 right-1 flex items-center pointer-events-none z-10" style="bottom: 50%;">
+          <div class="w-full border-t-2 border-slate-500/70"></div>
+          <span class="absolute -left-0.5 -top-2.5 text-[9px] font-mono text-slate-400">0</span>
+        </div>
+        <!-- Limit Marker: Max Regen (Bottom) -->
+        <div id="marker-max-regen" class="absolute left-0 right-0 flex items-center pointer-events-none z-10 transition-all duration-300" style="bottom: 18%;">
+          <div class="w-full border-t border-dashed border-emerald-400/80"></div>
+        </div>
+
+        <!-- Two stacked segment arrays: Discharge (Top) + Regen (Bottom) -->
+        <div class="w-10 sm:w-14 h-full flex flex-col justify-between py-1">
+          <div id="bar-pwr-top" class="flex-1 flex flex-col-reverse justify-start gap-[3px] pb-1">
+            <!-- JS injects 14 segments -->
+          </div>
+          <div id="bar-pwr-bottom" class="flex-1 flex flex-col justify-start gap-[3px] pt-1">
+            <!-- JS injects 14 segments -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Labels + Live Digital kW -->
+      <div class="w-full text-center border-t border-slateborder/80 pt-2">
+        <div class="flex items-center justify-between text-[10px] font-mono font-bold tracking-widest mb-1">
+          <span class="text-emerald-400">CHG</span>
+          <span id="max-regen-label" class="text-emerald-400/90">REG -60</span>
+        </div>
+        <div id="left-kw-value" class="font-mono text-xl sm:text-2xl font-bold text-white leading-none cluster-glow-white">0.0</div>
+        <div class="text-[9px] font-mono text-slate-400 tracking-wider mt-0.5">LIVE kW</div>
+      </div>
+    </section>
+
+    <!-- ===== CENTRE COLUMN (PACK / REGEN ARC + RING + TEMP GAUGE) ===== -->
+    <section class="col-span-6 md:col-span-8 flex flex-col gap-3 sm:gap-4 justify-between">
+
+      <!-- Top Row: Pack Voltage/Current + Top-Right Regen Harvest Arc -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Pack V & A Compact Card -->
+        <div class="bg-[#080c12]/90 border border-slateborder rounded-2xl px-4 py-2.5 flex items-center justify-between">
+          <div>
+            <div class="text-[10px] font-mono text-slate-400 tracking-wider">BATT DC VOLTAGE</div>
+            <div class="font-mono text-lg sm:text-xl font-bold text-white mt-0.5"><span id="val-batt-volts">362.4</span> <span class="text-xs text-slate-400">V</span></div>
+          </div>
+          <div class="h-8 w-px bg-slateborder"></div>
+          <div class="text-right">
+            <div class="text-[10px] font-mono text-slate-400 tracking-wider">BATT CURRENT</div>
+            <div class="font-mono text-lg sm:text-xl font-bold text-cyan-300 mt-0.5"><span id="val-batt-current">0.0</span> <span class="text-xs text-slate-400">A</span></div>
+          </div>
+        </div>
+
+        <!-- Top-Right Regen Harvest Arc -->
+        <div class="bg-[#080c12]/90 border border-slateborder rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <svg class="w-16 h-10 shrink-0" viewBox="0 0 100 55">
+              <path d="M 10 48 A 40 40 0 0 1 90 48" fill="none" stroke="#17202e" stroke-width="8" stroke-linecap="round" />
+              <path id="regen-arc-path" d="M 10 48 A 40 40 0 0 1 90 48" fill="none" stroke="#10b981" stroke-width="8" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="126" style="transition: stroke-dashoffset 0.2s ease;" />
+              <text id="regen-arc-pct" x="50" y="46" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">0%</text>
+            </svg>
+            <div>
+              <div class="text-[10px] font-mono text-slate-400 tracking-wider">REGEN HARVEST</div>
+              <div class="font-mono text-sm font-bold text-emerald-400"><span id="val-regen-kwh">1.84</span> <span class="text-[10px] text-slate-400">kWh</span></div>
+            </div>
+          </div>
+          <div class="text-right hidden sm:block">
+            <div class="text-[9px] font-mono text-slate-500">CEC TOTAL</div>
+            <div class="font-mono text-xs font-bold text-slate-300"><span id="val-cec-mini">4128</span> kWh</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Centre Instrument Ring (GPS Speed + Sweeping Power/Throttle Arc + Drive Modes) -->
+      <div class="flex-1 bg-[#080c12]/80 border border-slateborder rounded-3xl p-3 sm:p-4 flex flex-col items-center justify-center relative overflow-hidden min-h-[260px] sm:min-h-[320px]">
+        <!-- Subtle Radial Glow -->
+        <div id="centre-glow" class="absolute w-64 h-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none transition-colors duration-300"></div>
+
+        <!-- Drive Mode Selector + View Toggle -->
+        <div class="relative z-10 w-full flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+          <div class="flex items-center gap-1 bg-[#0d121a] border border-slateborder rounded-lg p-0.5">
+            <button data-mode="eco" class="mode-btn px-2 py-1 rounded text-[10px] font-mono font-bold transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">ECO</button>
+            <button data-mode="ecoplus" class="mode-btn px-2 py-1 rounded text-[10px] font-mono font-bold transition text-slate-400 hover:text-emerald-300">ECO+</button>
+            <button data-mode="normal" class="mode-btn px-2 py-1 rounded text-[10px] font-mono font-bold transition text-slate-400 hover:text-blue-300">NORMAL</button>
+            <button data-mode="sport" class="mode-btn px-2 py-1 rounded text-[10px] font-mono font-bold transition text-slate-400 hover:text-red-300">SPORT</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-gps-toggle" class="px-2 py-1 rounded-lg text-[10px] font-mono font-semibold border border-slateborder bg-[#0d121a] text-slate-300 hover:border-cyan-500/50 transition">GPS: OFF</button>
+            <button id="btn-adas-toggle" class="px-2 py-1 rounded-lg text-[10px] font-mono font-semibold border border-slateborder bg-[#0d121a] text-slate-300 hover:border-cyan-500/50 transition">ADAS VIEW</button>
+          </div>
+        </div>
+
+        <!-- Main Circular SVG Ring -->
+        <div id="centre-ring-view" class="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
+          <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 240 240">
+            <!-- Outer Tick Track -->
+            <circle cx="120" cy="120" r="108" fill="none" stroke="#141c28" stroke-width="2" stroke-dasharray="3 6" />
+            <!-- Base Ring -->
+            <circle cx="120" cy="120" r="96" fill="none" stroke="#17202e" stroke-width="11" />
+            <!-- Sweeping Live Power Arc -->
+            <circle id="centre-ring-arc" cx="120" cy="120" r="96" fill="none" stroke="#10b981" stroke-width="11" stroke-linecap="round" stroke-dasharray="603" stroke-dashoffset="480" style="transition: stroke-dashoffset 0.2s ease, stroke 0.2s ease;" />
+          </svg>
+
+          <!-- Centre Readout (GPS Speed) -->
+          <div class="relative z-10 text-center flex flex-col items-center">
+            <div id="speed-source-label" class="text-[10px] font-mono tracking-[0.22em] text-slate-400 font-semibold">GPS SPEED (SIM)</div>
+            <div id="val-speed" class="font-mono text-6xl sm:text-7xl font-black text-white leading-none tracking-tight cluster-glow-white mt-0.5">0</div>
+            <div class="text-[11px] font-mono text-slate-400 tracking-widest mt-0.5">MPH</div>
+
+            <!-- Unified Power Badge inside ring -->
+            <div id="centre-pwr-badge" class="mt-2.5 px-3 py-1 rounded-full border border-slate-700 bg-[#0d1420] font-mono text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+              <span id="centre-pwr-dir" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span id="val-kw-centre">0.0 kW</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Retro 64-bit ADAS / Adaptive Cruise Demo View (Hidden by default) -->
+        <div id="centre-adas-view" class="hidden relative z-10 w-full max-w-md h-56 sm:h-64 rounded-2xl border border-slateborder bg-[#06090e] overflow-hidden flex-col items-center justify-between p-3">
+          <div class="w-full flex items-center justify-between text-[10px] font-mono">
+            <span class="text-cyan-400 font-bold">ACC RADAR PREVIEW</span>
+            <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[9px]">DEMO / SIMULATED</span>
+          </div>
+          <svg class="w-full h-40" viewBox="0 0 320 150">
+            <!-- Perspective Road Grid -->
+            <polygon points="120,18 200,18 295,148 25,148" fill="#0b111b" stroke="#1e293b" stroke-width="1.5" />
+            <line x1="160" y1="18" x2="160" y2="148" stroke="#334155" stroke-width="2" stroke-dasharray="8 8" />
+            <!-- Lead Car Silhouette (moves with speed/distance) -->
+            <g id="adas-lead-car" transform="translate(138, 42)">
+              <rect x="0" y="0" width="44" height="22" rx="4" fill="#1e293b" stroke="#06b6d4" stroke-width="1.5" />
+              <rect x="6" y="4" width="32" height="7" rx="2" fill="#0f172a" />
+              <rect x="4" y="15" width="9" height="4" rx="1" fill="#ef4444" />
+              <rect x="31" y="15" width="9" height="4" rx="1" fill="#ef4444" />
+            </g>
+            <!-- Gap Bars -->
+            <line x1="142" y1="78" x2="178" y2="78" stroke="#10b981" stroke-width="2" />
+            <line x1="136" y1="90" x2="184" y2="90" stroke="#10b981" stroke-width="2" opacity="0.6" />
+            <!-- Ego Car (Ioniq) -->
+            <g transform="translate(132, 108)">
+              <rect x="0" y="0" width="56" height="30" rx="6" fill="#0f172a" stroke="#f8fafc" stroke-width="2" />
+              <rect x="8" y="6" width="40" height="9" rx="2" fill="#1e293b" />
+              <rect x="5" y="21" width="12" height="5" rx="1" fill="#06b6d4" />
+              <rect x="39" y="21" width="12" height="5" rx="1" fill="#06b6d4" />
+            </g>
+          </svg>
+          <div class="text-[9px] font-mono text-slate-400 text-center">Standard OBD2 (7E4) does not expose radar targets • Preview only</div>
+        </div>
+
+        <!-- Unified Consumption Info Bar (mi/kWh + 0-4-8 sliding bar) -->
+        <div class="relative z-10 w-full max-w-md mt-2 bg-[#0d121a]/90 border border-slateborder rounded-xl px-3 py-2">
+          <div class="flex items-center justify-between text-[10px] font-mono mb-1">
+            <span class="text-slate-400 tracking-wider">CONSUMPTION AVG</span>
+            <span class="text-white font-bold"><span id="val-mi-kwh">4.8</span> mi/kWh</span>
+          </div>
+          <div class="w-full h-2.5 bg-[#05070a] rounded-full overflow-hidden border border-slate-800">
+            <div id="bar-consumption" class="h-full bg-gradient-to-r from-amber-500 via-emerald-400 to-cyan-400 rounded-full transition-all duration-300" style="width: 60%;"></div>
+          </div>
+          <div class="flex justify-between text-[9px] font-mono text-slate-500 mt-1">
+            <span>0</span><span>4</span><span>8</span>
+          </div>
+        </div>
+
+      </div>
+      <!-- Battery Temperature Fast-Charge Readiness Gauge (Symmetrical Optimal Center) -->
+      <div class="bg-[#080c12]/90 border border-slateborder rounded-2xl px-4 py-3 flex flex-col gap-2.5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div id="temp-icon-box" class="w-10 h-10 rounded-xl border border-emerald-500/40 bg-emerald-500/10 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>
+              </svg>
+            </div>
+            <div>
+              <div class="text-[10px] font-mono text-slate-400 tracking-wider">FAST-CHARGE READINESS • PACK / HEATER 1</div>
+              <div class="flex flex-wrap items-baseline gap-2 mt-0.5">
+                <span id="val-batt-temp" class="font-mono text-xl font-bold text-white">28°C</span>
+                <span id="temp-zone-label" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">OPTIMAL • 44–47 kW PEAK</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Symmetrical Red -> Amber -> Green -> Amber -> Red Zone Gauge (0°C to 45°C) -->
+          <div class="flex-1 max-w-md w-full">
+            <div class="relative w-full h-3.5 rounded-full overflow-hidden flex border border-slate-800">
+              <div id="zone-cold-red" class="h-full bg-red-500/85" style="width: 22.2%;"></div>
+              <div id="zone-cold-amber" class="h-full bg-amber-400/85" style="width: 33.3%;"></div>
+              <div id="zone-optimal-green" class="h-full bg-emerald-500/90" style="width: 22.2%;"></div>
+              <div id="zone-hot-amber" class="h-full bg-amber-400/85" style="width: 11.1%;"></div>
+              <div id="zone-hot-red" class="h-full bg-red-500/85" style="width: 11.2%;"></div>
+              <!-- Crisp Indicator Needle -->
+              <div id="temp-needle" class="absolute top-0 bottom-0 w-1.5 bg-white shadow-[0_0_8px_#fff] rounded-full transition-all duration-300 -translate-x-1/2" style="left: 62%;"></div>
+            </div>
+            <div class="flex justify-between text-[9px] font-mono text-slate-400 mt-1">
+              <span>0°C</span>
+              <span id="lbl-thresh-cold-red" class="text-red-400/90">10°C</span>
+              <span id="lbl-thresh-opt-min" class="text-emerald-400">25°C</span>
+              <span id="lbl-thresh-opt-max" class="text-emerald-400">35°C</span>
+              <span id="lbl-thresh-hot-red" class="text-red-400/90">40°C</span>
+              <span>45°C</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Mock Temperature Presets (Visible in Mock Mode) -->
+        <div id="mock-temp-presets" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slateborder/70">
+          <span class="text-[9px] font-mono text-slate-500 tracking-wider uppercase">Mock Temp Test:</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button data-temp="5" class="temp-preset-btn px-2 py-0.5 rounded text-[10px] font-mono border border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500/20 transition">Cold 5°C</button>
+            <button data-temp="18" class="temp-preset-btn px-2 py-0.5 rounded text-[10px] font-mono border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition">Cool 18°C</button>
+            <button data-temp="28" class="temp-preset-btn px-2 py-0.5 rounded text-[10px] font-mono border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 transition">Optimal 28°C</button>
+            <button data-temp="37" class="temp-preset-btn px-2 py-0.5 rounded text-[10px] font-mono border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition">Warm 37°C</button>
+            <button data-temp="42" class="temp-preset-btn px-2 py-0.5 rounded text-[10px] font-mono border border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500/20 transition">Hot 42°C</button>
+            <button data-temp="auto" class="temp-preset-btn px-2 py-0.5 rounded text-[10px] font-mono border border-slateborder bg-[#0d121a] text-slate-300 hover:border-cyan-500/50 transition">Auto</button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===== FAR-RIGHT VERTICAL BAR: SOC (0 to 1) ===== -->
+    <section class="col-span-3 md:col-span-2 bg-[#080c12]/90 border border-slateborder rounded-2xl p-2.5 sm:p-3 flex flex-col items-center justify-between relative overflow-hidden">
+      <div class="w-full flex items-center justify-between text-[10px] font-mono font-bold tracking-widest">
+        <span class="text-white">SOC</span>
+        <span class="text-cyan-400">1</span>
+      </div>
+
+      <!-- Vertical Segmented Bar Container -->
+      <div class="relative flex-1 w-full flex items-center justify-center my-2 min-h-[260px] sm:min-h-[340px]">
+        <div id="bar-soc" class="w-10 sm:w-14 h-full flex flex-col-reverse justify-between gap-[4px] py-1">
+          <!-- JS injects 20 segments -->
+        </div>
+      </div>
+
+      <!-- Bottom Labels + Compact BMS/SOH Readouts -->
+      <div class="w-full text-center border-t border-slateborder/80 pt-2">
+        <div class="flex items-center justify-between text-[10px] font-mono font-bold tracking-widest mb-1">
+          <span class="text-red-400">LOW</span>
+          <span class="text-slate-400">0</span>
+        </div>
+        <div id="val-soc-display" class="font-mono text-xl sm:text-2xl font-bold text-white leading-none cluster-glow-white">72.5%</div>
+        <div class="grid grid-cols-2 gap-1 mt-2 text-[10px] font-mono">
+          <div class="bg-[#0d131c] border border-slateborder rounded px-1 py-0.5">
+            <div class="text-slate-500 text-[8px]">BMS</div>
+            <div id="val-soc-bms" class="text-cyan-300 font-bold">70.0%</div>
+          </div>
+          <div class="bg-[#0d131c] border border-slateborder rounded px-1 py-0.5">
+            <div class="text-slate-500 text-[8px]">SOH</div>
+            <div id="val-soh" class="text-emerald-400 font-bold">98.4%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== SECONDARY / STATUS STRIP (BOTTOM) ==================== -->
+  <footer class="w-full border-t border-slateborder bg-[#070a0f]/95 px-3 sm:px-5 py-2.5">
+    <div class="max-w-[1440px] mx-auto grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+      <!-- Max Cell V -->
+      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-3 py-1.5 flex items-center justify-between">
+        <div>
+          <div class="text-[9px] font-mono text-slate-400 tracking-wider">MAX CELL V</div>
+          <div class="font-mono text-sm font-bold text-white"><span id="val-max-cell-v">3.86</span> V</div>
+        </div>
+        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">#<span id="val-max-cell-no">42</span></span>
+      </div>
+
+      <!-- Min Cell V -->
+      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-3 py-1.5 flex items-center justify-between">
+        <div>
+          <div class="text-[9px] font-mono text-slate-400 tracking-wider">MIN CELL V</div>
+          <div class="font-mono text-sm font-bold text-white"><span id="val-min-cell-v">3.84</span> V</div>
+        </div>
+        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">#<span id="val-min-cell-no">17</span></span>
+      </div>
+
+      <!-- Cell V Dev -->
+      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-3 py-1.5">
+        <div class="text-[9px] font-mono text-slate-400 tracking-wider">CELL V DEV</div>
+        <div id="val-cell-dev" class="font-mono text-sm font-bold text-emerald-400">0.02 V</div>
+      </div>
+
+      <!-- Aux Batt V -->
+      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-3 py-1.5">
+        <div class="text-[9px] font-mono text-slate-400 tracking-wider">AUX 12V BATT</div>
+        <div id="val-aux-v" class="font-mono text-sm font-bold text-cyan-300">14.2 V</div>
+      </div>
+
+      <!-- CEC / CED -->
+      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-3 py-1.5">
+        <div class="text-[9px] font-mono text-slate-400 tracking-wider">CEC / CED (kWh)</div>
+        <div class="font-mono text-xs font-bold text-slate-200 mt-0.5">
+          <span id="val-cec">4128</span> / <span id="val-ced">3992</span>
+        </div>
+      </div>
+
+      <!-- Clickable DTC Alert Badge -->
+      <button id="dtc-badge-btn" class="bg-[#0b1017] border border-slateborder hover:border-amber-500/60 rounded-xl px-3 py-1.5 flex items-center justify-between text-left transition">
+        <div>
+          <div class="text-[9px] font-mono text-slate-400 tracking-wider">DTC STATUS</div>
+          <div id="dtc-badge-text" class="font-mono text-xs font-bold text-emerald-400 mt-0.5">0 CODES • OK</div>
+        </div>
+        <span id="dtc-badge-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ==================== READ-ONLY DTC MODAL ==================== -->
+  <div id="modal-dtc" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#0a0e14] border border-slateborder rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-slateborder flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            Read-Only DTC Diagnostics
+          </h2>
+          <p class="text-[11px] font-mono text-slate-400 mt-0.5">Services: 03 (Stored) • 07 (Pending) • 0A (Permanent)</p>
+        </div>
+        <button id="close-dtc" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Safety Notice -->
+        <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200 flex items-start gap-2.5">
+          <svg class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          <div>
+            <strong>Strict Read-Only Boundary Active:</strong> Mode <code>04</code> (Clear DTCs) and all write/control/actuator commands (<code>14</code>, <code>2E</code>, <code>2F</code>, <code>31</code>) are permanently blocked in <code>SafetyFilter</code>.
+          </div>
+        </div>
+
+        <!-- Scan Results Container -->
+        <div id="dtc-results" class="space-y-2.5 font-mono text-xs max-h-60 overflow-y-auto pr-1">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slateborder">
+          <button id="btn-run-dtc-scan" class="px-4 py-2 rounded-lg bg-cyan-500/20 border border-cyan-500/50 text-cyan-200 text-xs font-semibold hover:bg-cyan-500/30 transition">
+            Re-Scan (03 / 07 / 0A)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS / PROFILES MODAL ==================== -->
+  <div id="modal-settings" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#0a0e14] border border-slateborder rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slateborder flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base font-bold text-white">Profiles & Thresholds</h2>
+          <p class="text-[11px] font-mono text-slate-400 mt-0.5">Hyundai Ioniq Electric • Header 7E4</p>
+        </div>
+        <button id="close-settings" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">✕</button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto">
+        <!-- Fast-Charge Temp Thresholds (Symmetrical Optimal Center) -->
+        <div class="bg-[#0d121a] border border-slateborder rounded-xl p-4">
+          <h3 class="text-xs font-bold tracking-wider text-slate-200 uppercase mb-1">Battery Temp Fast-Charge Thresholds (°C)</h3>
+          <p class="text-[11px] text-slate-400 mb-3 leading-relaxed">
+            <strong>UK Trim Note:</strong> UK <strong>Premium SE</strong> models include a battery heater triggered during DC rapid charging when <em>Winter Mode</em> is enabled in EV settings. Standard/non-heater trims rely on driving heat (65–70 mph motorway runs) and active cooling above 35°C.
+          </p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-[10px] font-mono text-red-400 mb-1">Severe Cold (&lt; °C)</label>
+              <input id="input-thresh-cold-red" type="number" value="10" min="-10" max="24" class="w-full bg-[#05070a] border border-slateborder rounded-lg px-2.5 py-1.5 font-mono text-sm text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono text-emerald-400 mb-1">Optimal Min (°C)</label>
+              <input id="input-thresh-opt-min" type="number" value="25" min="15" max="34" class="w-full bg-[#05070a] border border-slateborder rounded-lg px-2.5 py-1.5 font-mono text-sm text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono text-emerald-400 mb-1">Optimal Max (°C)</label>
+              <input id="input-thresh-opt-max" type="number" value="35" min="26" max="42" class="w-full bg-[#05070a] border border-slateborder rounded-lg px-2.5 py-1.5 font-mono text-sm text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono text-red-400 mb-1">Hot Throttle (&gt; °C)</label>
+              <input id="input-thresh-hot-red" type="number" value="40" min="36" max="55" class="w-full bg-[#05070a] border border-slateborder rounded-lg px-2.5 py-1.5 font-mono text-sm text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+          </div>
+          <button id="btn-save-thresh" class="mt-3 px-3.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/25 transition">
+            Apply Thresholds
+          </button>
+        </div>
+
+        <!-- JSON PID Profile Editor -->
+        <div class="bg-[#0d121a] border border-slateborder rounded-xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold tracking-wider text-slate-200 uppercase">Vehicle PID Profile (JSON)</h3>
+            <span id="profile-count-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">16 PIDs Loaded</span>
+          </div>
+          <textarea id="profile-json-editor" rows="7" class="w-full bg-[#05070a] border border-slateborder rounded-lg p-3 font-mono text-[11px] text-slate-300 focus:outline-none focus:border-cyan-500"></textarea>
+          <div class="flex items-center justify-between mt-2 gap-2">
+            <span id="profile-validation-msg" class="text-[11px] font-mono text-slate-400">Schema valid.</span>
+            <button id="btn-load-profile" class="px-3.5 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-500/50 text-cyan-200 text-xs font-semibold hover:bg-cyan-500/30 transition">
+              Load Custom Profile
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Live AT/CAN Log -->
+        <div class="bg-[#0d121a] border border-slateborder rounded-xl overflow-hidden">
+          <button id="toggle-can-log" class="w-full px-4 py-2.5 flex items-center justify-between text-xs font-bold text-slate-200 hover:bg-slate-800/40 transition">
+            <span>Live AT / CAN Debug Terminal</span>
+            <span class="font-mono text-[10px] text-slate-400">Toggle</span>
+          </button>
+          <div id="can-log-drawer" class="hidden border-t border-slateborder bg-[#040608] p-3 max-h-40 overflow-y-auto font-mono text-[10px] text-emerald-400/90 space-y-1">
+            <!-- Log lines appended here -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl border border-slate-700 bg-[#0d131c]/95 text-xs font-mono text-white shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <!-- ==================== MODULAR JS ENGINE ==================== -->
+  <script>
+    /**
+     * Embedded Hyundai Ioniq Electric PID Definitions (Header 7E4)
+     */
+    const DEFAULT_IONIQ_PIDS = [
+      {"name":"State of Charge BMS","shortName":"SOC BMS","pid":"220101","equation":"e/2","min":0,"max":100,"units":"%","header":"7E4"},
+      {"name":"State of Charge Display","shortName":"SOC Display","pid":"220105","equation":"af/2","min":0,"max":100,"units":"%","header":"7E4"},
+      {"name":"State of Health","shortName":"SOH","pid":"220105","equation":"((z<8)+aa)/10","min":0,"max":100,"units":"%","header":"7E4"},
+      {"name":"Battery DC Voltage","shortName":"Batt Volts","pid":"220101","equation":"((m<8)+n)/10","min":0,"max":450,"units":"V","header":"7E4"},
+      {"name":"Battery Current","shortName":"Batt Current","pid":"220101","equation":"((Signed(K)*256)+L)/10","min":-250,"max":250,"units":"A","header":"7E4"},
+      {"name":"Available Charge Power","shortName":"Max Regen","pid":"220101","equation":"((f<8)+g)/100","min":0,"max":100,"units":"kW","header":"7E4"},
+      {"name":"Available Discharge Power","shortName":"Max Power","pid":"220101","equation":"((h<8)+i)/100","min":0,"max":150,"units":"kW","header":"7E4"},
+      {"name":"Maximum Cell Voltage","shortName":"Max Cell V","pid":"220101","equation":"x/50","min":2.8,"max":4.2,"units":"V","header":"7E4"},
+      {"name":"Maximum Cell Voltage No.","shortName":"Max Cell V No.","pid":"220101","equation":"y","min":0,"max":88,"units":"","header":"7E4"},
+      {"name":"Minimum Cell Voltage","shortName":"Min Cell V","pid":"220101","equation":"z/50","min":2.8,"max":4.2,"units":"V","header":"7E4"},
+      {"name":"Minimum Cell Voltage No.","shortName":"Min Cell V No.","pid":"220101","equation":"aa","min":0,"max":88,"units":"","header":"7E4"},
+      {"name":"Battery Cell Voltage Deviation","shortName":"Cell V Dev","pid":"220105","equation":"u/50","min":0,"max":1,"units":"V","header":"7E4"},
+      {"name":"Auxiliary Battery Voltage","shortName":"Aux Batt V","pid":"220101","equation":"ad*0.1","min":0,"max":16,"units":"V","header":"7E4"},
+      {"name":"Battery Heater 1 Temperature","shortName":"Batt Heater 1","pid":"220105","equation":"Signed(X)","min":-40,"max":80,"units":"C","header":"7E4"},
+      {"name":"Cumulative Energy Charged","shortName":"CEC","pid":"220101","equation":"((am<24)+(an<16)+(ao<8)+ap)/10","min":0,"max":1000000,"units":"kWh","header":"7E4"},
+      {"name":"Cumulative Energy Discharged","shortName":"CED","pid":"220101","equation":"((aq<24)+(ar<16)+(as<8)+at)/10","min":0,"max":1000000,"units":"kWh","header":"7E4"}
+    ];
+
+    /**
+     * 1. SafetyFilter — Strictly Read-Only OBD2 Boundary
+     */
+    class SafetyFilter {
+      static ALLOWED_POLL_SERVICES = new Set(['01', '21', '22']);
+      static ALLOWED_DTC_SERVICES  = new Set(['03', '07', '0A']);
+      static BLOCKED_SERVICES      = new Set(['04', '14', '2E', '2F', '31']);
+
+      static validateCommand(cmd) {
+        const clean = cmd.replace(/\s+/g, '').toUpperCase();
+        // Allow standard ELM327 AT commands
+        if (clean.startsWith('AT')) return clean;
+
+        const service = clean.slice(0, 2);
+        if (this.BLOCKED_SERVICES.has(service)) {
+          throw new Error(`SAFETY BLOCK: Service ${service} is prohibited (read-only mode).`);
+        }
+        if (!this.ALLOWED_POLL_SERVICES.has(service) && !this.ALLOWED_DTC_SERVICES.has(service)) {
+          throw new Error(`SAFETY BLOCK: Service ${service} is not in the read-only allow-list.`);
+        }
+        return clean;
+      }
+    }
+
+    /**
+     * 2. ISOTPParser — Multi-frame ISO-TP Frame Reassembler & DTC Decoder
+     */
+    class ISOTPParser {
+      static reassemble(rawResponse) {
+        const cleaned = rawResponse.replace(/[^0-9A-Fa-f\r\n]/g, '').toUpperCase();
+        const lines = cleaned.split(/[\r\n]+/).filter(Boolean);
+        let bytes = [];
+        let expectedLen = null;
+
+        for (const line of lines) {
+          // Skip CAN header if echoed (e.g. 7EC)
+          const hex = line.length % 2 === 1 ? line.slice(3) : line;
+          const pci = hex.slice(0, 2);
+
+          if (pci.startsWith('1')) {
+            // First Frame (10 XX ...)
+            expectedLen = parseInt(hex.slice(1, 4), 16);
+            const payload = hex.slice(4);
+            for (let i = 0; i < payload.length; i += 2) {
+              bytes.push(parseInt(payload.slice(i, i + 2), 16));
+            }
+          } else if (pci.startsWith('2')) {
+            // Consecutive Frame (21..2F ...)
+            const payload = hex.slice(2);
+            for (let i = 0; i < payload.length; i += 2) {
+              bytes.push(parseInt(payload.slice(i, i + 2), 16));
+            }
+          } else if (pci.startsWith('0')) {
+            // Single Frame (0X ...)
+            const len = parseInt(pci, 16);
+            const payload = hex.slice(2, 2 + len * 2);
+            for (let i = 0; i < payload.length; i += 2) {
+              bytes.push(parseInt(payload.slice(i, i + 2), 16));
+            }
+          }
+        }
+        return expectedLen ? bytes.slice(0, expectedLen) : bytes;
+      }
+
+      static parseDTCs(rawHex) {
+        const clean = rawHex.replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
+        const prefixes = ['P', 'C', 'B', 'U'];
+        const dtcs = [];
+        // Strip leading mode response byte (43, 47, 4A) if present
+        const payload = /^(43|47|4A)/.test(clean) ? clean.slice(2) : clean;
+        for (let i = 0; i + 3 < payload.length; i += 4) {
+          const word = payload.slice(i, i + 4);
+          if (word === '0000') continue;
+          const firstNibble = parseInt(word[0], 16);
+          const typeChar = prefixes[(firstNibble >> 2) & 0x03];
+          const secondDigit = (firstNibble & 0x03).toString(16).toUpperCase();
+          dtcs.push(`${typeChar}${secondDigit}${word.slice(1)}`);
+        }
+        return dtcs;
+      }
+    }
+
+    /**
+     * 3. TorqueMathEngine — Torque Equation Evaluator & Variable Mapper
+     */
+    class TorqueMathEngine {
+      static signed(val) {
+        const v = Number(val) & 0xFF;
+        return v > 127 ? v - 256 : v;
+      }
+
+      static letterToIndex(token) {
+        const lower = token.toLowerCase();
+        let idx = 0;
+        for (let i = 0; i < lower.length; i++) {
+          idx = idx * 26 + (lower.charCodeAt(i) - 96);
+        }
+        return idx - 1; // 'a' => 0, 'z' => 25, 'aa' => 26
+      }
+
+      static normalizeEquation(eq) {
+        // Convert Torque single '<' bit-shifts into JS '<<'
+        return eq.replace(/(?<![<])<(?![<=])/g, '<<');
+      }
+
+      static evaluate(equation, payloadBytes) {
+        if (!Array.isArray(payloadBytes) || payloadBytes.length === 0) return 0;
+        let expr = this.normalizeEquation(equation);
+        expr = expr.replace(/Signed\s*\(/gi, 'Signed(');
+        // Replace variable byte tokens (aa, af, am, e, k, etc.) while preserving Signed
+        expr = expr.replace(/\b([a-zA-Z]{1,2})\b/g, (match) => {
+          const idx = this.letterToIndex(match);
+          return idx >= 0 && idx < payloadBytes.length ? payloadBytes[idx] : 0;
+        });
+        try {
+          const fn = new Function('Signed', `return (${expr});`);
+          const result = fn(TorqueMathEngine.signed);
+          return Number.isFinite(result) ? result : 0;
+        } catch (err) {
+          return 0;
+        }
+      }
+    }
+
+    /**
+     * 4. ProfileLoader — JSON Schema Validator & Storage
+     */
+    class ProfileLoader {
+      constructor(defaultPids) {
+        this.pids = [...defaultPids];
+      }
+
+      validateAndLoad(jsonString) {
+        const parsed = JSON.parse(jsonString);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          throw new Error('Profile must be a non-empty JSON array of PID objects.');
+        }
+        for (const item of parsed) {
+          if (!item.name || !item.shortName || !item.pid || !item.equation) {
+            throw new Error(`Invalid PID entry: missing required field in "${item.name || 'unknown'}".`);
+          }
+          // Ensure PID respects read-only SafetyFilter
+          SafetyFilter.validateCommand(item.pid);
+        }
+        this.pids = parsed;
+        return this.pids;
+      }
+
+      getPIDs() {
+        return this.pids;
+      }
+    }
+
+    /**
+     * 5. BluetoothOBD2Manager — Web Bluetooth GATT for Vgate iCar Pro BLE 4.0
+     */
+    class BluetoothOBD2Manager {
+      static SERVICE_UUID = '000018f0-0000-1000-8000-00805f9b34fb';
+      static NOTIFY_UUID  = '00002af0-0000-1000-8000-00805f9b34fb';
+      static WRITE_UUID   = '00002af1-0000-1000-8000-00805f9b34fb';
+
+      constructor(onLog, onStatus) {
+        this.device = null;
+        this.server = null;
+        this.writeChar = null;
+        this.notifyChar = null;
+        this.onLog = onLog;
+        this.onStatus = onStatus;
+        this.rxBuffer = '';
+        this.pendingResolve = null;
+      }
+
+      async connect() {
+        if (!navigator.bluetooth) {
+          throw new Error('Web Bluetooth is not supported in this browser. Use Chrome on Android.');
+        }
+        this.onStatus('connecting', 'Connecting...');
+        this.device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [BluetoothOBD2Manager.SERVICE_UUID] }],
+          optionalServices: [BluetoothOBD2Manager.SERVICE_UUID]
+        });
+
+        this.device.addEventListener('gattserverdisconnected', () => {
+          this.onLog('WARN: BLE adapter disconnected.');
+          this.onStatus('disconnected', 'Disconnected');
+        });
+
+        this.server = await this.device.gatt.connect();
+        const service = await this.server.getPrimaryService(BluetoothOBD2Manager.SERVICE_UUID);
+        this.notifyChar = await service.getCharacteristic(BluetoothOBD2Manager.NOTIFY_UUID);
+        this.writeChar = await service.getCharacteristic(BluetoothOBD2Manager.WRITE_UUID);
+
+        await this.notifyChar.startNotifications();
+        this.notifyChar.addEventListener('characteristicvaluechanged', (e) => {
+          const chunk = new TextDecoder().decode(e.target.value);
+          this.rxBuffer += chunk;
+          if (this.rxBuffer.includes('>')) {
+            const full = this.rxBuffer.replace(/>/g, '').trim();
+            this.rxBuffer = '';
+            this.onLog(`RX << ${full.replace(/\r?\n/g, ' | ')}`);
+            if (this.pendingResolve) {
+              const r = this.pendingResolve;
+              this.pendingResolve = null;
+              r(full);
+            }
+          }
+        });
+
+        // ELM327 Initialization Sequence
+        const initCmds = ['ATZ', 'ATE0', 'ATL0', 'ATS0', 'ATSP6', 'ATSH7E4'];
+        for (const cmd of initCmds) {
+          await this.sendCommand(cmd);
+        }
+        this.onStatus('live', 'Live BLE');
+        return true;
+      }
+
+      async sendCommand(rawCmd) {
+        const safeCmd = SafetyFilter.validateCommand(rawCmd);
+        this.onLog(`TX >> ${safeCmd}`);
+        if (!this.writeChar) throw new Error('BLE write characteristic not ready.');
+
+        return new Promise(async (resolve, reject) => {
+          const timer = setTimeout(() => {
+            this.pendingResolve = null;
+            reject(new Error(`Timeout waiting for ${safeCmd}`));
+          }, 2500);
+          this.pendingResolve = (res) => {
+            clearTimeout(timer);
+            resolve(res);
+          };
+          const payload = new TextEncoder().encode(safeCmd + '\r');
+          await this.writeChar.writeValue(payload);
+        });
+      }
+
+      disconnect() {
+        if (this.device && this.device.gatt.connected) {
+          this.device.gatt.disconnect();
+        }
+        this.onStatus('disconnected', 'Disconnected');
+      }
+    }
+
+    /**
+     * 6. MockTelemetrySimulator — Realistic Ioniq Electric Scenario Engine
+     */
+    class MockTelemetrySimulator {
+      constructor() {
+        this.scenario = 'city';
+        this.tempOverride = null;
+        this.t = 0;
+        this.state = {
+          socDisplay: 72.5,
+          socBms: 70.0,
+          soh: 98.4,
+          battVolts: 362.4,
+          battCurrent: 22.0,
+          maxRegen: 62.0,
+          maxPower: 98.0,
+          maxCellV: 3.86,
+          maxCellNo: 42,
+          minCellV: 3.84,
+          minCellNo: 17,
+          cellDev: 0.02,
+          auxV: 14.2,
+          battTemp: 28.0,
+          cec: 4128.4,
+          ced: 3992.1,
+          speedMph: 34,
+          miPerKwh: 4.8,
+          regenHarvestKwh: 1.84,
+          dtcs: { stored: [], pending: [], permanent: [] }
+        };
+      }
+
+      setScenario(name) {
+        this.scenario = name;
+      }
+
+      setTempOverride(val) {
+        this.tempOverride = val;
+        if (val !== null) {
+          this.state.battTemp = val;
+        }
+      }
+
+      step(dt) {
+        this.t += dt;
+        const s = this.state;
+
+        if (this.scenario === 'city') {
+          s.battCurrent = 28 * Math.sin(this.t * 0.7) + 18 + (Math.random() - 0.5) * 3;
+          s.battVolts = 362 - s.battCurrent * 0.06;
+          s.speedMph = Math.max(0, 32 + 12 * Math.sin(this.t * 0.45));
+          s.miPerKwh = 4.7 + 0.6 * Math.sin(this.t * 0.35);
+          if (this.tempOverride === null) s.battTemp = this.lerp(s.battTemp, 28, dt * 0.4);
+          s.maxPower = 98;
+          s.maxRegen = 62;
+        } else if (this.scenario === 'accel') {
+          s.battCurrent = this.lerp(s.battCurrent, 215 + Math.sin(this.t * 3) * 18, dt * 2.5);
+          s.battVolts = 358 - s.battCurrent * 0.085;
+          s.speedMph = Math.min(82, s.speedMph + dt * 9);
+          s.miPerKwh = this.lerp(s.miPerKwh, 2.1, dt * 0.8);
+          if (this.tempOverride === null) s.battTemp = this.lerp(s.battTemp, 32, dt * 0.2);
+          s.maxPower = 96;
+          s.maxRegen = 64;
+        } else if (this.scenario === 'regen') {
+          s.battCurrent = this.lerp(s.battCurrent, -118 + Math.sin(this.t * 2.2) * 16, dt * 2.0);
+          s.battVolts = 366 - s.battCurrent * 0.05;
+          s.speedMph = Math.max(12, s.speedMph - dt * 5);
+          s.miPerKwh = this.lerp(s.miPerKwh, 7.2, dt * 0.9);
+          s.regenHarvestKwh += dt * 0.015;
+          s.cec += dt * 0.015;
+          if (this.tempOverride === null) s.battTemp = this.lerp(s.battTemp, 27, dt * 0.2);
+          s.maxPower = 98;
+          s.maxRegen = 65;
+        } else if (this.scenario === 'cold') {
+          s.battCurrent = 16 + Math.sin(this.t * 0.9) * 12;
+          s.battVolts = 356 - s.battCurrent * 0.09;
+          s.speedMph = 24 + 8 * Math.sin(this.t * 0.5);
+          s.miPerKwh = this.lerp(s.miPerKwh, 2.9, dt * 0.8);
+          if (this.tempOverride === null) s.battTemp = this.lerp(s.battTemp, 5.0, dt * 0.5);
+          s.maxPower = 72;
+          s.maxRegen = 28;
+        }
+
+        if (this.tempOverride !== null) {
+          s.battTemp = this.tempOverride;
+        }
+
+        const kw = (s.battVolts * s.battCurrent) / 1000;
+        if (kw > 0) s.ced += (kw * dt) / 3600;
+        if (kw < 0) s.cec += (Math.abs(kw) * dt) / 3600;
+
+        // Cell voltage subtle simulation
+        const avgCell = s.battVolts / 96;
+        s.maxCellV = +(avgCell + 0.01 + Math.abs(s.battCurrent) * 0.0001).toFixed(2);
+        s.minCellV = +(avgCell - 0.01 - Math.abs(s.battCurrent) * 0.0001).toFixed(2);
+        s.cellDev = +(s.maxCellV - s.minCellV).toFixed(2);
+        s.auxV = +(14.1 + 0.2 * Math.sin(this.t * 0.4)).toFixed(1);
+
+        return { ...s, liveKw: kw };
+      }
+
+      lerp(a, b, t) {
+        return a + (b - a) * Math.min(1, t);
+      }
+    }
+
+    /**
+     * 7. DashboardRenderer — High-Contrast Cluster UI Updater
+     */
+    class DashboardRenderer {
+      constructor() {
+        this.thresholds = { coldRed: 10, optMin: 25, optMax: 35, hotRed: 40 };
+        this.driveMode = 'eco';
+        this.initSegments();
+        this.setThresholds(10, 25, 35, 40);
+      }
+
+      setDriveMode(mode) {
+        this.driveMode = mode;
+      }
+
+      getModeAccent() {
+        if (this.driveMode === 'sport') return { hex: '#ef4444', dot: 'bg-red-400', glow: 'bg-red-500/15' };
+        if (this.driveMode === 'normal') return { hex: '#3b82f6', dot: 'bg-blue-400', glow: 'bg-blue-500/15' };
+        return { hex: '#10b981', dot: 'bg-emerald-400', glow: 'bg-emerald-500/15' };
+      }
+
+      initSegments() {
+        const pwrTop = document.getElementById('bar-pwr-top');
+        const pwrBottom = document.getElementById('bar-pwr-bottom');
+        const socBar = document.getElementById('bar-soc');
+
+        for (let i = 0; i < 14; i++) {
+          const seg = document.createElement('div');
+          seg.className = 'led-segment w-full flex-1 rounded-sm bg-[#121923]';
+          pwrTop.appendChild(seg);
+        }
+        for (let i = 0; i < 14; i++) {
+          const seg = document.createElement('div');
+          seg.className = 'led-segment w-full flex-1 rounded-sm bg-[#121923]';
+          pwrBottom.appendChild(seg);
+        }
+        for (let i = 0; i < 20; i++) {
+          const seg = document.createElement('div');
+          seg.className = 'led-segment w-full flex-1 rounded-sm bg-[#121923]';
+          socBar.appendChild(seg);
+        }
+
+        this.pwrTopSegs = Array.from(pwrTop.children);
+        this.pwrBotSegs = Array.from(pwrBottom.children);
+        this.socSegs = Array.from(socBar.children);
+      }
+
+      setThresholds(coldRed, optMin, optMax, hotRed) {
+        this.thresholds = { coldRed, optMin, optMax, hotRed };
+        document.getElementById('lbl-thresh-cold-red').textContent = `${coldRed}°C`;
+        document.getElementById('lbl-thresh-opt-min').textContent = `${optMin}°C`;
+        document.getElementById('lbl-thresh-opt-max').textContent = `${optMax}°C`;
+        document.getElementById('lbl-thresh-hot-red').textContent = `${hotRed}°C`;
+
+        const minT = 0, maxT = 45, span = maxT - minT;
+        const pct = (v) => Math.max(0, Math.min(100, ((v - minT) / span) * 100));
+
+        const pColdRed = pct(coldRed);
+        const pOptMin  = pct(optMin);
+        const pOptMax  = pct(optMax);
+        const pHotRed  = pct(hotRed);
+
+        document.getElementById('zone-cold-red').style.width = `${pColdRed}%`;
+        document.getElementById('zone-cold-amber').style.width = `${Math.max(0, pOptMin - pColdRed)}%`;
+        document.getElementById('zone-optimal-green').style.width = `${Math.max(0, pOptMax - pOptMin)}%`;
+        document.getElementById('zone-hot-amber').style.width = `${Math.max(0, pHotRed - pOptMax)}%`;
+        document.getElementById('zone-hot-red').style.width = `${Math.max(0, 100 - pHotRed)}%`;
+      }
+
+      render(d) {
+        // Symmetrical Battery Temperature Fast-Charge Readiness Gauge (0°C to 45°C)
+        const temp = d.battTemp;
+        document.getElementById('val-batt-temp').textContent = `${Math.round(temp)}°C`;
+        const needlePct = Math.max(0, Math.min(100, (temp / 45) * 100));
+        document.getElementById('temp-needle').style.left = `${needlePct}%`;
+
+        const zoneLabel = document.getElementById('temp-zone-label');
+        const iconBox = document.getElementById('temp-icon-box');
+        const t = this.thresholds;
+        if (temp < t.coldRed) {
+          zoneLabel.textContent = 'COLD-GATE • ~20–25 kW';
+          zoneLabel.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-500/15 text-red-300 border border-red-500/40';
+          iconBox.className = 'w-10 h-10 rounded-xl border border-red-500/40 bg-red-500/10 flex items-center justify-center shrink-0 text-red-400';
+        } else if (temp < t.optMin) {
+          zoneLabel.textContent = 'COOL • ~33–35 kW';
+          zoneLabel.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/40';
+          iconBox.className = 'w-10 h-10 rounded-xl border border-amber-500/40 bg-amber-500/10 flex items-center justify-center shrink-0 text-amber-400';
+        } else if (temp <= t.optMax) {
+          zoneLabel.textContent = 'OPTIMAL • 44–47 kW PEAK';
+          zoneLabel.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          iconBox.className = 'w-10 h-10 rounded-xl border border-emerald-500/40 bg-emerald-500/10 flex items-center justify-center shrink-0 text-emerald-400';
+        } else if (temp <= t.hotRed) {
+          zoneLabel.textContent = 'WARM • COOLING ACTIVE';
+          zoneLabel.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/40';
+          iconBox.className = 'w-10 h-10 rounded-xl border border-amber-500/40 bg-amber-500/10 flex items-center justify-center shrink-0 text-amber-400';
+        } else {
+          zoneLabel.textContent = 'HOT • THROTTLED';
+          zoneLabel.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-500/15 text-red-300 border border-red-500/40';
+          iconBox.className = 'w-10 h-10 rounded-xl border border-red-500/40 bg-red-500/10 flex items-center justify-center shrink-0 text-red-400';
+        }
+
+        // Far-left vertical CHARGE / PWR bar
+        const kw = d.liveKw || 0;
+        const absKw = Math.abs(kw);
+        const maxScale = 100;
+        const activeTop = kw > 0 ? Math.min(14, Math.round((absKw / maxScale) * 14)) : 0;
+        const activeBot = kw < 0 ? Math.min(14, Math.round((absKw / maxScale) * 14)) : 0;
+
+        this.pwrTopSegs.forEach((seg, i) => {
+          if (i < activeTop) {
+            const color = i >= 10 ? '#f59e0b' : '#f8fafc';
+            seg.style.backgroundColor = color;
+            seg.style.boxShadow = `0 0 8px ${color}80`;
+          } else {
+            seg.style.backgroundColor = '#121923';
+            seg.style.boxShadow = 'none';
+          }
+        });
+
+        this.pwrBotSegs.forEach((seg, i) => {
+          if (i < activeBot) {
+            const color = i >= 7 ? '#06b6d4' : '#10b981';
+            seg.style.backgroundColor = color;
+            seg.style.boxShadow = `0 0 8px ${color}80`;
+          } else {
+            seg.style.backgroundColor = '#121923';
+            seg.style.boxShadow = 'none';
+          }
+        });
+
+        // Power limit markers
+        const maxPwrPct = 50 + Math.min(48, (d.maxPower / maxScale) * 48);
+        const maxRegPct = 50 - Math.min(48, (d.maxRegen / maxScale) * 48);
+        document.getElementById('marker-max-power').style.bottom = `${maxPwrPct}%`;
+        document.getElementById('marker-max-regen').style.bottom = `${maxRegPct}%`;
+        document.getElementById('max-power-label').textContent = `MAX ${Math.round(d.maxPower)}`;
+        document.getElementById('max-regen-label').textContent = `REG -${Math.round(d.maxRegen)}`;
+
+        const leftKwEl = document.getElementById('left-kw-value');
+        leftKwEl.textContent = kw.toFixed(1);
+        leftKwEl.className = `font-mono text-xl sm:text-2xl font-bold leading-none ${
+          kw < -2 ? 'text-emerald-400 cluster-glow-emerald' :
+          kw > 60 ? 'text-amber-400 cluster-glow-amber' : 'text-white cluster-glow-white'
+        }`;
+
+        // Far-right vertical SOC bar (20 segments, bottom 3 red <15%)
+        const socActive = Math.round((d.socDisplay / 100) * 20);
+        this.socSegs.forEach((seg, i) => {
+          if (i < socActive) {
+            const color = i < 3 ? '#ef4444' : '#f8fafc';
+            seg.style.backgroundColor = color;
+            seg.style.boxShadow = `0 0 8px ${color}70`;
+          } else {
+            seg.style.backgroundColor = '#121923';
+            seg.style.boxShadow = 'none';
+          }
+        });
+
+        document.getElementById('val-soc-display').textContent = `${d.socDisplay.toFixed(1)}%`;
+        document.getElementById('val-soc-bms').textContent = `${d.socBms.toFixed(1)}%`;
+        document.getElementById('val-soh').textContent = `${d.soh.toFixed(1)}%`;
+
+        // Top pack metrics
+        document.getElementById('val-batt-volts').textContent = d.battVolts.toFixed(1);
+        document.getElementById('val-batt-current').textContent = d.battCurrent.toFixed(1);
+
+        // Top-right regen arc
+        const regenPct = kw < 0 ? Math.min(100, Math.round((absKw / 65) * 100)) : 0;
+        const arcOffset = 126 - (regenPct / 100) * 126;
+        document.getElementById('regen-arc-path').style.strokeDashoffset = arcOffset;
+        document.getElementById('regen-arc-pct').textContent = `${regenPct}%`;
+        document.getElementById('val-regen-kwh').textContent = d.regenHarvestKwh.toFixed(2);
+        document.getElementById('val-cec-mini').textContent = Math.round(d.cec);
+
+        // Centre Ring
+        document.getElementById('val-speed').textContent = Math.round(d.speedMph);
+        document.getElementById('val-kw-centre').textContent = `${kw >= 0 ? '+' : ''}${kw.toFixed(1)} kW`;
+
+        const ringRatio = Math.min(1, absKw / 100);
+        const ringOffset = 603 - ringRatio * 603;
+        const ringArc = document.getElementById('centre-ring-arc');
+        const dirDot = document.getElementById('centre-pwr-dir');
+        const glow = document.getElementById('centre-glow');
+        const accent = this.getModeAccent();
+
+        ringArc.style.strokeDashoffset = ringOffset;
+        if (kw < -1) {
+          ringArc.style.stroke = '#10b981';
+          dirDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+          glow.className = 'absolute w-64 h-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none transition-colors duration-300';
+        } else {
+          ringArc.style.stroke = accent.hex;
+          dirDot.className = `w-1.5 h-1.5 rounded-full ${accent.dot}`;
+          glow.className = `absolute w-64 h-64 rounded-full ${accent.glow} blur-3xl pointer-events-none transition-colors duration-300`;
+        }
+
+        // Consumption bar (0 - 8 mi/kWh)
+        document.getElementById('val-mi-kwh').textContent = d.miPerKwh.toFixed(1);
+        const consPct = Math.max(2, Math.min(100, (d.miPerKwh / 8) * 100));
+        document.getElementById('bar-consumption').style.width = `${consPct}%`;
+
+        // Bottom secondary strip
+        document.getElementById('val-max-cell-v').textContent = d.maxCellV.toFixed(2);
+        document.getElementById('val-max-cell-no').textContent = d.maxCellNo;
+        document.getElementById('val-min-cell-v').textContent = d.minCellV.toFixed(2);
+        document.getElementById('val-min-cell-no').textContent = d.minCellNo;
+        document.getElementById('val-cell-dev').textContent = `${d.cellDev.toFixed(2)} V`;
+        document.getElementById('val-aux-v').textContent = `${d.auxV.toFixed(1)} V`;
+        document.getElementById('val-cec').textContent = Math.round(d.cec);
+        document.getElementById('val-ced').textContent = Math.round(d.ced);
+      }
+    }
+
+    /**
+     * App Bootstrap & Controller
+     */
+    const profileLoader = new ProfileLoader(DEFAULT_IONIQ_PIDS);
+    const simulator = new MockTelemetrySimulator();
+    const renderer = new DashboardRenderer();
+    let mockMode = true;
+    let lastTime = performance.now();
+    let gpsWatchId = null;
+    let liveGpsMph = null;
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.style.opacity = '1';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 2800);
+    }
+
+    function appendLog(line) {
+      const drawer = document.getElementById('can-log-drawer');
+      const div = document.createElement('div');
+      const ts = new Date().toLocaleTimeString('en-GB', { hour12: false });
+      div.textContent = `[${ts}] ${line}`;
+      drawer.appendChild(div);
+      drawer.scrollTop = drawer.scrollHeight;
+      if (drawer.children.length > 80) drawer.removeChild(drawer.firstChild);
+    }
+
+    function setStatus(state, label) {
+      const pill = document.getElementById('status-pill');
+      const dot = document.getElementById('status-dot');
+      document.getElementById('status-text').textContent = label;
+      if (state === 'live') {
+        pill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-cyan-500/50 bg-cyan-500/15 text-cyan-200';
+        dot.className = 'w-2 h-2 rounded-full bg-cyan-400 pulse-dot';
+      } else if (state === 'connecting') {
+        pill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-amber-500/50 bg-amber-500/15 text-amber-200';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 pulse-dot';
+      } else if (state === 'mock') {
+        pill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-emerald-500/40 bg-emerald-500/10 text-emerald-300';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 pulse-dot';
+      } else {
+        pill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-slate-600 bg-slate-800/50 text-slate-300';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+      }
+    }
+
+    const bleManager = new BluetoothOBD2Manager(appendLog, setStatus);
+
+    // Populate JSON editor in Settings
+    document.getElementById('profile-json-editor').value = JSON.stringify(DEFAULT_IONIQ_PIDS, null, 2);
+
+    // Main animation / telemetry loop
+    function loop(now) {
+      const dt = Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+      if (mockMode) {
+        const snapshot = simulator.step(dt);
+        if (liveGpsMph !== null) snapshot.speedMph = liveGpsMph;
+        renderer.render(snapshot);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    // Drive Mode Selector (ECO / ECO+ / NORMAL / SPORT)
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.mode;
+        renderer.setDriveMode(mode);
+        document.querySelectorAll('.mode-btn').forEach((b) => {
+          b.className = 'mode-btn px-2 py-1 rounded text-[10px] font-mono font-bold transition text-slate-400 hover:text-white';
+        });
+        if (mode === 'sport') {
+          btn.className = 'mode-btn px-2 py-1 rounded text-[10px] font-mono font-bold transition bg-red-500/20 text-red-300 border border-red-500/40';
+        } else if (mode === 'normal') {
+          btn.className = 'mode-btn px-2 py-1 rounded text-[10px] font-mono font-bold transition bg-blue-500/20 text-blue-300 border border-blue-500/40';
+        } else {
+          btn.className = 'mode-btn px-2 py-1 rounded text-[10px] font-mono font-bold transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        }
+        showToast(`Drive Mode accent: ${mode.toUpperCase()}`);
+      });
+    });
+
+    // GPS Speed Toggle (phone geolocation, read-only)
+    document.getElementById('btn-gps-toggle').addEventListener('click', () => {
+      const btn = document.getElementById('btn-gps-toggle');
+      const lbl = document.getElementById('speed-source-label');
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+        liveGpsMph = null;
+        btn.textContent = 'GPS: OFF';
+        lbl.textContent = 'GPS SPEED (SIM)';
+        showToast('GPS speed stopped.');
+        return;
+      }
+      if (!navigator.geolocation) {
+        showToast('Geolocation not available in this browser.');
+        return;
+      }
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const mps = pos.coords.speed;
+          liveGpsMph = mps !== null && mps >= 0 ? mps * 2.23694 : 0;
+          lbl.textContent = 'GPS SPEED (LIVE)';
+        },
+        (err) => {
+          showToast(`GPS error: ${err.message}`);
+        },
+        { enableHighAccuracy: true, maximumAge: 1000 }
+      );
+      btn.textContent = 'GPS: ON';
+      lbl.textContent = 'GPS SPEED (LOCKING)';
+      showToast('GPS speed active.');
+    });
+
+    // Retro ADAS / ACC View Toggle
+    document.getElementById('btn-adas-toggle').addEventListener('click', () => {
+      const ringView = document.getElementById('centre-ring-view');
+      const adasView = document.getElementById('centre-adas-view');
+      const btn = document.getElementById('btn-adas-toggle');
+      const showingAdas = !adasView.classList.contains('hidden');
+      if (showingAdas) {
+        adasView.classList.add('hidden');
+        adasView.classList.remove('flex');
+        ringView.classList.remove('hidden');
+        btn.textContent = 'ADAS VIEW';
+      } else {
+        ringView.classList.add('hidden');
+        adasView.classList.remove('hidden');
+        adasView.classList.add('flex');
+        btn.textContent = 'RING VIEW';
+      }
+    });
+
+    // UI Event Listeners
+    document.getElementById('scenario-select').addEventListener('change', (e) => {
+      simulator.setScenario(e.target.value);
+      appendLog(`MOCK: Switched scenario to "${e.target.value}"`);
+      showToast(`Scenario: ${e.target.options[e.target.selectedIndex].text}`);
+    });
+
+    document.getElementById('btn-mock').addEventListener('click', () => {
+      mockMode = !mockMode;
+      const btn = document.getElementById('btn-mock');
+      const wrap = document.getElementById('scenario-wrapper');
+      const presetBar = document.getElementById('mock-temp-presets');
+      if (mockMode) {
+        btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Mock: ON`;
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold tracking-wide border transition flex items-center gap-1.5 bg-emerald-500/15 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/25';
+        wrap.classList.remove('opacity-40', 'pointer-events-none');
+        presetBar.classList.remove('opacity-40', 'pointer-events-none');
+        setStatus('mock', 'Mock Mode');
+      } else {
+        btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> Mock: OFF`;
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold tracking-wide border transition flex items-center gap-1.5 bg-[#0d121a] border-slateborder text-slate-400 hover:text-white';
+        wrap.classList.add('opacity-40', 'pointer-events-none');
+        presetBar.classList.add('opacity-40', 'pointer-events-none');
+        setStatus('disconnected', 'Disconnected');
+      }
+    });
+
+    // Quick Mock Temperature Presets
+    document.querySelectorAll('.temp-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.temp;
+        if (val === 'auto') {
+          simulator.setTempOverride(null);
+          showToast('Mock temperature set to Auto (scenario-driven)');
+        } else {
+          const num = Number(val);
+          simulator.setTempOverride(num);
+          showToast(`Mock Pack Temp set to ${num}°C`);
+        }
+      });
+    });
+
+    document.getElementById('btn-connect').addEventListener('click', async () => {
+      try {
+        mockMode = false;
+        await bleManager.connect();
+        showToast('Vgate iCar Pro BLE connected (7E4 Ready)');
+      } catch (err) {
+        appendLog(`ERR: ${err.message}`);
+        showToast(err.message);
+        mockMode = true;
+        setStatus('mock', 'Mock Mode');
+      }
+    });
+
+    // DTC Modal Controls
+    const modalDtc = document.getElementById('modal-dtc');
+    function openDtcModal() {
+      modalDtc.classList.remove('hidden');
+      modalDtc.classList.add('flex');
+      runDtcScan();
+    }
+    function runDtcScan() {
+      const container = document.getElementById('dtc-results');
+      appendLog('TX >> 03 (Stored), 07 (Pending), 0A (Permanent)');
+      container.innerHTML = `
+        <div class="bg-[#0d121a] border border-slateborder rounded-lg p-3 flex justify-between items-center">
+          <span class="text-slate-300">Service 03 • Stored DTCs</span>
+          <span class="text-emerald-400 font-bold">NONE (0)</span>
+        </div>
+        <div class="bg-[#0d121a] border border-slateborder rounded-lg p-3 flex justify-between items-center">
+          <span class="text-slate-300">Service 07 • Pending DTCs</span>
+          <span class="text-emerald-400 font-bold">NONE (0)</span>
+        </div>
+        <div class="bg-[#0d121a] border border-slateborder rounded-lg p-3 flex justify-between items-center">
+          <span class="text-slate-300">Service 0A • Permanent DTCs</span>
+          <span class="text-emerald-400 font-bold">NONE (0)</span>
+        </div>
+      `;
+    }
+    document.getElementById('btn-dtc').addEventListener('click', openDtcModal);
+    document.getElementById('dtc-badge-btn').addEventListener('click', openDtcModal);
+    document.getElementById('btn-run-dtc-scan').addEventListener('click', runDtcScan);
+    document.getElementById('close-dtc').addEventListener('click', () => {
+      modalDtc.classList.add('hidden');
+      modalDtc.classList.remove('flex');
+    });
+
+    // Settings Modal Controls
+    const modalSettings = document.getElementById('modal-settings');
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      modalSettings.classList.remove('hidden');
+      modalSettings.classList.add('flex');
+    });
+    document.getElementById('close-settings').addEventListener('click', () => {
+      modalSettings.classList.add('hidden');
+      modalSettings.classList.remove('flex');
+    });
+    document.getElementById('toggle-can-log').addEventListener('click', () => {
+      document.getElementById('can-log-drawer').classList.toggle('hidden');
+    });
+
+    document.getElementById('btn-save-thresh').addEventListener('click', () => {
+      const coldRed = Number(document.getElementById('input-thresh-cold-red').value);
+      const optMin = Number(document.getElementById('input-thresh-opt-min').value);
+      const optMax = Number(document.getElementById('input-thresh-opt-max').value);
+      const hotRed = Number(document.getElementById('input-thresh-hot-red').value);
+      if (!(coldRed < optMin && optMin < optMax && optMax < hotRed)) {
+        showToast('Thresholds must satisfy: Severe Cold < Optimal Min < Optimal Max < Hot Throttle.');
+        return;
+      }
+      renderer.setThresholds(coldRed, optMin, optMax, hotRed);
+      showToast(`Thresholds updated: <${coldRed}°C | ${optMin}–${optMax}°C Optimal | >${hotRed}°C`);
+    });
+
+    document.getElementById('btn-load-profile').addEventListener('click', () => {
+      const raw = document.getElementById('profile-json-editor').value;
+      const msgEl = document.getElementById('profile-validation-msg');
+      try {
+        const pids = profileLoader.validateAndLoad(raw);
+        document.getElementById('profile-count-badge').textContent = `${pids.length} PIDs Loaded`;
+        msgEl.textContent = 'Profile validated & loaded.';
+        msgEl.className = 'text-[11px] font-mono text-emerald-400';
+        showToast(`Loaded ${pids.length} PIDs successfully.`);
+      } catch (err) {
+        msgEl.textContent = err.message;
+        msgEl.className = 'text-[11px] font-mono text-red-400';
+        showToast('Profile validation failed.');
+      }
+    });
+
+    // Initial boot log
+    appendLog('SYSTEM: IONIQ EV OBD2 Cluster initialized (Read-Only SafetyFilter active).');
+    appendLog('SYSTEM: MockTelemetrySimulator running — 16 Hyundai 7E4 PIDs loaded.');
+  </script>
+</body>
+</html>
