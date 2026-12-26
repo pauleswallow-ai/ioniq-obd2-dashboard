@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <!-- Inline PWA Manifest so Chrome on Android can install without the search bar -->
-  <link rel="manifest" href='data:application/manifest+json,{"name":"IONIQ EV OBD2 Cluster","short_name":"IONIQ OBD2","start_url":".","display":"standalone","orientation":"any","background_color":"#05070a","theme_color":"#05070a"}' />
+  <!-- Real PWA Manifest (Chrome on Android requires a hosted file for "Install app") -->
+  <link rel="manifest" href="manifest.json" />
   <title>IONIQ EV // OBD2 CLUSTER</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1480,6 +1480,13 @@
 
     appendLog('SYSTEM: IONIQ EV OBD2 Cluster initialized (Read-Only SafetyFilter active).');
     appendLog('SYSTEM: MockTelemetrySimulator running — 16 Hyundai 7E4 PIDs loaded.');
+
+    // Register Service Worker so Chrome on Android enables "Install app"
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {
+        appendLog('WARN: Service worker registration skipped (needs HTTPS).');
+      });
+    }
   </script>
 </body>
 </html>
