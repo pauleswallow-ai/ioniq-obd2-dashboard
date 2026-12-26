@@ -100,23 +100,27 @@
     /* ===== COMPACT PHONE LANDSCAPE OVERRIDES ===== */
     @media (orientation: landscape) and (max-height: 520px) {
       header { padding-top: 2px !important; padding-bottom: 2px !important; }
+      header p { display: none !important; }
       main { padding-top: 3px !important; padding-bottom: 3px !important; gap: 4px !important; }
       footer { padding-top: 2px !important; padding-bottom: 2px !important; }
       #footer-grid { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 4px !important; }
       #footer-grid > div, #footer-grid > button { padding: 2px 6px !important; border-radius: 8px !important; }
       #top-pack-row { gap: 4px !important; }
-      #top-pack-row > div { padding: 3px 8px !important; border-radius: 8px !important; }
-      #regen-arc-svg { width: 52px !important; height: 30px !important; }
+      #top-pack-row > div { padding: 2px 8px !important; border-radius: 8px !important; }
+      #regen-card { padding: 2px 8px !important; gap: 2px !important; }
+      #regen-pct-big { font-size: 1rem !important; }
+      #regen-live-bar { height: 5px !important; }
       #mock-temp-presets { display: none !important; }
-      #temp-card { padding: 4px 10px !important; border-radius: 10px !important; }
-      #temp-icon-box { width: 28px !important; height: 28px !important; }
-      #val-batt-temp { font-size: 1.15rem !important; }
-      #left-kw-value, #val-soc-display { font-size: 0.95rem !important; }
-      #centre-ring-view { min-height: 112px !important; margin: 0 !important; }
-      #val-speed { font-size: 4.1rem !important; line-height: 0.9 !important; }
-      #centre-pwr-badge { padding: 2px 8px !important; font-size: 11px !important; margin-top: 2px !important; }
-      #consumption-bar-wrap { padding: 2px 8px !important; margin-top: 0 !important; border-radius: 8px !important; }
-      #consumption-ticks { display: none !important; }
+      #temp-card { padding: 3px 8px !important; border-radius: 10px !important; gap: 2px !important; }
+      #temp-icon-box { width: 24px !important; height: 24px !important; }
+      #val-batt-temp { font-size: 1.05rem !important; }
+      #temp-zone-label { font-size: 8px !important; padding: 1px 4px !important; }
+      #left-kw-value, #val-soc-display { font-size: 0.9rem !important; }
+      #centre-ring-view { min-height: 96px !important; margin: 2px 0 !important; }
+      #val-speed { font-size: 3.4rem !important; line-height: 0.9 !important; }
+      #centre-pwr-badge { padding: 1px 8px !important; font-size: 11px !important; margin-top: 2px !important; }
+      #hud-load-label, #speed-source-label { font-size: 9px !important; top: 4px !important; }
+      #consumption-bar-wrap { display: none !important; }
     }
   </style>
 </head>
@@ -1145,6 +1149,45 @@
         }
 
         // Centre HUD Hero: Huge Digital Speed + Live Power/Regen Fill Backdrop
+        const modeAccent = this.getModeAccent();
+        const isRegen = kw < -0.5;
+        const fillPct = Math.min(100, Math.round((absKw / 100) * 100));
+        const fillEl = document.getElementById('hud-power-fill');
+        const loadLbl = document.getElementById('hud-load-label');
+        const speedEl = document.getElementById('val-speed');
+        const kwCentreEl = document.getElementById('val-kw-centre');
+        const dirDot = document.getElementById('centre-pwr-dir');
+
+        if (speedEl) speedEl.textContent = Math.round(d.speedMph || 0);
+        if (kwCentreEl) kwCentreEl.textContent = `${kw >= 0 ? '+' : ''}${kw.toFixed(1)} kW`;
+
+        if (fillEl) {
+          fillEl.style.height = `${Math.max(4, fillPct)}%`;
+          if (isRegen) {
+            fillEl.style.background = 'linear-gradient(to top, rgba(16,185,129,0.58), rgba(6,182,212,0.12))';
+            fillEl.style.borderTop = '3px solid rgba(16,185,129,0.95)';
+            fillEl.style.boxShadow = '0 -8px 28px rgba(16,185,129,0.35)';
+          } else {
+            fillEl.style.background = `linear-gradient(to top, ${modeAccent.hex}88, ${modeAccent.hex}14)`;
+            fillEl.style.borderTop = `3px solid ${modeAccent.hex}`;
+            fillEl.style.boxShadow = `0 -8px 28px ${modeAccent.hex}44`;
+          }
+        }
+        if (loadLbl) {
+          loadLbl.textContent = isRegen ? `REGEN • ${fillPct}%` : `THROTTLE • ${fillPct}%`;
+          loadLbl.style.color = isRegen ? '#34d399' : '#94a3b8';
+        }
+        if (dirDot) {
+          dirDot.className = `w-2 h-2 rounded-full ${isRegen ? 'bg-emerald-400' : modeAccent.dot}`;
+        }
+
+        // Unified Consumption Avg bar (0 - 8 mi/kWh)
+        const miKwh = Math.max(0, Math.min(8, d.miPerKwh || 0));
+        const miEl = document.getElementById('val-mi-kwh');
+        const conBar = document.getElementById('bar-consumption');
+        if (miEl) miEl.textContent = miKwh.toFixed(1);
+        if (conBar) conBar.style.width = `${(miKwh / 8) * 100}%`;
+
         // Bottom secondary strip with dynamic health background colors
         document.getElementById('val-max-cell-v').textContent = d.maxCellV.toFixed(2);
         document.getElementById('val-max-cell-no').textContent = d.maxCellNo;
