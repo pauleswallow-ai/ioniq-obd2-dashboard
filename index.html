@@ -97,40 +97,54 @@
     .pulse-dot {
       animation: pulseDot 1.6s ease-in-out infinite;
     }
+    /* ===== COMPACT PHONE LANDSCAPE OVERRIDES ===== */
+    @media (orientation: landscape) and (max-height: 520px) {
+      header { padding-top: 2px !important; padding-bottom: 2px !important; }
+      footer { padding-top: 3px !important; padding-bottom: 3px !important; }
+      #footer-grid { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 4px !important; }
+      #footer-grid > div, #footer-grid > button { padding: 3px 6px !important; border-radius: 8px !important; }
+      #mock-temp-presets { display: none !important; }
+      #temp-icon-box { width: 28px !important; height: 28px !important; }
+      #val-batt-temp { font-size: 1rem !important; }
+      #left-kw-value, #val-soc-display { font-size: 1rem !important; }
+      #centre-ring-box { width: 112px !important; height: 112px !important; }
+      #val-speed { font-size: 2.1rem !important; }
+      #consumption-bar-wrap { padding: 3px 8px !important; margin-top: 2px !important; }
+    }
   </style>
 </head>
 <body class="cluster-bg h-[100dvh] w-screen overflow-hidden flex flex-col justify-between select-none">
 
   <!-- ==================== TOP HEADER BAR ==================== -->
-  <header class="w-full shrink-0 border-b border-slateborder bg-[#070a0f]/95 backdrop-blur-md px-2 sm:px-4 py-1.5 flex items-center justify-between gap-1.5 z-20 overflow-x-auto">
+  <header class="w-full shrink-0 border-b border-slateborder bg-[#070a0f]/95 backdrop-blur-md px-2 sm:px-4 py-1 flex items-center justify-between gap-2 z-20 overflow-x-auto">
     <!-- Brand & Status Pill -->
-    <div class="flex items-center gap-3">
-      <div class="flex items-center gap-2">
-        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500/20 to-emerald-500/10 border border-cyan-500/40 flex items-center justify-center">
-          <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5">
+        <div class="w-6 h-6 rounded-lg bg-gradient-to-br from-cyan-500/20 to-emerald-500/10 border border-cyan-500/40 flex items-center justify-center shrink-0">
+          <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
           </svg>
         </div>
-        <div>
+        <div class="hidden sm:block">
           <h1 class="text-xs sm:text-sm font-black tracking-wider text-white leading-none">
             IONIQ EV <span class="text-cyan-400 font-mono font-bold">//</span> OBD2 CLUSTER
           </h1>
-          <p class="text-[10px] font-mono text-slate-500 tracking-wide mt-0.5">HYUNDAI 7E4 BMS • READ-ONLY</p>
+          <p class="text-[9px] font-mono text-slate-500 tracking-wide mt-0.5">HYUNDAI 7E4 BMS • READ-ONLY</p>
         </div>
       </div>
 
       <!-- Connection Status Pill -->
-      <div id="status-pill" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-emerald-500/40 bg-emerald-500/10 text-emerald-300">
-        <span id="status-dot" class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+      <div id="status-pill" class="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 whitespace-nowrap">
+        <span id="status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>
         <span id="status-text">Mock Mode</span>
       </div>
     </div>
 
-    <!-- Header Controls -->
-    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+    <!-- Header Controls (Single scrollable row on narrow phones) -->
+    <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
       <!-- Scenario Selector (Visible when Mock Mode is active) -->
-      <div id="scenario-wrapper" class="flex items-center bg-[#0d121a] border border-slateborder rounded-lg p-0.5">
-        <select id="scenario-select" aria-label="Mock Drive Scenario" class="bg-transparent text-[11px] font-mono text-slate-200 px-2 py-1 focus:outline-none cursor-pointer">
+      <div id="scenario-wrapper" class="flex items-center bg-[#0d121a] border border-slateborder rounded-lg p-0.5 shrink-0">
+        <select id="scenario-select" aria-label="Mock Drive Scenario" class="bg-transparent text-[10px] font-mono text-slate-200 px-1.5 py-0.5 focus:outline-none cursor-pointer">
           <option value="city" class="bg-[#0a0e14]">City Cruise</option>
           <option value="accel" class="bg-[#0a0e14]">Hard Accel</option>
           <option value="regen" class="bg-[#0a0e14]">Regen Braking</option>
@@ -139,41 +153,41 @@
       </div>
 
       <!-- Mock Mode Toggle -->
-      <button id="btn-mock" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold tracking-wide border transition flex items-center gap-1.5 bg-emerald-500/15 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/25">
+      <button id="btn-mock" class="px-2 py-1 rounded-lg text-[10px] font-semibold tracking-wide border transition flex items-center gap-1 bg-emerald-500/15 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/25 whitespace-nowrap shrink-0">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
         Mock: ON
       </button>
 
       <!-- Connect BLE Button -->
-      <button id="btn-connect" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold tracking-wide border border-cyan-500/50 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25 transition flex items-center gap-1.5">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <button id="btn-connect" class="px-2 py-1 rounded-lg text-[10px] font-semibold tracking-wide border border-cyan-500/50 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25 transition flex items-center gap-1 whitespace-nowrap shrink-0">
+        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline>
         </svg>
-        Connect BLE
+        BLE
       </button>
 
       <!-- Read-Only DTC Scan Button -->
-      <button id="btn-dtc" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold tracking-wide border border-slateborder bg-[#0d121a] text-slate-200 hover:border-amber-500/50 hover:text-amber-200 transition flex items-center gap-1.5">
-        <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <button id="btn-dtc" class="px-2 py-1 rounded-lg text-[10px] font-semibold tracking-wide border border-slateborder bg-[#0d121a] text-slate-200 hover:border-amber-500/50 hover:text-amber-200 transition flex items-center gap-1 whitespace-nowrap shrink-0">
+        <svg class="w-3 h-3 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
           <line x1="12" y1="9" x2="12" y2="13"></line>
           <line x1="12" y1="17" x2="12.01" y2="17"></line>
         </svg>
-        DTC Scan
+        DTC
       </button>
 
       <!-- Settings / Profiles Button -->
-      <button id="btn-settings" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold tracking-wide border border-slateborder bg-[#0d121a] text-slate-200 hover:border-slate-500 transition flex items-center gap-1.5">
-        <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <button id="btn-settings" class="px-2 py-1 rounded-lg text-[10px] font-semibold tracking-wide border border-slateborder bg-[#0d121a] text-slate-200 hover:border-slate-500 transition flex items-center gap-1 whitespace-nowrap shrink-0">
+        <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"></circle>
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
         </svg>
-        Profiles
+        <span class="hidden sm:inline">Profiles</span>
       </button>
 
       <!-- Fullscreen Toggle Button -->
-      <button id="btn-fullscreen" title="Toggle Fullscreen" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold border border-slateborder bg-[#0d121a] text-slate-200 hover:border-cyan-500/50 transition flex items-center gap-1">
-        <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <button id="btn-fullscreen" title="Toggle Fullscreen" class="px-1.5 py-1 rounded-lg text-[10px] font-semibold border border-slateborder bg-[#0d121a] text-slate-200 hover:border-cyan-500/50 transition flex items-center shrink-0">
+        <svg class="w-3 h-3 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
         </svg>
       </button>
@@ -218,105 +232,107 @@
       </div>
 
       <!-- Bottom Labels + Live Digital kW -->
-      <div class="w-full text-center border-t border-slateborder/80 pt-2">
-        <div class="flex items-center justify-between text-[10px] font-mono font-bold tracking-widest mb-1">
+      <div class="w-full text-center border-t border-slateborder/80 pt-1">
+        <div class="flex items-center justify-between text-[9px] sm:text-[10px] font-mono font-bold tracking-wider mb-0.5">
           <span class="text-emerald-400">CHG</span>
-          <span id="max-regen-label" class="text-emerald-400/90">REG -60</span>
+          <span id="max-regen-label" class="text-emerald-400/90 hidden sm:inline">REG -60</span>
         </div>
-        <div id="left-kw-value" class="font-mono text-xl sm:text-2xl font-bold text-white leading-none cluster-glow-white">0.0</div>
-        <div class="text-[9px] font-mono text-slate-400 tracking-wider mt-0.5">LIVE kW</div>
+        <div id="left-kw-value" class="font-mono text-lg sm:text-2xl font-bold text-white leading-none cluster-glow-white">0.0</div>
+        <div class="text-[8px] sm:text-[9px] font-mono text-slate-400 tracking-wider mt-0.5">LIVE kW</div>
       </div>
     </section>
 
     <!-- ===== CENTRE COLUMN (PACK / REGEN ARC + RING + TEMP GAUGE) ===== -->
-    <section class="col-span-8 md:col-span-8 min-h-0 flex flex-col gap-1.5 sm:gap-2 justify-between overflow-hidden">
+    <section class="col-span-8 md:col-span-8 min-h-0 flex flex-col gap-1 sm:gap-2 justify-between overflow-hidden">
 
       <!-- Top Row: Pack Voltage/Current + Top-Right Regen Harvest Arc -->
-      <div class="shrink-0 grid grid-cols-2 gap-1.5 sm:gap-2">
+      <div class="shrink-0 grid grid-cols-2 gap-1.5">
         <!-- Pack V & A Compact Card -->
-        <div class="bg-[#080c12]/90 border border-slateborder rounded-xl px-2.5 sm:px-4 py-1.5 flex items-center justify-between">
-          <div>
-            <div class="text-[10px] font-mono text-slate-400 tracking-wider">BATT DC VOLTAGE</div>
-            <div class="font-mono text-lg sm:text-xl font-bold text-white mt-0.5"><span id="val-batt-volts">362.4</span> <span class="text-xs text-slate-400">V</span></div>
+        <div class="bg-[#080c12]/90 border border-slateborder rounded-xl px-2.5 sm:px-3.5 py-1 flex items-center justify-between gap-2 overflow-hidden">
+          <div class="min-w-0">
+            <div class="text-[8px] sm:text-[9px] font-mono text-slate-400 tracking-wider truncate">BATT VOLTS</div>
+            <div class="font-mono text-xs sm:text-lg font-bold text-white leading-tight"><span id="val-batt-volts">362.4</span> <span class="text-[9px] text-slate-400">V</span></div>
           </div>
-          <div class="h-8 w-px bg-slateborder"></div>
-          <div class="text-right">
-            <div class="text-[10px] font-mono text-slate-400 tracking-wider">BATT CURRENT</div>
-            <div class="font-mono text-lg sm:text-xl font-bold text-cyan-300 mt-0.5"><span id="val-batt-current">0.0</span> <span class="text-xs text-slate-400">A</span></div>
+          <div class="h-5 w-px bg-slateborder shrink-0"></div>
+          <div class="text-right min-w-0">
+            <div class="text-[8px] sm:text-[9px] font-mono text-slate-400 tracking-wider truncate">CURRENT</div>
+            <div class="font-mono text-xs sm:text-lg font-bold text-cyan-300 leading-tight"><span id="val-batt-current">0.0</span> <span class="text-[9px] text-slate-400">A</span></div>
           </div>
         </div>
 
         <!-- Top-Right Regen Harvest Arc -->
-        <div class="bg-[#080c12]/90 border border-slateborder rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5">
-            <svg class="w-16 h-10 shrink-0" viewBox="0 0 100 55">
+        <div class="bg-[#080c12]/90 border border-slateborder rounded-xl px-2.5 sm:px-3.5 py-1 flex items-center justify-between gap-2 overflow-hidden">
+          <div class="flex items-center gap-2 min-w-0">
+            <svg class="w-10 h-6 sm:w-12 sm:h-8 shrink-0" viewBox="0 0 100 55">
               <path d="M 10 48 A 40 40 0 0 1 90 48" fill="none" stroke="#17202e" stroke-width="8" stroke-linecap="round" />
               <path id="regen-arc-path" d="M 10 48 A 40 40 0 0 1 90 48" fill="none" stroke="#10b981" stroke-width="8" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="126" style="transition: stroke-dashoffset 0.2s ease;" />
-              <text id="regen-arc-pct" x="50" y="46" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">0%</text>
+              <text id="regen-arc-pct" x="50" y="46" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700">0%</text>
             </svg>
-            <div>
-              <div class="text-[10px] font-mono text-slate-400 tracking-wider">REGEN HARVEST</div>
-              <div class="font-mono text-sm font-bold text-emerald-400"><span id="val-regen-kwh">1.84</span> <span class="text-[10px] text-slate-400">kWh</span></div>
+            <div class="min-w-0">
+              <div class="text-[8px] sm:text-[9px] font-mono text-slate-400 tracking-wider truncate">REGEN HARVEST</div>
+              <div class="font-mono text-xs sm:text-sm font-bold text-emerald-400 leading-tight"><span id="val-regen-kwh">1.84</span> <span class="text-[9px] text-slate-400">kWh</span></div>
             </div>
           </div>
-          <div class="text-right hidden sm:block">
-            <div class="text-[9px] font-mono text-slate-500">CEC TOTAL</div>
-            <div class="font-mono text-xs font-bold text-slate-300"><span id="val-cec-mini">4128</span> kWh</div>
+          <div class="text-right hidden md:block shrink-0">
+            <div class="text-[8px] font-mono text-slate-500">CEC TOTAL</div>
+            <div class="font-mono text-[11px] font-bold text-slate-300"><span id="val-cec-mini">4128</span> kWh</div>
           </div>
         </div>
       </div>
 
       <!-- Centre Instrument Ring (GPS Speed + Sweeping Power/Throttle Arc + Drive Modes) -->
-      <div class="flex-1 min-h-0 bg-[#080c12]/80 border border-slateborder rounded-2xl sm:rounded-3xl p-2 sm:p-3 flex flex-col items-center justify-center relative overflow-hidden">
+      <div class="flex-1 min-h-0 bg-[#080c12]/80 border border-slateborder rounded-2xl p-1.5 sm:p-2 flex flex-col items-center justify-between relative overflow-hidden">
         <!-- Subtle Radial Glow -->
-        <div id="centre-glow" class="absolute w-64 h-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none transition-colors duration-300"></div>
+        <div id="centre-glow" class="absolute w-56 h-56 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none transition-colors duration-300"></div>
 
         <!-- Drive Mode Selector + View Toggle -->
-        <div class="relative z-10 w-full flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
-          <div class="flex items-center gap-1 bg-[#0d121a] border border-slateborder rounded-lg p-0.5">
-            <button data-mode="eco" class="mode-btn px-2 py-1 rounded text-[10px] font-mono font-bold transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">ECO</button>
-            <button data-mode="ecoplus" class="mode-btn px-2 py-1 rounded text-[10px] font-mono font-bold transition text-slate-400 hover:text-emerald-300">ECO+</button>
-            <button data-mode="normal" class="mode-btn px-2 py-1 rounded text-[10px] font-mono font-bold transition text-slate-400 hover:text-blue-300">NORMAL</button>
-            <button data-mode="sport" class="mode-btn px-2 py-1 rounded text-[10px] font-mono font-bold transition text-slate-400 hover:text-red-300">SPORT</button>
+        <div class="relative z-10 w-full shrink-0 flex flex-wrap items-center justify-center sm:justify-between gap-1">
+          <div class="flex items-center gap-0.5 bg-[#0d121a] border border-slateborder rounded-lg p-0.5">
+            <button data-mode="eco" class="mode-btn px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-mono font-bold transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">ECO</button>
+            <button data-mode="ecoplus" class="mode-btn px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-mono font-bold transition text-slate-400 hover:text-emerald-300">ECO+</button>
+            <button data-mode="normal" class="mode-btn px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-mono font-bold transition text-slate-400 hover:text-blue-300">NORM</button>
+            <button data-mode="sport" class="mode-btn px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-mono font-bold transition text-slate-400 hover:text-red-300">SPORT</button>
           </div>
-          <div class="flex items-center gap-1.5">
-            <button id="btn-gps-toggle" class="px-2 py-1 rounded-lg text-[10px] font-mono font-semibold border border-slateborder bg-[#0d121a] text-slate-300 hover:border-cyan-500/50 transition">GPS: OFF</button>
-            <button id="btn-adas-toggle" class="px-2 py-1 rounded-lg text-[10px] font-mono font-semibold border border-slateborder bg-[#0d121a] text-slate-300 hover:border-cyan-500/50 transition">ADAS VIEW</button>
+          <div class="flex items-center gap-1">
+            <button id="btn-gps-toggle" class="px-1.5 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-mono font-semibold border border-slateborder bg-[#0d121a] text-slate-300 hover:border-cyan-500/50 transition whitespace-nowrap">GPS: OFF</button>
+            <button id="btn-adas-toggle" class="px-1.5 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-mono font-semibold border border-slateborder bg-[#0d121a] text-slate-300 hover:border-cyan-500/50 transition whitespace-nowrap">ADAS</button>
           </div>
         </div>
 
-        <!-- Main Circular SVG Ring -->
-        <div id="centre-ring-view" class="relative flex-1 min-h-0 aspect-square max-h-[240px] max-w-[240px] flex items-center justify-center my-0.5">
-          <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 240 240">
-            <!-- Outer Tick Track -->
-            <circle cx="120" cy="120" r="108" fill="none" stroke="#141c28" stroke-width="2" stroke-dasharray="3 6" />
-            <!-- Base Ring -->
-            <circle cx="120" cy="120" r="96" fill="none" stroke="#17202e" stroke-width="11" />
-            <!-- Sweeping Live Power Arc -->
-            <circle id="centre-ring-arc" cx="120" cy="120" r="96" fill="none" stroke="#10b981" stroke-width="11" stroke-linecap="round" stroke-dasharray="603" stroke-dashoffset="480" style="transition: stroke-dashoffset 0.2s ease, stroke 0.2s ease;" />
-          </svg>
+        <!-- Main Circular SVG Ring (Responsive & Contained) -->
+        <div id="centre-ring-view" class="relative z-10 flex-1 min-h-0 w-full flex items-center justify-center my-0.5 overflow-hidden">
+          <div id="centre-ring-box" class="relative w-36 h-36 sm:w-44 sm:h-44 max-w-full max-h-full aspect-square flex items-center justify-center">
+            <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 240 240">
+              <!-- Outer Tick Track -->
+              <circle cx="120" cy="120" r="108" fill="none" stroke="#141c28" stroke-width="2" stroke-dasharray="3 6" />
+              <!-- Base Ring -->
+              <circle cx="120" cy="120" r="96" fill="none" stroke="#17202e" stroke-width="12" />
+              <!-- Sweeping Live Power Arc -->
+              <circle id="centre-ring-arc" cx="120" cy="120" r="96" fill="none" stroke="#10b981" stroke-width="12" stroke-linecap="round" stroke-dasharray="603" stroke-dashoffset="480" style="transition: stroke-dashoffset 0.2s ease, stroke 0.2s ease;" />
+            </svg>
 
-          <!-- Centre Readout (GPS Speed) -->
-          <div class="relative z-10 text-center flex flex-col items-center">
-            <div id="speed-source-label" class="text-[9px] sm:text-[10px] font-mono tracking-[0.18em] text-slate-400 font-semibold">GPS SPEED (SIM)</div>
-            <div id="val-speed" class="font-mono text-4xl sm:text-6xl font-black text-white leading-none tracking-tight cluster-glow-white mt-0.5">0</div>
-            <div class="text-[10px] font-mono text-slate-400 tracking-widest mt-0.5">MPH</div>
+            <!-- Centre Readout (GPS Speed) -->
+            <div class="relative z-10 text-center flex flex-col items-center px-2">
+              <div id="speed-source-label" class="text-[8px] sm:text-[9px] font-mono tracking-wider text-slate-400 font-semibold leading-tight">GPS (SIM)</div>
+              <div id="val-speed" class="font-mono text-3xl sm:text-5xl font-black text-white leading-none tracking-tight cluster-glow-white">0</div>
+              <div class="text-[9px] font-mono text-slate-400 tracking-widest">MPH</div>
 
-            <!-- Unified Power Badge inside ring -->
-            <div id="centre-pwr-badge" class="mt-2.5 px-3 py-1 rounded-full border border-slate-700 bg-[#0d1420] font-mono text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
-              <span id="centre-pwr-dir" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span id="val-kw-centre">0.0 kW</span>
+              <!-- Unified Power Badge inside ring -->
+              <div id="centre-pwr-badge" class="mt-0.5 px-1.5 py-0.5 rounded-full border border-slate-700 bg-[#0d1420] font-mono text-[9px] sm:text-xs font-bold text-white flex items-center gap-1 whitespace-nowrap">
+                <span id="centre-pwr-dir" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span id="val-kw-centre">0.0 kW</span>
+              </div>
             </div>
           </div>
         </div>
 
         <!-- Retro 64-bit ADAS / Adaptive Cruise Demo View (Hidden by default) -->
-        <div id="centre-adas-view" class="hidden relative z-10 w-full max-w-md h-56 sm:h-64 rounded-2xl border border-slateborder bg-[#06090e] overflow-hidden flex-col items-center justify-between p-3">
+        <div id="centre-adas-view" class="hidden relative z-10 w-full max-w-md flex-1 min-h-0 rounded-2xl border border-slateborder bg-[#06090e] overflow-hidden flex-col items-center justify-between p-2">
           <div class="w-full flex items-center justify-between text-[10px] font-mono">
             <span class="text-cyan-400 font-bold">ACC RADAR PREVIEW</span>
             <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[9px]">DEMO / SIMULATED</span>
           </div>
-          <svg class="w-full h-40" viewBox="0 0 320 150">
+          <svg class="w-full flex-1 min-h-0" viewBox="0 0 320 150">
             <!-- Perspective Road Grid -->
             <polygon points="120,18 200,18 295,148 25,148" fill="#0b111b" stroke="#1e293b" stroke-width="1.5" />
             <line x1="160" y1="18" x2="160" y2="148" stroke="#334155" stroke-width="2" stroke-dasharray="8 8" />
@@ -338,45 +354,45 @@
               <rect x="39" y="21" width="12" height="5" rx="1" fill="#06b6d4" />
             </g>
           </svg>
-          <div class="text-[9px] font-mono text-slate-400 text-center">Standard OBD2 (7E4) does not expose radar targets • Preview only</div>
+          <div class="text-[8px] font-mono text-slate-400 text-center">Standard OBD2 (7E4) does not expose radar targets • Preview only</div>
         </div>
 
         <!-- Unified Consumption Info Bar (mi/kWh + 0-4-8 sliding bar) -->
-        <div class="relative z-10 w-full max-w-md mt-2 bg-[#0d121a]/90 border border-slateborder rounded-xl px-3 py-2">
-          <div class="flex items-center justify-between text-[10px] font-mono mb-1">
+        <div id="consumption-bar-wrap" class="relative z-10 w-full max-w-md shrink-0 mt-1 bg-[#0d121a]/90 border border-slateborder rounded-xl px-2.5 py-1.5">
+          <div class="flex items-center justify-between text-[9px] sm:text-[10px] font-mono mb-0.5">
             <span class="text-slate-400 tracking-wider">CONSUMPTION AVG</span>
             <span class="text-white font-bold"><span id="val-mi-kwh">4.8</span> mi/kWh</span>
           </div>
-          <div class="w-full h-2.5 bg-[#05070a] rounded-full overflow-hidden border border-slate-800">
+          <div class="w-full h-2 bg-[#05070a] rounded-full overflow-hidden border border-slate-800">
             <div id="bar-consumption" class="h-full bg-gradient-to-r from-amber-500 via-emerald-400 to-cyan-400 rounded-full transition-all duration-300" style="width: 60%;"></div>
           </div>
-          <div class="flex justify-between text-[9px] font-mono text-slate-500 mt-1">
+          <div class="flex justify-between text-[8px] font-mono text-slate-500 mt-0.5">
             <span>0</span><span>4</span><span>8</span>
           </div>
         </div>
 
       </div>
       <!-- Battery Temperature Fast-Charge Readiness Gauge (Symmetrical Optimal Center) -->
-      <div class="shrink-0 bg-[#080c12]/90 border border-slateborder rounded-xl sm:rounded-2xl px-2.5 sm:px-4 py-1.5 sm:py-2 flex flex-col gap-1.5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <div id="temp-icon-box" class="w-10 h-10 rounded-xl border border-emerald-500/40 bg-emerald-500/10 flex items-center justify-center shrink-0">
-              <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <div class="shrink-0 bg-[#080c12]/90 border border-slateborder rounded-xl sm:rounded-2xl px-2.5 sm:px-4 py-1 sm:py-1.5 flex flex-col gap-1">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <div id="temp-icon-box" class="w-8 h-8 rounded-lg border border-emerald-500/40 bg-emerald-500/10 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>
               </svg>
             </div>
             <div>
-              <div class="text-[10px] font-mono text-slate-400 tracking-wider">FAST-CHARGE READINESS • PACK / HEATER 1</div>
-              <div class="flex flex-wrap items-baseline gap-2 mt-0.5">
-                <span id="val-batt-temp" class="font-mono text-xl font-bold text-white">28°C</span>
-                <span id="temp-zone-label" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">OPTIMAL • 44–47 kW PEAK</span>
+              <div class="text-[8px] sm:text-[9px] font-mono text-slate-400 tracking-wider leading-tight">FAST-CHARGE • PACK / HEATER 1</div>
+              <div class="flex flex-wrap items-baseline gap-1.5">
+                <span id="val-batt-temp" class="font-mono text-base sm:text-xl font-bold text-white leading-tight">28°C</span>
+                <span id="temp-zone-label" class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">OPTIMAL • 44–47 kW PEAK</span>
               </div>
             </div>
           </div>
 
           <!-- Symmetrical Red -> Amber -> Green -> Amber -> Red Zone Gauge (0°C to 45°C) -->
           <div class="flex-1 max-w-md w-full">
-            <div class="relative w-full h-3.5 rounded-full overflow-hidden flex border border-slate-800">
+            <div class="relative w-full h-3 rounded-full overflow-hidden flex border border-slate-800">
               <div id="zone-cold-red" class="h-full bg-red-500/85" style="width: 22.2%;"></div>
               <div id="zone-cold-amber" class="h-full bg-amber-400/85" style="width: 33.3%;"></div>
               <div id="zone-optimal-green" class="h-full bg-emerald-500/90" style="width: 22.2%;"></div>
@@ -385,7 +401,7 @@
               <!-- Crisp Indicator Needle -->
               <div id="temp-needle" class="absolute top-0 bottom-0 w-1.5 bg-white shadow-[0_0_8px_#fff] rounded-full transition-all duration-300 -translate-x-1/2" style="left: 62%;"></div>
             </div>
-            <div class="flex justify-between text-[9px] font-mono text-slate-400 mt-1">
+            <div class="flex justify-between text-[8px] font-mono text-slate-400 mt-0.5">
               <span>0°C</span>
               <span id="lbl-thresh-cold-red" class="text-red-400/90">10°C</span>
               <span id="lbl-thresh-opt-min" class="text-emerald-400">25°C</span>
@@ -397,7 +413,7 @@
         </div>
 
         <!-- Quick Mock Temperature Presets (Visible in Mock Mode) -->
-        <div id="mock-temp-presets" class="hidden sm:flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slateborder/70">
+        <div id="mock-temp-presets" class="hidden sm:flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slateborder/70">
           <span class="text-[9px] font-mono text-slate-500 tracking-wider uppercase">Mock Temp Test:</span>
           <div class="flex flex-wrap items-center gap-1.5">
             <button data-temp="5" class="temp-preset-btn px-2 py-0.5 rounded text-[10px] font-mono border border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500/20 transition">Cold 5°C</button>
@@ -427,20 +443,20 @@
       </div>
 
       <!-- Bottom Labels + Compact BMS/SOH Readouts -->
-      <div class="w-full text-center border-t border-slateborder/80 pt-2">
-        <div class="flex items-center justify-between text-[10px] font-mono font-bold tracking-widest mb-1">
+      <div class="w-full text-center border-t border-slateborder/80 pt-1">
+        <div class="flex items-center justify-between text-[8px] sm:text-[9px] font-mono font-bold tracking-wider mb-0.5">
           <span class="text-red-400">LOW</span>
           <span class="text-slate-400">0</span>
         </div>
-        <div id="val-soc-display" class="font-mono text-xl sm:text-2xl font-bold text-white leading-none cluster-glow-white">72.5%</div>
-        <div class="grid grid-cols-2 gap-1 mt-2 text-[10px] font-mono">
+        <div id="val-soc-display" class="font-mono text-sm sm:text-xl font-bold text-white leading-none cluster-glow-white">72.5%</div>
+        <div class="hidden sm:grid grid-cols-2 gap-1 mt-1 text-[9px] font-mono">
           <div class="bg-[#0d131c] border border-slateborder rounded px-1 py-0.5">
-            <div class="text-slate-500 text-[8px]">BMS</div>
-            <div id="val-soc-bms" class="text-cyan-300 font-bold">70.0%</div>
+            <div class="text-slate-500 text-[7px]">BMS</div>
+            <div id="val-soc-bms" class="text-cyan-300 font-bold leading-tight">70%</div>
           </div>
           <div class="bg-[#0d131c] border border-slateborder rounded px-1 py-0.5">
-            <div class="text-slate-500 text-[8px]">SOH</div>
-            <div id="val-soh" class="text-emerald-400 font-bold">98.4%</div>
+            <div class="text-slate-500 text-[7px]">SOH</div>
+            <div id="val-soh" class="text-emerald-400 font-bold leading-tight">98%</div>
           </div>
         </div>
       </div>
@@ -449,53 +465,53 @@
   </main>
 
   <!-- ==================== SECONDARY / STATUS STRIP (BOTTOM) ==================== -->
-  <footer class="w-full shrink-0 border-t border-slateborder bg-[#070a0f]/95 px-2 sm:px-4 py-1.5">
-    <div class="max-w-[1440px] mx-auto grid grid-cols-3 lg:grid-cols-6 gap-1.5 sm:gap-2">
+  <footer class="w-full shrink-0 border-t border-slateborder bg-[#070a0f]/95 px-1.5 sm:px-4 py-1">
+    <div id="footer-grid" class="max-w-[1440px] mx-auto grid grid-cols-3 lg:grid-cols-6 gap-1 sm:gap-2">
       <!-- Max Cell V -->
-      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-3 py-1.5 flex items-center justify-between">
-        <div>
-          <div class="text-[9px] font-mono text-slate-400 tracking-wider">MAX CELL V</div>
-          <div class="font-mono text-sm font-bold text-white"><span id="val-max-cell-v">3.86</span> V</div>
+      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-2 sm:px-3 py-1 flex items-center justify-between min-w-0">
+        <div class="min-w-0">
+          <div class="text-[8px] font-mono text-slate-400 tracking-wider truncate">MAX CELL</div>
+          <div class="font-mono text-xs sm:text-sm font-bold text-white leading-tight"><span id="val-max-cell-v">3.86</span> V</div>
         </div>
-        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">#<span id="val-max-cell-no">42</span></span>
+        <span class="hidden sm:inline text-[9px] font-mono px-1 py-0.5 rounded bg-slate-800 text-slate-300">#<span id="val-max-cell-no">42</span></span>
       </div>
 
       <!-- Min Cell V -->
-      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-3 py-1.5 flex items-center justify-between">
-        <div>
-          <div class="text-[9px] font-mono text-slate-400 tracking-wider">MIN CELL V</div>
-          <div class="font-mono text-sm font-bold text-white"><span id="val-min-cell-v">3.84</span> V</div>
+      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-2 sm:px-3 py-1 flex items-center justify-between min-w-0">
+        <div class="min-w-0">
+          <div class="text-[8px] font-mono text-slate-400 tracking-wider truncate">MIN CELL</div>
+          <div class="font-mono text-xs sm:text-sm font-bold text-white leading-tight"><span id="val-min-cell-v">3.84</span> V</div>
         </div>
-        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">#<span id="val-min-cell-no">17</span></span>
+        <span class="hidden sm:inline text-[9px] font-mono px-1 py-0.5 rounded bg-slate-800 text-slate-300">#<span id="val-min-cell-no">17</span></span>
       </div>
 
       <!-- Cell V Dev -->
-      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-3 py-1.5">
-        <div class="text-[9px] font-mono text-slate-400 tracking-wider">CELL V DEV</div>
-        <div id="val-cell-dev" class="font-mono text-sm font-bold text-emerald-400">0.02 V</div>
+      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-2 sm:px-3 py-1 min-w-0">
+        <div class="text-[8px] font-mono text-slate-400 tracking-wider truncate">CELL DEV</div>
+        <div id="val-cell-dev" class="font-mono text-xs sm:text-sm font-bold text-emerald-400 leading-tight">0.02 V</div>
       </div>
 
       <!-- Aux Batt V -->
-      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-3 py-1.5">
-        <div class="text-[9px] font-mono text-slate-400 tracking-wider">AUX 12V BATT</div>
-        <div id="val-aux-v" class="font-mono text-sm font-bold text-cyan-300">14.2 V</div>
+      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-2 sm:px-3 py-1 min-w-0">
+        <div class="text-[8px] font-mono text-slate-400 tracking-wider truncate">AUX 12V</div>
+        <div id="val-aux-v" class="font-mono text-xs sm:text-sm font-bold text-cyan-300 leading-tight">14.2 V</div>
       </div>
 
       <!-- CEC / CED -->
-      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-3 py-1.5">
-        <div class="text-[9px] font-mono text-slate-400 tracking-wider">CEC / CED (kWh)</div>
-        <div class="font-mono text-xs font-bold text-slate-200 mt-0.5">
+      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-2 sm:px-3 py-1 min-w-0">
+        <div class="text-[8px] font-mono text-slate-400 tracking-wider truncate">CEC / CED</div>
+        <div class="font-mono text-[10px] sm:text-xs font-bold text-slate-200 leading-tight truncate">
           <span id="val-cec">4128</span> / <span id="val-ced">3992</span>
         </div>
       </div>
 
       <!-- Clickable DTC Alert Badge -->
-      <button id="dtc-badge-btn" class="bg-[#0b1017] border border-slateborder hover:border-amber-500/60 rounded-xl px-3 py-1.5 flex items-center justify-between text-left transition">
-        <div>
-          <div class="text-[9px] font-mono text-slate-400 tracking-wider">DTC STATUS</div>
-          <div id="dtc-badge-text" class="font-mono text-xs font-bold text-emerald-400 mt-0.5">0 CODES • OK</div>
+      <button id="dtc-badge-btn" class="bg-[#0b1017] border border-slateborder hover:border-amber-500/60 rounded-xl px-2 sm:px-3 py-1 flex items-center justify-between text-left transition min-w-0">
+        <div class="min-w-0">
+          <div class="text-[8px] font-mono text-slate-400 tracking-wider truncate">DTC</div>
+          <div id="dtc-badge-text" class="font-mono text-[10px] sm:text-xs font-bold text-emerald-400 leading-tight truncate">0 OK</div>
         </div>
-        <span id="dtc-badge-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+        <span id="dtc-badge-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
       </button>
     </div>
   </footer>
@@ -1066,24 +1082,24 @@
         const t = this.thresholds;
         if (temp < t.coldRed) {
           zoneLabel.textContent = 'COLD-GATE • ~20–25 kW';
-          zoneLabel.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-500/15 text-red-300 border border-red-500/40';
-          iconBox.className = 'w-10 h-10 rounded-xl border border-red-500/40 bg-red-500/10 flex items-center justify-center shrink-0 text-red-400';
+          zoneLabel.className = 'text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-red-500/15 text-red-300 border border-red-500/40';
+          iconBox.className = 'w-8 h-8 rounded-lg border border-red-500/40 bg-red-500/10 flex items-center justify-center shrink-0 text-red-400';
         } else if (temp < t.optMin) {
           zoneLabel.textContent = 'COOL • ~33–35 kW';
-          zoneLabel.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/40';
-          iconBox.className = 'w-10 h-10 rounded-xl border border-amber-500/40 bg-amber-500/10 flex items-center justify-center shrink-0 text-amber-400';
+          zoneLabel.className = 'text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/40';
+          iconBox.className = 'w-8 h-8 rounded-lg border border-amber-500/40 bg-amber-500/10 flex items-center justify-center shrink-0 text-amber-400';
         } else if (temp <= t.optMax) {
           zoneLabel.textContent = 'OPTIMAL • 44–47 kW PEAK';
-          zoneLabel.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-          iconBox.className = 'w-10 h-10 rounded-xl border border-emerald-500/40 bg-emerald-500/10 flex items-center justify-center shrink-0 text-emerald-400';
+          zoneLabel.className = 'text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          iconBox.className = 'w-8 h-8 rounded-lg border border-emerald-500/40 bg-emerald-500/10 flex items-center justify-center shrink-0 text-emerald-400';
         } else if (temp <= t.hotRed) {
           zoneLabel.textContent = 'WARM • COOLING ACTIVE';
-          zoneLabel.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/40';
-          iconBox.className = 'w-10 h-10 rounded-xl border border-amber-500/40 bg-amber-500/10 flex items-center justify-center shrink-0 text-amber-400';
+          zoneLabel.className = 'text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/40';
+          iconBox.className = 'w-8 h-8 rounded-lg border border-amber-500/40 bg-amber-500/10 flex items-center justify-center shrink-0 text-amber-400';
         } else {
           zoneLabel.textContent = 'HOT • THROTTLED';
-          zoneLabel.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-500/15 text-red-300 border border-red-500/40';
-          iconBox.className = 'w-10 h-10 rounded-xl border border-red-500/40 bg-red-500/10 flex items-center justify-center shrink-0 text-red-400';
+          zoneLabel.className = 'text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-red-500/15 text-red-300 border border-red-500/40';
+          iconBox.className = 'w-8 h-8 rounded-lg border border-red-500/40 bg-red-500/10 flex items-center justify-center shrink-0 text-red-400';
         }
 
         // Far-left vertical CHARGE / PWR bar
@@ -1125,7 +1141,7 @@
 
         const leftKwEl = document.getElementById('left-kw-value');
         leftKwEl.textContent = kw.toFixed(1);
-        leftKwEl.className = `font-mono text-xl sm:text-2xl font-bold leading-none ${
+        leftKwEl.className = `font-mono text-lg sm:text-2xl font-bold leading-none ${
           kw < -2 ? 'text-emerald-400 cluster-glow-emerald' :
           kw > 60 ? 'text-amber-400 cluster-glow-amber' : 'text-white cluster-glow-white'
         }`;
@@ -1232,17 +1248,17 @@
       const dot = document.getElementById('status-dot');
       document.getElementById('status-text').textContent = label;
       if (state === 'live') {
-        pill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-cyan-500/50 bg-cyan-500/15 text-cyan-200';
-        dot.className = 'w-2 h-2 rounded-full bg-cyan-400 pulse-dot';
+        pill.className = 'flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border border-cyan-500/50 bg-cyan-500/15 text-cyan-200 whitespace-nowrap';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-cyan-400 pulse-dot';
       } else if (state === 'connecting') {
-        pill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-amber-500/50 bg-amber-500/15 text-amber-200';
-        dot.className = 'w-2 h-2 rounded-full bg-amber-400 pulse-dot';
+        pill.className = 'flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border border-amber-500/50 bg-amber-500/15 text-amber-200 whitespace-nowrap';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 pulse-dot';
       } else if (state === 'mock') {
-        pill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-emerald-500/40 bg-emerald-500/10 text-emerald-300';
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 pulse-dot';
+        pill.className = 'flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 whitespace-nowrap';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot';
       } else {
-        pill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-slate-600 bg-slate-800/50 text-slate-300';
-        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        pill.className = 'flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border border-slate-600 bg-slate-800/50 text-slate-300 whitespace-nowrap';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
       }
     }
 
@@ -1270,14 +1286,14 @@
         const mode = btn.dataset.mode;
         renderer.setDriveMode(mode);
         document.querySelectorAll('.mode-btn').forEach((b) => {
-          b.className = 'mode-btn px-2 py-1 rounded text-[10px] font-mono font-bold transition text-slate-400 hover:text-white';
+          b.className = 'mode-btn px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-mono font-bold transition text-slate-400 hover:text-white';
         });
         if (mode === 'sport') {
-          btn.className = 'mode-btn px-2 py-1 rounded text-[10px] font-mono font-bold transition bg-red-500/20 text-red-300 border border-red-500/40';
+          btn.className = 'mode-btn px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-mono font-bold transition bg-red-500/20 text-red-300 border border-red-500/40';
         } else if (mode === 'normal') {
-          btn.className = 'mode-btn px-2 py-1 rounded text-[10px] font-mono font-bold transition bg-blue-500/20 text-blue-300 border border-blue-500/40';
+          btn.className = 'mode-btn px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-mono font-bold transition bg-blue-500/20 text-blue-300 border border-blue-500/40';
         } else {
-          btn.className = 'mode-btn px-2 py-1 rounded text-[10px] font-mono font-bold transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+          btn.className = 'mode-btn px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-mono font-bold transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
         }
         showToast(`Drive Mode accent: ${mode.toUpperCase()}`);
       });
@@ -1292,7 +1308,7 @@
         gpsWatchId = null;
         liveGpsMph = null;
         btn.textContent = 'GPS: OFF';
-        lbl.textContent = 'GPS SPEED (SIM)';
+        lbl.textContent = 'GPS (SIM)';
         showToast('GPS speed stopped.');
         return;
       }
@@ -1304,7 +1320,7 @@
         (pos) => {
           const mps = pos.coords.speed;
           liveGpsMph = mps !== null && mps >= 0 ? mps * 2.23694 : 0;
-          lbl.textContent = 'GPS SPEED (LIVE)';
+          lbl.textContent = 'GPS (LIVE)';
         },
         (err) => {
           showToast(`GPS error: ${err.message}`);
@@ -1312,7 +1328,7 @@
         { enableHighAccuracy: true, maximumAge: 1000 }
       );
       btn.textContent = 'GPS: ON';
-      lbl.textContent = 'GPS SPEED (LOCKING)';
+      lbl.textContent = 'GPS (LOCKING)';
       showToast('GPS speed active.');
     });
 
@@ -1326,12 +1342,12 @@
         adasView.classList.add('hidden');
         adasView.classList.remove('flex');
         ringView.classList.remove('hidden');
-        btn.textContent = 'ADAS VIEW';
+        btn.textContent = 'ADAS';
       } else {
         ringView.classList.add('hidden');
         adasView.classList.remove('hidden');
         adasView.classList.add('flex');
-        btn.textContent = 'RING VIEW';
+        btn.textContent = 'RING';
       }
     });
 
@@ -1349,13 +1365,13 @@
       const presetBar = document.getElementById('mock-temp-presets');
       if (mockMode) {
         btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Mock: ON`;
-        btn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold tracking-wide border transition flex items-center gap-1.5 bg-emerald-500/15 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/25';
+        btn.className = 'px-2 py-1 rounded-lg text-[10px] font-semibold tracking-wide border transition flex items-center gap-1 bg-emerald-500/15 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/25 whitespace-nowrap shrink-0';
         wrap.classList.remove('opacity-40', 'pointer-events-none');
         presetBar.classList.remove('opacity-40', 'pointer-events-none');
         setStatus('mock', 'Mock Mode');
       } else {
         btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> Mock: OFF`;
-        btn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold tracking-wide border transition flex items-center gap-1.5 bg-[#0d121a] border-slateborder text-slate-400 hover:text-white';
+        btn.className = 'px-2 py-1 rounded-lg text-[10px] font-semibold tracking-wide border transition flex items-center gap-1 bg-[#0d121a] border-slateborder text-slate-400 hover:text-white whitespace-nowrap shrink-0';
         wrap.classList.add('opacity-40', 'pointer-events-none');
         presetBar.classList.add('opacity-40', 'pointer-events-none');
         setStatus('disconnected', 'Disconnected');
@@ -1466,7 +1482,6 @@
       }
     });
 
-    // Initial boot log
     // Fullscreen toggle (backup if launched from a regular Chrome tab)
     document.getElementById('btn-fullscreen').addEventListener('click', () => {
       if (!document.fullscreenElement) {
