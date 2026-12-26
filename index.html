@@ -100,16 +100,24 @@
     /* ===== COMPACT PHONE LANDSCAPE OVERRIDES ===== */
     @media (orientation: landscape) and (max-height: 520px) {
       header { padding-top: 2px !important; padding-bottom: 2px !important; }
-      footer { padding-top: 3px !important; padding-bottom: 3px !important; }
+      main { padding-top: 3px !important; padding-bottom: 3px !important; gap: 4px !important; }
+      footer { padding-top: 2px !important; padding-bottom: 2px !important; }
       #footer-grid { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 4px !important; }
-      #footer-grid > div, #footer-grid > button { padding: 3px 6px !important; border-radius: 8px !important; }
+      #footer-grid > div, #footer-grid > button { padding: 2px 6px !important; border-radius: 8px !important; }
+      #top-pack-row { gap: 4px !important; }
+      #top-pack-row > div { padding: 2px 8px !important; border-radius: 8px !important; }
+      #top-pack-row .text-xs { font-size: 0.7rem !important; }
       #mock-temp-presets { display: none !important; }
-      #temp-icon-box { width: 28px !important; height: 28px !important; }
-      #val-batt-temp { font-size: 1rem !important; }
-      #left-kw-value, #val-soc-display { font-size: 1rem !important; }
-      #centre-ring-box { width: 112px !important; height: 112px !important; }
-      #val-speed { font-size: 2.1rem !important; }
-      #consumption-bar-wrap { padding: 3px 8px !important; margin-top: 2px !important; }
+      #temp-card { padding: 3px 8px !important; border-radius: 10px !important; }
+      #temp-icon-box { width: 24px !important; height: 24px !important; }
+      #val-batt-temp { font-size: 0.9rem !important; }
+      #left-kw-value, #val-soc-display { font-size: 0.95rem !important; }
+      #centre-ring-view { min-height: 118px !important; margin: 0 !important; }
+      #centre-ring-box { width: 118px !important; height: 118px !important; }
+      #val-speed { font-size: 2rem !important; }
+      #centre-pwr-badge { padding: 1px 6px !important; font-size: 9px !important; margin-top: 0 !important; }
+      #consumption-bar-wrap { padding: 2px 8px !important; margin-top: 0 !important; border-radius: 8px !important; }
+      #consumption-ticks { display: none !important; }
     }
   </style>
 </head>
@@ -246,7 +254,7 @@
     <section class="col-span-8 md:col-span-8 min-h-0 flex flex-col gap-1 sm:gap-2 justify-between overflow-hidden">
 
       <!-- Top Row: Pack Voltage/Current + Top-Right Regen Harvest Arc -->
-      <div class="shrink-0 grid grid-cols-2 gap-1.5">
+      <div id="top-pack-row" class="shrink-0 grid grid-cols-2 gap-1.5">
         <!-- Pack V & A Compact Card -->
         <div class="bg-[#080c12]/90 border border-slateborder rounded-xl px-2.5 sm:px-3.5 py-1 flex items-center justify-between gap-2 overflow-hidden">
           <div class="min-w-0">
@@ -301,7 +309,7 @@
 
         <!-- Main Circular SVG Ring (Responsive & Contained) -->
         <div id="centre-ring-view" class="relative z-10 flex-1 min-h-0 w-full flex items-center justify-center my-0.5 overflow-hidden">
-          <div id="centre-ring-box" class="relative w-36 h-36 sm:w-44 sm:h-44 max-w-full max-h-full aspect-square flex items-center justify-center">
+          <div id="centre-ring-box" class="relative w-56 h-56 sm:w-60 sm:h-60 max-w-full max-h-full aspect-square flex items-center justify-center">
             <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 240 240">
               <!-- Outer Tick Track -->
               <circle cx="120" cy="120" r="108" fill="none" stroke="#141c28" stroke-width="2" stroke-dasharray="3 6" />
@@ -366,14 +374,14 @@
           <div class="w-full h-2 bg-[#05070a] rounded-full overflow-hidden border border-slate-800">
             <div id="bar-consumption" class="h-full bg-gradient-to-r from-amber-500 via-emerald-400 to-cyan-400 rounded-full transition-all duration-300" style="width: 60%;"></div>
           </div>
-          <div class="flex justify-between text-[8px] font-mono text-slate-500 mt-0.5">
+          <div id="consumption-ticks" class="flex justify-between text-[8px] font-mono text-slate-500 mt-0.5">
             <span>0</span><span>4</span><span>8</span>
           </div>
         </div>
 
       </div>
       <!-- Battery Temperature Fast-Charge Readiness Gauge (Symmetrical Optimal Center) -->
-      <div class="shrink-0 bg-[#080c12]/90 border border-slateborder rounded-xl sm:rounded-2xl px-2.5 sm:px-4 py-1 sm:py-1.5 flex flex-col gap-1">
+      <div id="temp-card" class="shrink-0 bg-[#080c12]/90 border border-slateborder rounded-xl sm:rounded-2xl px-2.5 sm:px-4 py-1 sm:py-1.5 flex flex-col gap-1">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <div id="temp-icon-box" class="w-8 h-8 rounded-lg border border-emerald-500/40 bg-emerald-500/10 flex items-center justify-center shrink-0">
