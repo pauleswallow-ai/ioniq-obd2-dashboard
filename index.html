@@ -105,17 +105,16 @@
       #footer-grid { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 4px !important; }
       #footer-grid > div, #footer-grid > button { padding: 2px 6px !important; border-radius: 8px !important; }
       #top-pack-row { gap: 4px !important; }
-      #top-pack-row > div { padding: 2px 8px !important; border-radius: 8px !important; }
-      #top-pack-row .text-xs { font-size: 0.7rem !important; }
+      #top-pack-row > div { padding: 3px 8px !important; border-radius: 8px !important; }
+      #regen-arc-svg { width: 52px !important; height: 30px !important; }
       #mock-temp-presets { display: none !important; }
-      #temp-card { padding: 3px 8px !important; border-radius: 10px !important; }
-      #temp-icon-box { width: 24px !important; height: 24px !important; }
-      #val-batt-temp { font-size: 0.9rem !important; }
+      #temp-card { padding: 4px 10px !important; border-radius: 10px !important; }
+      #temp-icon-box { width: 28px !important; height: 28px !important; }
+      #val-batt-temp { font-size: 1.15rem !important; }
       #left-kw-value, #val-soc-display { font-size: 0.95rem !important; }
-      #centre-ring-view { min-height: 118px !important; margin: 0 !important; }
-      #centre-ring-box { width: 118px !important; height: 118px !important; }
-      #val-speed { font-size: 2rem !important; }
-      #centre-pwr-badge { padding: 1px 6px !important; font-size: 9px !important; margin-top: 0 !important; }
+      #centre-ring-view { min-height: 112px !important; margin: 0 !important; }
+      #val-speed { font-size: 4.1rem !important; line-height: 0.9 !important; }
+      #centre-pwr-badge { padding: 2px 8px !important; font-size: 11px !important; margin-top: 2px !important; }
       #consumption-bar-wrap { padding: 2px 8px !important; margin-top: 0 !important; border-radius: 8px !important; }
       #consumption-ticks { display: none !important; }
     }
@@ -269,29 +268,29 @@
         </div>
 
         <!-- Top-Right Regen Harvest Arc -->
-        <div class="bg-[#080c12]/90 border border-slateborder rounded-xl px-2.5 sm:px-3.5 py-1 flex items-center justify-between gap-2 overflow-hidden">
-          <div class="flex items-center gap-2 min-w-0">
-            <svg class="w-10 h-6 sm:w-12 sm:h-8 shrink-0" viewBox="0 0 100 55">
-              <path d="M 10 48 A 40 40 0 0 1 90 48" fill="none" stroke="#17202e" stroke-width="8" stroke-linecap="round" />
-              <path id="regen-arc-path" d="M 10 48 A 40 40 0 0 1 90 48" fill="none" stroke="#10b981" stroke-width="8" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="126" style="transition: stroke-dashoffset 0.2s ease;" />
-              <text id="regen-arc-pct" x="50" y="46" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700">0%</text>
-            </svg>
+        <!-- Top-Right Live Braking Regen Card (Big % + Live Bar Underneath) -->
+        <div id="regen-card" class="bg-[#080c12]/90 border border-emerald-500/30 rounded-xl px-2.5 sm:px-3.5 py-1.5 flex flex-col justify-between gap-1 overflow-hidden relative">
+          <div class="flex items-baseline justify-between gap-2 min-w-0">
             <div class="min-w-0">
-              <div class="text-[8px] sm:text-[9px] font-mono text-slate-400 tracking-wider truncate">REGEN HARVEST</div>
-              <div class="font-mono text-xs sm:text-sm font-bold text-emerald-400 leading-tight"><span id="val-regen-kwh">1.84</span> <span class="text-[9px] text-slate-400">kWh</span></div>
+              <div class="text-[8px] sm:text-[9px] font-mono text-emerald-300/90 tracking-wider font-bold truncate">LIVE REGEN</div>
+              <div class="font-mono text-base sm:text-2xl font-black text-emerald-400 leading-none"><span id="regen-pct-big">0</span><span class="text-xs sm:text-sm font-bold text-emerald-300/80">%</span></div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-mono text-xs sm:text-sm font-bold text-white leading-tight"><span id="val-regen-kwh">1.84</span> <span class="text-[9px] text-slate-400 font-semibold">kWh</span></div>
+              <div class="text-[8px] font-mono text-slate-500 hidden md:block">CEC <span id="val-cec-mini">4128</span></div>
             </div>
           </div>
-          <div class="text-right hidden md:block shrink-0">
-            <div class="text-[8px] font-mono text-slate-500">CEC TOTAL</div>
-            <div class="font-mono text-[11px] font-bold text-slate-300"><span id="val-cec-mini">4128</span> kWh</div>
+          <!-- Live Regen Horizontal Bar Underneath -->
+          <div class="w-full h-2 sm:h-2.5 bg-[#05070a] rounded-full overflow-hidden border border-emerald-900/60">
+            <div id="regen-live-bar" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 rounded-full transition-all duration-150" style="width: 0%;"></div>
           </div>
         </div>
       </div>
 
-      <!-- Centre Instrument Ring (GPS Speed + Sweeping Power/Throttle Arc + Drive Modes) -->
+      <!-- Centre Instrument Hero: Full-Bleed Digital Speed + Live Throttle/Regen Fill Backdrop -->
       <div class="flex-1 min-h-0 bg-[#080c12]/80 border border-slateborder rounded-2xl p-1.5 sm:p-2 flex flex-col items-center justify-between relative overflow-hidden">
         <!-- Subtle Radial Glow -->
-        <div id="centre-glow" class="absolute w-56 h-56 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none transition-colors duration-300"></div>
+        <div id="centre-glow" class="absolute w-64 h-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none transition-colors duration-300"></div>
 
         <!-- Drive Mode Selector + View Toggle -->
         <div class="relative z-10 w-full shrink-0 flex flex-wrap items-center justify-center sm:justify-between gap-1">
@@ -307,29 +306,27 @@
           </div>
         </div>
 
-        <!-- Main Circular SVG Ring (Responsive & Contained) -->
-        <div id="centre-ring-view" class="relative z-10 flex-1 min-h-0 w-full flex items-center justify-center my-0.5 overflow-hidden">
-          <div id="centre-ring-box" class="relative w-56 h-56 sm:w-60 sm:h-60 max-w-full max-h-full aspect-square flex items-center justify-center">
-            <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 240 240">
-              <!-- Outer Tick Track -->
-              <circle cx="120" cy="120" r="108" fill="none" stroke="#141c28" stroke-width="2" stroke-dasharray="3 6" />
-              <!-- Base Ring -->
-              <circle cx="120" cy="120" r="96" fill="none" stroke="#17202e" stroke-width="12" />
-              <!-- Sweeping Live Power Arc -->
-              <circle id="centre-ring-arc" cx="120" cy="120" r="96" fill="none" stroke="#10b981" stroke-width="12" stroke-linecap="round" stroke-dasharray="603" stroke-dashoffset="480" style="transition: stroke-dashoffset 0.2s ease, stroke 0.2s ease;" />
-            </svg>
+        <!-- Glanceable HUD Hero (Digital Speed overlaid on live sweeping power fill) -->
+        <div id="centre-ring-view" class="relative z-10 flex-1 min-h-0 w-full rounded-xl border border-slate-800/90 bg-[#05080d] flex items-center justify-center my-1 overflow-hidden">
+          <!-- Animated Power / Throttle Fill Backdrop (rises from bottom) -->
+          <div id="hud-power-fill" class="absolute bottom-0 left-0 right-0 transition-all duration-150 ease-out pointer-events-none" style="height: 18%; background: linear-gradient(to top, rgba(16,185,129,0.52), rgba(16,185,129,0.08)); border-top: 3px solid rgba(16,185,129,0.95); box-shadow: 0 -8px 28px rgba(16,185,129,0.28);"></div>
+          <!-- Subtle horizontal HUD grid lines -->
+          <div class="absolute inset-0 pointer-events-none opacity-25" style="background-image: repeating-linear-gradient(to top, transparent, transparent 19%, rgba(148,163,184,0.35) 19%, rgba(148,163,184,0.35) 20%);"></div>
 
-            <!-- Centre Readout (GPS Speed) -->
-            <div class="relative z-10 text-center flex flex-col items-center px-2">
-              <div id="speed-source-label" class="text-[8px] sm:text-[9px] font-mono tracking-wider text-slate-400 font-semibold leading-tight">GPS (SIM)</div>
-              <div id="val-speed" class="font-mono text-3xl sm:text-5xl font-black text-white leading-none tracking-tight cluster-glow-white">0</div>
-              <div class="text-[9px] font-mono text-slate-400 tracking-widest">MPH</div>
+          <!-- Top-left live kW % hint -->
+          <div id="hud-load-label" class="absolute top-2 left-3 z-10 text-[10px] sm:text-xs font-mono font-bold tracking-wider text-slate-400">THROTTLE • 0%</div>
+          <div id="speed-source-label" class="absolute top-2 right-3 z-10 text-[10px] sm:text-xs font-mono font-bold tracking-wider text-cyan-300/90">GPS (SIM)</div>
 
-              <!-- Unified Power Badge inside ring -->
-              <div id="centre-pwr-badge" class="mt-0.5 px-1.5 py-0.5 rounded-full border border-slate-700 bg-[#0d1420] font-mono text-[9px] sm:text-xs font-bold text-white flex items-center gap-1 whitespace-nowrap">
-                <span id="centre-pwr-dir" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                <span id="val-kw-centre">0.0 kW</span>
-              </div>
+          <!-- Huge Digital Speedometer Overlay -->
+          <div class="relative z-10 text-center flex flex-col items-center justify-center px-3">
+            <div class="flex items-baseline justify-center gap-2">
+              <div id="val-speed" class="font-mono text-7xl sm:text-8xl font-black text-white leading-none tracking-tighter cluster-glow-white">0</div>
+              <div class="text-sm sm:text-lg font-mono font-bold text-slate-300 tracking-widest">MPH</div>
+            </div>
+            <!-- Unified Power Badge -->
+            <div id="centre-pwr-badge" class="mt-2 px-3 py-1 rounded-full border border-slate-600/80 bg-[#070b11]/85 backdrop-blur-sm font-mono text-sm sm:text-base font-black text-white flex items-center gap-1.5 whitespace-nowrap shadow-lg">
+              <span id="centre-pwr-dir" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span id="val-kw-centre">+0.0 kW</span>
             </div>
           </div>
         </div>
@@ -380,41 +377,41 @@
         </div>
 
       </div>
-      <!-- Battery Temperature Fast-Charge Readiness Gauge (Symmetrical Optimal Center) -->
-      <div id="temp-card" class="shrink-0 bg-[#080c12]/90 border border-slateborder rounded-xl sm:rounded-2xl px-2.5 sm:px-4 py-1 sm:py-1.5 flex flex-col gap-1">
+      <!-- Battery Temperature Fast-Charge Readiness Gauge (Prominent Optimal Center) -->
+      <div id="temp-card" class="shrink-0 bg-[#080c12]/95 border border-slate-700/80 rounded-xl sm:rounded-2xl px-3 sm:px-4 py-2 sm:py-2.5 flex flex-col gap-1.5 shadow-lg">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <div id="temp-icon-box" class="w-8 h-8 rounded-lg border border-emerald-500/40 bg-emerald-500/10 flex items-center justify-center shrink-0">
-              <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <div class="flex items-center gap-2.5">
+            <div id="temp-icon-box" class="w-10 h-10 rounded-xl border border-emerald-500/50 bg-emerald-500/15 flex items-center justify-center shrink-0 text-emerald-400">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>
               </svg>
             </div>
             <div>
-              <div class="text-[8px] sm:text-[9px] font-mono text-slate-400 tracking-wider leading-tight">FAST-CHARGE • PACK / HEATER 1</div>
-              <div class="flex flex-wrap items-baseline gap-1.5">
-                <span id="val-batt-temp" class="font-mono text-base sm:text-xl font-bold text-white leading-tight">28°C</span>
-                <span id="temp-zone-label" class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">OPTIMAL • 44–47 kW PEAK</span>
+              <div class="text-[9px] sm:text-[10px] font-mono text-slate-300 font-bold tracking-wider leading-tight">FAST-CHARGE READY • PACK / HEATER 1</div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="val-batt-temp" class="font-mono text-2xl sm:text-3xl font-black text-white leading-none">28°C</span>
+                <span id="temp-zone-label" class="text-[10px] sm:text-xs font-mono font-extrabold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">OPTIMAL • 44–47 kW PEAK</span>
               </div>
             </div>
           </div>
 
           <!-- Symmetrical Red -> Amber -> Green -> Amber -> Red Zone Gauge (0°C to 45°C) -->
           <div class="flex-1 max-w-md w-full">
-            <div class="relative w-full h-3 rounded-full overflow-hidden flex border border-slate-800">
-              <div id="zone-cold-red" class="h-full bg-red-500/85" style="width: 22.2%;"></div>
-              <div id="zone-cold-amber" class="h-full bg-amber-400/85" style="width: 33.3%;"></div>
-              <div id="zone-optimal-green" class="h-full bg-emerald-500/90" style="width: 22.2%;"></div>
-              <div id="zone-hot-amber" class="h-full bg-amber-400/85" style="width: 11.1%;"></div>
-              <div id="zone-hot-red" class="h-full bg-red-500/85" style="width: 11.2%;"></div>
+            <div class="relative w-full h-4 sm:h-5 rounded-full overflow-hidden flex border border-slate-700 shadow-inner">
+              <div id="zone-cold-red" class="h-full bg-red-500/90" style="width: 22.2%;"></div>
+              <div id="zone-cold-amber" class="h-full bg-amber-400/90" style="width: 33.3%;"></div>
+              <div id="zone-optimal-green" class="h-full bg-emerald-500/95" style="width: 22.2%;"></div>
+              <div id="zone-hot-amber" class="h-full bg-amber-400/90" style="width: 11.1%;"></div>
+              <div id="zone-hot-red" class="h-full bg-red-500/90" style="width: 11.2%;"></div>
               <!-- Crisp Indicator Needle -->
-              <div id="temp-needle" class="absolute top-0 bottom-0 w-1.5 bg-white shadow-[0_0_8px_#fff] rounded-full transition-all duration-300 -translate-x-1/2" style="left: 62%;"></div>
+              <div id="temp-needle" class="absolute top-0 bottom-0 w-2 bg-white shadow-[0_0_12px_#fff] rounded-full transition-all duration-300 -translate-x-1/2" style="left: 62%;"></div>
             </div>
-            <div class="flex justify-between text-[8px] font-mono text-slate-400 mt-0.5">
+            <div class="flex justify-between text-[9px] font-mono font-bold text-slate-300 mt-1">
               <span>0°C</span>
-              <span id="lbl-thresh-cold-red" class="text-red-400/90">10°C</span>
+              <span id="lbl-thresh-cold-red" class="text-red-400">10°C</span>
               <span id="lbl-thresh-opt-min" class="text-emerald-400">25°C</span>
               <span id="lbl-thresh-opt-max" class="text-emerald-400">35°C</span>
-              <span id="lbl-thresh-hot-red" class="text-red-400/90">40°C</span>
+              <span id="lbl-thresh-hot-red" class="text-red-400">40°C</span>
               <span>45°C</span>
             </div>
           </div>
@@ -476,7 +473,7 @@
   <footer class="w-full shrink-0 border-t border-slateborder bg-[#070a0f]/95 px-1.5 sm:px-4 py-1">
     <div id="footer-grid" class="max-w-[1440px] mx-auto grid grid-cols-3 lg:grid-cols-6 gap-1 sm:gap-2">
       <!-- Max Cell V -->
-      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-2 sm:px-3 py-1 flex items-center justify-between min-w-0">
+      <div id="card-max-cell" class="bg-[#0b1017] border border-slateborder rounded-xl px-2 sm:px-3 py-1 flex items-center justify-between min-w-0 transition-colors duration-300">
         <div class="min-w-0">
           <div class="text-[8px] font-mono text-slate-400 tracking-wider truncate">MAX CELL</div>
           <div class="font-mono text-xs sm:text-sm font-bold text-white leading-tight"><span id="val-max-cell-v">3.86</span> V</div>
@@ -485,7 +482,7 @@
       </div>
 
       <!-- Min Cell V -->
-      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-2 sm:px-3 py-1 flex items-center justify-between min-w-0">
+      <div id="card-min-cell" class="bg-[#0b1017] border border-slateborder rounded-xl px-2 sm:px-3 py-1 flex items-center justify-between min-w-0 transition-colors duration-300">
         <div class="min-w-0">
           <div class="text-[8px] font-mono text-slate-400 tracking-wider truncate">MIN CELL</div>
           <div class="font-mono text-xs sm:text-sm font-bold text-white leading-tight"><span id="val-min-cell-v">3.84</span> V</div>
@@ -494,13 +491,13 @@
       </div>
 
       <!-- Cell V Dev -->
-      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-2 sm:px-3 py-1 min-w-0">
+      <div id="card-cell-dev" class="bg-[#0b1017] border border-slateborder rounded-xl px-2 sm:px-3 py-1 min-w-0 transition-colors duration-300">
         <div class="text-[8px] font-mono text-slate-400 tracking-wider truncate">CELL DEV</div>
         <div id="val-cell-dev" class="font-mono text-xs sm:text-sm font-bold text-emerald-400 leading-tight">0.02 V</div>
       </div>
 
       <!-- Aux Batt V -->
-      <div class="bg-[#0b1017] border border-slateborder rounded-xl px-2 sm:px-3 py-1 min-w-0">
+      <div id="card-aux-v" class="bg-[#0b1017] border border-slateborder rounded-xl px-2 sm:px-3 py-1 min-w-0 transition-colors duration-300">
         <div class="text-[8px] font-mono text-slate-400 tracking-wider truncate">AUX 12V</div>
         <div id="val-aux-v" class="font-mono text-xs sm:text-sm font-bold text-cyan-300 leading-tight">14.2 V</div>
       </div>
@@ -514,7 +511,7 @@
       </div>
 
       <!-- Clickable DTC Alert Badge -->
-      <button id="dtc-badge-btn" class="bg-[#0b1017] border border-slateborder hover:border-amber-500/60 rounded-xl px-2 sm:px-3 py-1 flex items-center justify-between text-left transition min-w-0">
+      <button id="dtc-badge-btn" class="bg-[#0b1017] border border-slateborder hover:border-amber-500/60 rounded-xl px-2 sm:px-3 py-1 flex items-center justify-between text-left transition-colors duration-300 min-w-0">
         <div class="min-w-0">
           <div class="text-[8px] font-mono text-slate-400 tracking-wider truncate">DTC</div>
           <div id="dtc-badge-text" class="font-mono text-[10px] sm:text-xs font-bold text-emerald-400 leading-tight truncate">0 OK</div>
@@ -664,17 +661,18 @@
      */
     class SafetyFilter {
       static ALLOWED_POLL_SERVICES = new Set(['01', '21', '22']);
-      static ALLOWED_DTC_SERVICES  = new Set(['03', '07', '0A']);
-      static BLOCKED_SERVICES      = new Set(['04', '14', '2E', '2F', '31']);
+      static ALLOWED_DTC_SERVICES = new Set(['03', '07', '0A']);
+      static BLOCKED_SERVICES = new Set(['04', '14', '2E', '2F', '31']);
 
       static validateCommand(cmd) {
-        const clean = cmd.replace(/\s+/g, '').toUpperCase();
-        // Allow standard ELM327 AT commands
+        const clean = String(cmd).trim().toUpperCase().replace(/\s+/g, '');
+        if (!clean) throw new Error('Empty OBD2 command rejected.');
+        // Allow ELM327 AT configuration commands (read-only/setup)
         if (clean.startsWith('AT')) return clean;
 
         const service = clean.slice(0, 2);
         if (this.BLOCKED_SERVICES.has(service)) {
-          throw new Error(`SAFETY BLOCK: Service ${service} is prohibited (read-only mode).`);
+          throw new Error(`SAFETY BLOCK: Write/clear service ${service} is strictly forbidden.`);
         }
         if (!this.ALLOWED_POLL_SERVICES.has(service) && !this.ALLOWED_DTC_SERVICES.has(service)) {
           throw new Error(`SAFETY BLOCK: Service ${service} is not in the read-only allow-list.`);
@@ -733,53 +731,11 @@
           const word = payload.slice(i, i + 4);
           if (word === '0000') continue;
           const firstNibble = parseInt(word[0], 16);
-          const typeChar = prefixes[(firstNibble >> 2) & 0x03];
-          const secondDigit = (firstNibble & 0x03).toString(16).toUpperCase();
-          dtcs.push(`${typeChar}${secondDigit}${word.slice(1)}`);
+          const prefix = prefixes[(firstNibble >> 2) & 0x03];
+          const secondChar = (firstNibble & 0x03).toString(16).toUpperCase();
+          dtcs.push(`${prefix}${secondChar}${word.slice(1)}`);
         }
         return dtcs;
-      }
-    }
-
-    /**
-     * 3. TorqueMathEngine — Torque Equation Evaluator & Variable Mapper
-     */
-    class TorqueMathEngine {
-      static signed(val) {
-        const v = Number(val) & 0xFF;
-        return v > 127 ? v - 256 : v;
-      }
-
-      static letterToIndex(token) {
-        const lower = token.toLowerCase();
-        let idx = 0;
-        for (let i = 0; i < lower.length; i++) {
-          idx = idx * 26 + (lower.charCodeAt(i) - 96);
-        }
-        return idx - 1; // 'a' => 0, 'z' => 25, 'aa' => 26
-      }
-
-      static normalizeEquation(eq) {
-        // Convert Torque single '<' bit-shifts into JS '<<'
-        return eq.replace(/(?<![<])<(?![<=])/g, '<<');
-      }
-
-      static evaluate(equation, payloadBytes) {
-        if (!Array.isArray(payloadBytes) || payloadBytes.length === 0) return 0;
-        let expr = this.normalizeEquation(equation);
-        expr = expr.replace(/Signed\s*\(/gi, 'Signed(');
-        // Replace variable byte tokens (aa, af, am, e, k, etc.) while preserving Signed
-        expr = expr.replace(/\b([a-zA-Z]{1,2})\b/g, (match) => {
-          const idx = this.letterToIndex(match);
-          return idx >= 0 && idx < payloadBytes.length ? payloadBytes[idx] : 0;
-        });
-        try {
-          const fn = new Function('Signed', `return (${expr});`);
-          const result = fn(TorqueMathEngine.signed);
-          return Number.isFinite(result) ? result : 0;
-        } catch (err) {
-          return 0;
-        }
       }
     }
 
@@ -1175,42 +1131,21 @@
         document.getElementById('val-batt-volts').textContent = d.battVolts.toFixed(1);
         document.getElementById('val-batt-current').textContent = d.battCurrent.toFixed(1);
 
-        // Top-right regen arc
+        // Top-right live regen card (big % + horizontal bar underneath)
         const regenPct = kw < 0 ? Math.min(100, Math.round((absKw / 65) * 100)) : 0;
-        const arcOffset = 126 - (regenPct / 100) * 126;
-        document.getElementById('regen-arc-path').style.strokeDashoffset = arcOffset;
-        document.getElementById('regen-arc-pct').textContent = `${regenPct}%`;
+        document.getElementById('regen-pct-big').textContent = `${regenPct}`;
+        document.getElementById('regen-live-bar').style.width = `${regenPct}%`;
         document.getElementById('val-regen-kwh').textContent = d.regenHarvestKwh.toFixed(2);
         document.getElementById('val-cec-mini').textContent = Math.round(d.cec);
-
-        // Centre Ring
-        document.getElementById('val-speed').textContent = Math.round(d.speedMph);
-        document.getElementById('val-kw-centre').textContent = `${kw >= 0 ? '+' : ''}${kw.toFixed(1)} kW`;
-
-        const ringRatio = Math.min(1, absKw / 100);
-        const ringOffset = 603 - ringRatio * 603;
-        const ringArc = document.getElementById('centre-ring-arc');
-        const dirDot = document.getElementById('centre-pwr-dir');
-        const glow = document.getElementById('centre-glow');
-        const accent = this.getModeAccent();
-
-        ringArc.style.strokeDashoffset = ringOffset;
-        if (kw < -1) {
-          ringArc.style.stroke = '#10b981';
-          dirDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
-          glow.className = 'absolute w-64 h-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none transition-colors duration-300';
+        const regenCard = document.getElementById('regen-card');
+        if (regenPct > 0) {
+          regenCard.className = 'bg-emerald-500/15 border border-emerald-500/60 rounded-xl px-2.5 sm:px-3.5 py-1.5 flex flex-col justify-between gap-1 overflow-hidden relative transition-colors duration-200';
         } else {
-          ringArc.style.stroke = accent.hex;
-          dirDot.className = `w-1.5 h-1.5 rounded-full ${accent.dot}`;
-          glow.className = `absolute w-64 h-64 rounded-full ${accent.glow} blur-3xl pointer-events-none transition-colors duration-300`;
+          regenCard.className = 'bg-[#080c12]/90 border border-emerald-500/30 rounded-xl px-2.5 sm:px-3.5 py-1.5 flex flex-col justify-between gap-1 overflow-hidden relative transition-colors duration-200';
         }
 
-        // Consumption bar (0 - 8 mi/kWh)
-        document.getElementById('val-mi-kwh').textContent = d.miPerKwh.toFixed(1);
-        const consPct = Math.max(2, Math.min(100, (d.miPerKwh / 8) * 100));
-        document.getElementById('bar-consumption').style.width = `${consPct}%`;
-
-        // Bottom secondary strip
+        // Centre HUD Hero: Huge Digital Speed + Live Power/Regen Fill Backdrop
+        // Bottom secondary strip with dynamic health background colors
         document.getElementById('val-max-cell-v').textContent = d.maxCellV.toFixed(2);
         document.getElementById('val-max-cell-no').textContent = d.maxCellNo;
         document.getElementById('val-min-cell-v').textContent = d.minCellV.toFixed(2);
@@ -1219,6 +1154,44 @@
         document.getElementById('val-aux-v').textContent = `${d.auxV.toFixed(1)} V`;
         document.getElementById('val-cec').textContent = Math.round(d.cec);
         document.getElementById('val-ced').textContent = Math.round(d.ced);
+
+        // Helper for green/amber/red health card tint
+        const setCardHealth = (id, level, extra = '') => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const base = `rounded-xl px-2 sm:px-3 py-1 min-w-0 transition-colors duration-300 ${extra}`;
+          if (level === 'red') el.className = `bg-red-500/20 border border-red-500/60 ${base}`;
+          else if (level === 'amber') el.className = `bg-amber-500/20 border border-amber-500/60 ${base}`;
+          else el.className = `bg-emerald-500/15 border border-emerald-500/45 ${base}`;
+        };
+
+        // Max Cell V health (normal <= 4.15, borderline > 4.15, problem > 4.20)
+        setCardHealth('card-max-cell', d.maxCellV > 4.20 ? 'red' : d.maxCellV > 4.15 ? 'amber' : 'green', 'flex items-center justify-between');
+        // Min Cell V health (normal >= 3.20, borderline < 3.20, problem < 2.90)
+        setCardHealth('card-min-cell', d.minCellV < 2.90 ? 'red' : d.minCellV < 3.20 ? 'amber' : 'green', 'flex items-center justify-between');
+        // Cell V Dev health (good <= 0.04, borderline <= 0.08, problem > 0.08)
+        setCardHealth('card-cell-dev', d.cellDev > 0.08 ? 'red' : d.cellDev > 0.04 ? 'amber' : 'green');
+        // Aux 12V health (good >= 12.6, borderline >= 12.0, problem < 12.0)
+        setCardHealth('card-aux-v', d.auxV < 12.0 ? 'red' : d.auxV < 12.6 ? 'amber' : 'green');
+
+        // DTC Badge (Simple Amber for any codes showing, Green when 0)
+        const totalDtcs = d.dtcs
+          ? (d.dtcs.stored?.length || 0) + (d.dtcs.pending?.length || 0) + (d.dtcs.permanent?.length || 0)
+          : 0;
+        const dtcBtn = document.getElementById('dtc-badge-btn');
+        const dtcText = document.getElementById('dtc-badge-text');
+        const dtcDot = document.getElementById('dtc-badge-dot');
+        if (totalDtcs > 0) {
+          dtcBtn.className = 'bg-amber-500/20 border border-amber-500/60 hover:border-amber-400 rounded-xl px-2 sm:px-3 py-1 flex items-center justify-between text-left transition-colors duration-300 min-w-0';
+          dtcText.textContent = `${totalDtcs} DTC`;
+          dtcText.className = 'font-mono text-[10px] sm:text-xs font-bold text-amber-300 leading-tight truncate';
+          dtcDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        } else {
+          dtcBtn.className = 'bg-emerald-500/15 border border-emerald-500/45 hover:border-amber-500/60 rounded-xl px-2 sm:px-3 py-1 flex items-center justify-between text-left transition-colors duration-300 min-w-0';
+          dtcText.textContent = '0 OK';
+          dtcText.className = 'font-mono text-[10px] sm:text-xs font-bold text-emerald-400 leading-tight truncate';
+          dtcDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+        }
       }
     }
 
