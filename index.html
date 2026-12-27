@@ -194,6 +194,7 @@
         margin-bottom: 0 !important;
         padding-left: 0.25rem;
         padding-right: 0.25rem;
+        overflow: visible !important;
       }
       #hud-meta-row {
         display: contents !important;
@@ -207,6 +208,16 @@
       #hud-speed-main {
         order: 2;
         flex-shrink: 0;
+        align-items: center !important;
+        gap: 0.4rem !important;
+      }
+      #hud-speed-unit-col {
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 0.35rem !important;
+      }
+      #val-kw-centre {
+        margin-top: 0 !important;
       }
       #hud-speed-source {
         order: 3;
@@ -215,18 +226,47 @@
         white-space: nowrap;
       }
       #val-speed {
-        font-size: clamp(2.1rem, 11dvh, 3rem) !important;
-        line-height: 0.95 !important;
+        font-size: clamp(2.1rem, 11.5dvh, 3.1rem) !important;
+        line-height: 1 !important;
       }
       #consumption-bar-wrap {
-        padding: 0.18rem 0.45rem !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 0.5rem !important;
+        padding: 0.2rem 0.5rem !important;
         margin-top: 0.12rem !important;
+      }
+      #consumption-header {
+        display: contents !important;
+      }
+      #consumption-header > span:first-child {
+        order: 1;
+        font-size: 9px;
+      }
+      #consumption-track {
+        order: 2;
+        flex: 1 1 0%;
+        height: 0.45rem !important;
+      }
+      #val-efficiency {
+        order: 3;
+        font-size: 10px;
+        white-space: nowrap;
       }
       .consumption-ticks {
         display: none !important;
       }
       #temp-card {
-        padding: 0.25rem 0.5rem !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 0.75rem !important;
+        padding: 0.28rem 0.6rem !important;
+      }
+      #temp-bar-wrap {
+        flex: 1 1 0%;
+        max-width: 44%;
+        min-width: 110px;
       }
       #temp-icon-box {
         width: 1.85rem !important;
@@ -459,7 +499,7 @@
           </div>
           <div id="hud-speed-main" class="flex items-baseline justify-center gap-2">
             <div id="val-speed" class="font-mono-num text-6xl sm:text-8xl font-black tracking-tighter text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.75)] leading-none">—</div>
-            <div class="flex flex-col items-start">
+            <div id="hud-speed-unit-col" class="flex flex-col items-start">
               <span class="text-xs sm:text-sm font-extrabold text-slate-400 tracking-widest">MPH</span>
               <span id="val-kw-centre" class="font-mono-num text-[10px] sm:text-xs font-extrabold px-1.5 py-0.5 rounded bg-slate-950/80 border border-slate-700/80 text-slate-200 mt-0.5">— kW</span>
             </div>
@@ -468,11 +508,11 @@
 
         <!-- Live Consumption Bar (0 — 4 — 8 mi/kWh) -->
         <div id="consumption-bar-wrap" class="relative z-10 shrink-0 bg-slate-950/75 border border-slate-800/90 rounded-xl px-2.5 py-1.5">
-          <div class="flex items-center justify-between text-[9px] sm:text-[10px] font-bold mb-1">
+          <div id="consumption-header" class="flex items-center justify-between text-[9px] sm:text-[10px] font-bold mb-1">
             <span class="text-slate-400 tracking-wider uppercase">Efficiency</span>
             <span id="val-efficiency" class="font-mono-num text-white font-extrabold">— <span class="text-slate-400 font-normal">mi/kWh</span></span>
           </div>
-          <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+          <div id="consumption-track" class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
             <div id="bar-consumption" class="h-full rounded-full bg-gradient-to-r from-amber-400 via-emerald-400 to-cyan-400 transition-all duration-200" style="width: 0%;"></div>
           </div>
           <div class="consumption-ticks flex justify-between text-[8px] font-mono-num text-slate-500 mt-0.5">
@@ -507,7 +547,7 @@
         </div>
 
         <!-- Symmetrical Red -> Amber -> Green -> Amber -> Red Bar -->
-        <div>
+        <div id="temp-bar-wrap">
           <div class="relative w-full h-3 rounded-full temp-gradient-bar border border-slate-700/80 shadow-inner">
             <div id="temp-marker" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-4 rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.95)] border border-slate-900 transition-all duration-300" style="left: 50%;"></div>
           </div>
