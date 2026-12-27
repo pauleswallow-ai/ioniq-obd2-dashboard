@@ -239,9 +239,10 @@
       #consumption-header {
         display: contents !important;
       }
-      #consumption-header > span:first-child {
+      #eff-mode-label {
         order: 1;
         font-size: 9px;
+        white-space: nowrap;
       }
       #consumption-track {
         order: 2;
@@ -506,10 +507,10 @@
           </div>
         </div>
 
-        <!-- Live Consumption Bar (0 — 4 — 8 mi/kWh) -->
-        <div id="consumption-bar-wrap" class="relative z-10 shrink-0 bg-slate-950/75 border border-slate-800/90 rounded-xl px-2.5 py-1.5">
+        <!-- Live Consumption Bar (0 — 4 — 8 mi/kWh) — Tap to toggle LIVE / TRIP -->
+        <div id="consumption-bar-wrap" role="button" title="Tap to toggle Live Instant vs Trip Average Efficiency" class="relative z-10 shrink-0 bg-slate-950/75 border border-slate-800/90 hover:border-cyan-500/40 rounded-xl px-2.5 py-1.5 cursor-pointer transition-colors">
           <div id="consumption-header" class="flex items-center justify-between text-[9px] sm:text-[10px] font-bold mb-1">
-            <span class="text-slate-400 tracking-wider uppercase">Efficiency</span>
+            <span id="eff-mode-label" class="text-slate-400 tracking-wider uppercase">Efficiency • Live</span>
             <span id="val-efficiency" class="font-mono-num text-white font-extrabold">— <span class="text-slate-400 font-normal">mi/kWh</span></span>
           </div>
           <div id="consumption-track" class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
@@ -723,19 +724,33 @@
   </div>
 
   <!-- =========================================================
-       MODAL 3: PROFILES, MOCK TEMP PRESETS & LIVE CAN DEBUG TERMINAL
+       MODAL 3: PROFILES, TRIP STATS, MOCK TEMP PRESETS & CAN DEBUG TERMINAL
        ========================================================= -->
   <div id="modal-profiles" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3">
     <div class="w-full max-w-2xl max-h-[90dvh] cluster-card rounded-2xl p-4 sm:p-5 border border-slate-700 shadow-2xl flex flex-col gap-3 overflow-hidden">
       <div class="flex items-center justify-between shrink-0">
         <div>
-          <h2 class="text-base font-extrabold text-white">PID Profiles &amp; Live AT / CAN Debug Terminal</h2>
+          <h2 class="text-base font-extrabold text-white">PID Profiles, Trip Computer &amp; CAN Debug</h2>
           <p class="text-[11px] text-slate-400">38 kWh Hyundai Ioniq Electric (7E4) • 18 Confirmed Read-Only PIDs</p>
         </div>
         <button data-close="modal-profiles" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
       </div>
 
       <div class="flex-1 min-h-0 overflow-y-auto space-y-3 pr-1">
+        <!-- Live Trip Efficiency & Regen Computer -->
+        <div class="bg-slate-900/90 border border-emerald-500/30 rounded-xl p-3">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Live Trip Computer (BLE + GPS)</div>
+              <div id="trip-summary-label" class="font-mono-num text-xs text-slate-200 font-bold mt-0.5">0.00 mi • Net 0.00 kWh • Regen 0.00 kWh</div>
+            </div>
+            <button id="btn-reset-trip" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[10px] font-bold hover:border-amber-400/60 hover:text-amber-300 shrink-0">Reset Trip</button>
+          </div>
+          <p class="text-[10px] text-slate-400 leading-relaxed">
+            Tap the <strong class="text-slate-200">Efficiency</strong> bar on the main cluster anytime to switch between <strong class="text-cyan-300">Live Instant</strong> and <strong class="text-emerald-300">Trip Average</strong> mi/kWh. Requires GPS ON for live mi/kWh.
+          </p>
+        </div>
+
         <!-- Saved OBD2 Dongle & Auto-Connect -->
         <div class="bg-slate-900/90 border border-cyan-500/30 rounded-xl p-3">
           <div class="flex items-center justify-between gap-2 mb-1.5">
@@ -978,7 +993,154 @@
     };
 
     // =========================================================
-    // 7. WEB BLUETOOTH MANAGER (VGATE ICAR PRO BLE 4.0)
+    // 7. LIVE TRIP EFFICIENCY & REGEN TRACKER (REAL BLE + GPS)
+    // =========================================================
+    const LiveTripTracker = {
+      effMode: 'live', // 'live' (smoothed instant mi/kWh) or 'trip' (cumulative trip average)
+      tripMiles: 0,
+      dischargeKwh: 0,
+      regenKwh: 0,
+      hasPowerSample: false,
+      emaInstEff: null,
+      lastPollTs: null,
+      lastGpsFix: null,
+      startCec: null,
+      startCed: null,
+
+      reset() {
+        this.tripMiles = 0;
+        this.dischargeKwh = 0;
+        this.regenKwh = 0;
+        this.hasPowerSample = false;
+        this.emaInstEff = null;
+        this.lastPollTs = null;
+        this.lastGpsFix = null;
+        this.startCec = null;
+        this.startCed = null;
+        appState.liveData.efficiency = null;
+        appState.liveData.regenHarvestKwh = null;
+        this.updateModalSummary();
+        renderCurrent();
+      },
+
+      toggleMode() {
+        this.effMode = this.effMode === 'live' ? 'trip' : 'live';
+        if (!appState.mockMode) {
+          appState.liveData.efficiency = this.getDisplayedEfficiency();
+        }
+        renderCurrent();
+        showToast(this.effMode === 'live' ? 'Efficiency: Live Instant (mi/kWh)' : 'Efficiency: Trip Average (mi/kWh)');
+      },
+
+      haversineMiles(lat1, lon1, lat2, lon2) {
+        const R = 3958.7613; // Earth radius in statute miles
+        const toRad = (deg) => deg * (Math.PI / 180);
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 +
+                  Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      },
+
+      onGpsFix(pos) {
+        const { latitude, longitude, accuracy, speed } = pos.coords;
+        const ts = pos.timestamp || performance.now();
+        const mph = (typeof speed === 'number' && speed >= 0) ? speed * 2.23694 : 0;
+
+        // Accumulate trip distance only when GPS accuracy is solid and car is genuinely moving
+        if (this.lastGpsFix && (typeof accuracy !== 'number' || accuracy <= 50)) {
+          const dtSec = (ts - this.lastGpsFix.ts) / 1000;
+          if (dtSec > 0 && dtSec <= 15) {
+            const distMi = this.haversineMiles(this.lastGpsFix.lat, this.lastGpsFix.lon, latitude, longitude);
+            // Filter out parked GPS jitter (< 5m) and wild jumps (> 120 mph equivalent)
+            const maxPlausibleMi = (130 / 3600) * dtSec + 0.02;
+            if (distMi >= 0.003 && distMi <= maxPlausibleMi && (mph >= 1.5 || distMi >= 0.012)) {
+              if (!appState.mockMode && bleManager.connected) {
+                this.tripMiles += distMi;
+              }
+            }
+          }
+        }
+
+        if (typeof accuracy !== 'number' || accuracy <= 50) {
+          this.lastGpsFix = { lat: latitude, lon: longitude, ts };
+        }
+
+        if (!appState.mockMode) {
+          appState.liveData.efficiency = this.getDisplayedEfficiency();
+        }
+        this.updateModalSummary();
+      },
+
+      onLivePowerSample(liveKw, nowMs, cec, ced) {
+        if (typeof liveKw !== 'number' || !Number.isFinite(liveKw)) return;
+
+        if (this.startCec === null && typeof cec === 'number') this.startCec = cec;
+        if (this.startCed === null && typeof ced === 'number') this.startCed = ced;
+
+        this.hasPowerSample = true;
+
+        if (this.lastPollTs !== null) {
+          const dtSec = (nowMs - this.lastPollTs) / 1000;
+          // Cap integration step to 6s so brief dropouts never create energy spikes
+          if (dtSec > 0 && dtSec <= 6.0) {
+            const kwhDelta = Math.abs(liveKw) * (dtSec / 3600);
+            if (liveKw > 0.05) {
+              this.dischargeKwh += kwhDelta;
+            } else if (liveKw < -0.15) {
+              // Exclude stationary DC rapid charging (>12 kW while GPS confirms 0 mph) from braking regen harvest
+              const isStationaryDcCharge = appState.gpsActive && appState.liveGpsMph === 0 && liveKw < -12;
+              if (!isStationaryDcCharge) {
+                this.regenKwh += kwhDelta;
+              }
+            }
+          }
+        }
+        this.lastPollTs = nowMs;
+
+        // Instantaneous efficiency when moving with live GPS speed
+        if (appState.gpsActive && typeof appState.liveGpsMph === 'number' && appState.liveGpsMph >= 3) {
+          // Coasting or regenerating while moving pegs efficiency cleanly to top of scale (8.0+)
+          const rawInst = liveKw <= 0.4 ? 8.5 : Math.min(9.9, appState.liveGpsMph / liveKw);
+          this.emaInstEff = this.emaInstEff === null
+            ? rawInst
+            : (this.emaInstEff * 0.68 + rawInst * 0.32);
+        }
+
+        appState.liveData.regenHarvestKwh = this.regenKwh;
+        appState.liveData.efficiency = this.getDisplayedEfficiency();
+        this.updateModalSummary();
+      },
+
+      getTripAverage() {
+        const netKwh = this.dischargeKwh - this.regenKwh;
+        if (this.tripMiles >= 0.05 && netKwh >= 0.01) {
+          return Math.min(9.9, Math.max(0.1, this.tripMiles / netKwh));
+        }
+        return null;
+      },
+
+      getDisplayedEfficiency() {
+        if (!this.hasPowerSample || !appState.gpsActive) return null;
+        const tripAvg = this.getTripAverage();
+        if (this.effMode === 'trip') return tripAvg;
+        // In Live Instant mode: show smoothed instant while moving, fall back to trip average at traffic lights
+        if (typeof appState.liveGpsMph === 'number' && appState.liveGpsMph >= 3 && this.emaInstEff !== null) {
+          return this.emaInstEff;
+        }
+        return tripAvg;
+      },
+
+      updateModalSummary() {
+        const el = document.getElementById('trip-summary-label');
+        if (!el) return;
+        const netKwh = Math.max(0, this.dischargeKwh - this.regenKwh);
+        el.textContent = `${this.tripMiles.toFixed(2)} mi • Net ${netKwh.toFixed(2)} kWh • Regen ${this.regenKwh.toFixed(2)} kWh`;
+      }
+    };
+
+    // =========================================================
+    // 8. WEB BLUETOOTH MANAGER (VGATE ICAR PRO BLE 4.0)
     // =========================================================
     const BLE_STORAGE_KEYS = {
       DEVICE_ID: 'ioniq_ble_device_id',
@@ -1114,6 +1276,7 @@
           this.notifyChar.addEventListener('characteristicvaluechanged', this._boundNotify);
 
           this.connected = true;
+          LiveTripTracker.lastPollTs = null;
           debugLog('BLE:', `Connected to ${this.device.name || 'OBD2 Adapter'}`);
 
           const initCmds = [
@@ -1164,7 +1327,6 @@
 
         debugLog('AUTO-BLE:', `Attempting auto-connect (${reason}) to ${targetDevice.name || 'Saved Dongle'}...`);
 
-        // Wait briefly for an advertisement if supported, otherwise try direct GATT connect
         if (typeof targetDevice.watchAdvertisements === 'function') {
           try {
             const abortCtrl = new AbortController();
@@ -1192,6 +1354,7 @@
           appState.mockMode = false;
           appState.liveStale = false;
           appState.liveData = createEmptyLiveState();
+          LiveTripTracker.lastPollTs = null;
           syncMockControlsUI();
           renderCurrent();
           startLivePolling();
@@ -1252,6 +1415,7 @@
       handleDisconnect() {
         stopLivePolling();
         this.connected = false;
+        LiveTripTracker.lastPollTs = null;
         if (this.notifyChar) {
           this.notifyChar.removeEventListener('characteristicvaluechanged', this._boundNotify);
         }
@@ -1268,7 +1432,6 @@
           DashboardRenderer.render(appState.liveData, true);
         }
 
-        // Mid-drive drop recovery if disconnect was unexpected
         if (!this.manualDisconnect && this.isAutoConnectEnabled() && this.device) {
           clearTimeout(this.reconnectTimer);
           debugLog('AUTO-BLE:', 'Connection dropped. Retrying in 4s...');
@@ -1284,7 +1447,7 @@
     const bleManager = new BluetoothOBD2Manager();
 
     // =========================================================
-    // 8. APPLICATION STATE & MOCK SIMULATOR (88 CELLS, 38 kWh)
+    // 9. APPLICATION STATE & MOCK SIMULATOR (88 CELLS, 38 kWh)
     // =========================================================
     function createEmptyLiveState() {
       return {
@@ -1397,7 +1560,7 @@
     }
 
     // =========================================================
-    // 9. SEQUENTIAL LIVE POLLING (pollGen — ZERO OVERLAP)
+    // 10. SEQUENTIAL LIVE POLLING (pollGen — ZERO OVERLAP)
     // =========================================================
     let pollGen = 0;
 
@@ -1422,6 +1585,7 @@
 
       const uniquePids = [...new Set(activeProfile.map(p => p.pid.toUpperCase()))];
       let anySuccess = false;
+      let gotPowerUpdate = false;
 
       for (const pid of uniquePids) {
         if (!bleManager.connected || appState.mockMode) return;
@@ -1447,6 +1611,9 @@
             const val = TorqueMathEngine.evaluate(item.equation, dataBytes);
             if (val !== null) {
               appState.liveData[item.key] = val;
+              if (item.key === 'battVolts' || item.key === 'battCurrent') {
+                gotPowerUpdate = true;
+              }
             }
           }
           anySuccess = true;
@@ -1455,13 +1622,18 @@
         }
       }
 
+      if (gotPowerUpdate && typeof appState.liveData.battVolts === 'number' && typeof appState.liveData.battCurrent === 'number') {
+        const liveKw = (appState.liveData.battVolts * appState.liveData.battCurrent) / 1000;
+        LiveTripTracker.onLivePowerSample(liveKw, performance.now(), appState.liveData.cec, appState.liveData.ced);
+      }
+
       appState.liveStale = !anySuccess;
       updateConnectionPill();
       DashboardRenderer.render(appState.liveData, appState.liveStale);
     }
 
     // =========================================================
-    // 10. INDEPENDENT GPS SPEED WATCHER & SCREEN WAKE LOCK
+    // 11. INDEPENDENT GPS SPEED WATCHER & SCREEN WAKE LOCK
     // =========================================================
     let gpsWatchId = null;
 
@@ -1474,6 +1646,8 @@
         gpsWatchId = null;
         appState.gpsActive = false;
         appState.liveGpsMph = null;
+        LiveTripTracker.lastGpsFix = null;
+        if (!appState.mockMode) appState.liveData.efficiency = null;
         btn.textContent = 'GPS: OFF';
         btn.className = 'px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-300 text-[9px] sm:text-[10px] font-bold hover:border-cyan-400 transition';
         renderCurrent();
@@ -1493,6 +1667,7 @@
         (pos) => {
           const mps = pos.coords.speed;
           appState.liveGpsMph = (typeof mps === 'number' && mps >= 0) ? Math.round(mps * 2.23694) : 0;
+          LiveTripTracker.onGpsFix(pos);
           renderCurrent();
         },
         (err) => {
@@ -1518,7 +1693,7 @@
     });
 
     // =========================================================
-    // 11. DASHBOARD RENDERER
+    // 12. DASHBOARD RENDERER
     // =========================================================
     const pwrContainer = document.getElementById('pwr-bar-segments');
     const socContainer = document.getElementById('soc-bar-segments');
@@ -1668,11 +1843,24 @@
           loadLbl.className = 'text-slate-400';
         }
 
-        // Consumption Bar (mi/kWh)
-        const effEl = document.getElementById('val-efficiency');
+        // Consumption Bar (0 — 4 — 8 mi/kWh) — Live Instant or Trip Average
+        const effLbl = document.getElementById('eff-mode-label');
+        const effEl  = document.getElementById('val-efficiency');
         const effBar = document.getElementById('bar-consumption');
+
+        if (appState.mockMode) {
+          effLbl.textContent = 'EFFICIENCY • SIM';
+        } else if (!appState.gpsActive) {
+          effLbl.textContent = 'EFFICIENCY • GPS OFF';
+        } else if (LiveTripTracker.effMode === 'trip') {
+          effLbl.textContent = `TRIP • ${LiveTripTracker.tripMiles.toFixed(1)} MI`;
+        } else {
+          effLbl.textContent = 'EFFICIENCY • LIVE';
+        }
+
         if (typeof d.efficiency === 'number') {
-          effEl.innerHTML = `${d.efficiency.toFixed(1)} <span class="text-slate-400 font-normal">mi/kWh</span>`;
+          const dispEff = d.efficiency >= 8.05 ? '8.0+' : d.efficiency.toFixed(1);
+          effEl.innerHTML = `${dispEff} <span class="text-slate-400 font-normal">mi/kWh</span>`;
           effBar.style.width = `${Math.min(100, Math.max(0, (d.efficiency / 8) * 100))}%`;
         } else {
           effEl.innerHTML = `— <span class="text-slate-400 font-normal">mi/kWh</span>`;
@@ -1751,7 +1939,7 @@
     }
 
     // =========================================================
-    // 12. UI SYNC, MODALS, CHARGE CURVE & EVENT WIRING
+    // 13. UI SYNC, MODALS, CHARGE CURVE & EVENT WIRING
     // =========================================================
     function updateConnectionPill() {
       const pill = document.getElementById('status-pill');
@@ -1791,7 +1979,7 @@
       } else {
         btnMock.textContent = 'Mock: OFF';
         btnMock.className = 'px-1.5 sm:px-2 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-slate-300 text-[10px] sm:text-xs font-bold hover:border-slate-500 active:scale-95 transition whitespace-nowrap';
-        sel.classList.add('hidden'); // Hide completely when in Live Mode to prevent portrait header overlap
+        sel.classList.add('hidden');
         sel.disabled = true;
         if (presets) presets.style.opacity = '0.45';
       }
@@ -1867,6 +2055,7 @@
       const m = document.getElementById(id);
       if (!m) return;
       if (id === 'modal-curve') updateChargeCurveModal();
+      if (id === 'modal-profiles') LiveTripTracker.updateModalSummary();
       m.classList.remove('hidden');
       m.classList.add('flex');
     }
@@ -1889,6 +2078,19 @@
     document.getElementById('btn-curve').addEventListener('click', () => openModal('modal-curve'));
     document.getElementById('btn-profiles').addEventListener('click', () => openModal('modal-profiles'));
     document.getElementById('btn-gps').addEventListener('click', toggleGps);
+
+    document.getElementById('consumption-bar-wrap').addEventListener('click', () => {
+      if (appState.mockMode) {
+        showToast('Switch Mock OFF + GPS ON for live mi/kWh.');
+        return;
+      }
+      LiveTripTracker.toggleMode();
+    });
+
+    document.getElementById('btn-reset-trip').addEventListener('click', () => {
+      LiveTripTracker.reset();
+      showToast('Trip distance, efficiency & regen reset.');
+    });
 
     document.getElementById('btn-fullscreen').addEventListener('click', () => {
       if (!document.fullscreenElement) {
@@ -1928,6 +2130,7 @@
         renderCurrent();
       } else {
         appState.liveStale = !bleManager.connected;
+        LiveTripTracker.lastPollTs = null;
         renderCurrent();
         if (bleManager.connected) startLivePolling();
       }
@@ -1944,6 +2147,7 @@
         appState.mockMode = false;
         appState.liveStale = false;
         appState.liveData = createEmptyLiveState();
+        LiveTripTracker.lastPollTs = null;
         syncMockControlsUI();
         renderCurrent();
         startLivePolling();
@@ -2005,7 +2209,7 @@
     });
 
     // =========================================================
-    // 13. FLUFFYDUCKY PRODUCTIONS SPLASH SCREEN CONTROLLER
+    // 14. FLUFFYDUCKY PRODUCTIONS SPLASH SCREEN CONTROLLER
     // =========================================================
     (function initSplash() {
       const splash = document.getElementById('splash-screen');
@@ -2038,18 +2242,18 @@
     })();
 
     // =========================================================
-    // 14. BOOTSTRAP ON LOAD
+    // 15. BOOTSTRAP ON LOAD
     // =========================================================
     window.addEventListener('load', () => {
       buildSegmentedBars();
       setDriveMode('eco');
       syncMockControlsUI();
       updateSavedDongleUI();
+      LiveTripTracker.updateModalSummary();
       requestWakeLock();
       renderCurrent();
       debugLog('SYS:', 'FluffyDucky IONIQ 38kWh Cluster ready (Read-Only Mode).');
 
-      // Attempt hands-free auto-connect to previously saved Vgate dongle
       setTimeout(() => {
         bleManager.tryAutoConnect('startup');
       }, 900);
