@@ -183,9 +183,39 @@
       }
       #hud-controls-row {
         margin-bottom: 0.1rem !important;
+        flex-wrap: nowrap !important;
+      }
+      #hud-speedo-wrap {
+        flex-direction: row !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        gap: 0.5rem !important;
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
+      }
+      #hud-meta-row {
+        display: contents !important;
+      }
+      #hud-load-label {
+        order: 1;
+        flex: 1 1 0%;
+        text-align: left;
+        white-space: nowrap;
+      }
+      #hud-speed-main {
+        order: 2;
+        flex-shrink: 0;
+      }
+      #hud-speed-source {
+        order: 3;
+        flex: 1 1 0%;
+        text-align: right;
+        white-space: nowrap;
       }
       #val-speed {
-        font-size: 3.1rem !important;
+        font-size: clamp(2.1rem, 11dvh, 3rem) !important;
         line-height: 0.95 !important;
       }
       #consumption-bar-wrap {
@@ -404,7 +434,7 @@
         <div id="hud-power-fill" class="absolute inset-x-0 bottom-0 pointer-events-none transition-all duration-150 opacity-30" style="height: 0%; background: linear-gradient(to top, var(--accent), transparent);"></div>
 
         <!-- Top Controls Row: Drive Modes + GPS + Charge Curve -->
-        <div id="hud-controls-row" class="relative z-10 flex items-center justify-between gap-1 flex-wrap">
+        <div id="hud-controls-row" class="relative z-10 shrink-0 flex items-center justify-between gap-1 flex-wrap">
           <div class="flex items-center gap-1 bg-slate-950/75 p-0.5 rounded-xl border border-slate-800">
             <button data-mode="eco" class="mode-btn px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-extrabold tracking-wider transition">ECO</button>
             <button data-mode="ecoplus" class="mode-btn px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-extrabold tracking-wider transition">ECO+</button>
@@ -422,12 +452,12 @@
         </div>
 
         <!-- Giant Glanceable Digital Speedometer -->
-        <div class="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center my-0.5">
-          <div class="w-full flex items-center justify-between px-1 text-[9px] sm:text-[10px] font-mono-num font-bold uppercase tracking-wider">
+        <div id="hud-speedo-wrap" class="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center my-0.5 overflow-hidden">
+          <div id="hud-meta-row" class="w-full flex items-center justify-between px-1 text-[9px] sm:text-[10px] font-mono-num font-bold uppercase tracking-wider">
             <span id="hud-load-label" class="text-slate-400">IDLE • 0%</span>
             <span id="hud-speed-source" class="text-cyan-400">GPS (SIM)</span>
           </div>
-          <div class="flex items-baseline justify-center gap-2">
+          <div id="hud-speed-main" class="flex items-baseline justify-center gap-2">
             <div id="val-speed" class="font-mono-num text-6xl sm:text-8xl font-black tracking-tighter text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.75)] leading-none">—</div>
             <div class="flex flex-col items-start">
               <span class="text-xs sm:text-sm font-extrabold text-slate-400 tracking-widest">MPH</span>
