@@ -666,6 +666,23 @@
       </div>
 
       <div class="flex-1 min-h-0 overflow-y-auto space-y-3 pr-1">
+        <!-- Saved OBD2 Dongle & Auto-Connect -->
+        <div class="bg-slate-900/90 border border-cyan-500/30 rounded-xl p-3">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Saved OBD2 Dongle &amp; Auto-Connect</div>
+              <div id="saved-dongle-label" class="font-mono-num text-xs text-slate-200 font-bold mt-0.5">None saved yet</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btn-autoconnect-toggle" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold">Auto: ON</button>
+              <button id="btn-forget-dongle" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold hover:border-rose-500/50 hover:text-rose-300">Forget</button>
+            </div>
+          </div>
+          <p class="text-[10px] text-slate-400 leading-relaxed">
+            For hands-free reconnect after closing the app on Android Chrome, enable <code class="text-cyan-300">chrome://flags/#enable-web-bluetooth-new-permissions-backend</code> once in Chrome. Mid-drive drop recovery works automatically either way.
+          </p>
+        </div>
+
         <!-- Mock Temp Zone Presets -->
         <div id="mock-temp-presets-box" class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
           <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Mock Battery Temp Quick Presets</div>
@@ -893,6 +910,12 @@
     // =========================================================
     // 7. WEB BLUETOOTH MANAGER (VGATE ICAR PRO BLE 4.0)
     // =========================================================
+    const BLE_STORAGE_KEYS = {
+      DEVICE_ID: 'ioniq_ble_device_id',
+      DEVICE_NAME: 'ioniq_ble_device_name',
+      AUTO_CONNECT: 'ioniq_ble_autoconnect'
+    };
+
     class BluetoothOBD2Manager {
       constructor() {
         this.SERVICE_UUID = 0x18F0;
@@ -903,33 +926,16 @@
         this.writeChar = null;
         this.notifyChar = null;
         this.connected = false;
+        this.connecting = false;
+        this.manualDisconnect = false;
+        this.reconnectTimer = null;
         this.rxBuffer = '';
         this.pendingResolve = null;
         this.pendingTimer = null;
         this.encoder = new TextEncoder();
         this.decoder = new TextDecoder();
-      }
-
-      async connect() {
-        if (!navigator.bluetooth) {
-          throw new Error('Web Bluetooth is not supported in this browser.');
-        }
-
-        debugLog('BLE:', 'Requesting Vgate iCar Pro BLE 4.0 (0x18F0)...');
-        this.device = await navigator.bluetooth.requestDevice({
-          filters: [{ services: [this.SERVICE_UUID] }],
-          optionalServices: [this.SERVICE_UUID]
-        });
-
-        this.device.addEventListener('gattserverdisconnected', () => this.handleDisconnect());
-
-        this.server = await this.device.gatt.connect();
-        const service = await this.server.getPrimaryService(this.SERVICE_UUID);
-        this.notifyChar = await service.getCharacteristic(this.NOTIFY_UUID);
-        this.writeChar  = await service.getCharacteristic(this.WRITE_UUID);
-
-        await this.notifyChar.startNotifications();
-        this.notifyChar.addEventListener('characteristicvaluechanged', (event) => {
+        this._boundDisconnect = () => this.handleDisconnect();
+        this._boundNotify = (event) => {
           const chunk = this.decoder.decode(event.target.value);
           this.rxBuffer += chunk;
           if (this.rxBuffer.includes('>') && this.pendingResolve) {
@@ -941,24 +947,189 @@
             this.pendingTimer = null;
             resolve(full);
           }
+        };
+      }
+
+      getSavedDeviceInfo() {
+        try {
+          const id = localStorage.getItem(BLE_STORAGE_KEYS.DEVICE_ID);
+          const name = localStorage.getItem(BLE_STORAGE_KEYS.DEVICE_NAME);
+          return id ? { id, name: name || 'Saved OBD2 Adapter' } : null;
+        } catch {
+          return null;
+        }
+      }
+
+      saveDeviceInfo(device) {
+        if (!device || !device.id) return;
+        try {
+          localStorage.setItem(BLE_STORAGE_KEYS.DEVICE_ID, device.id);
+          localStorage.setItem(BLE_STORAGE_KEYS.DEVICE_NAME, device.name || 'Vgate OBD2 BLE');
+        } catch {
+          // Ignore storage restrictions
+        }
+        updateSavedDongleUI();
+      }
+
+      forgetSavedDevice() {
+        clearTimeout(this.reconnectTimer);
+        try {
+          localStorage.removeItem(BLE_STORAGE_KEYS.DEVICE_ID);
+          localStorage.removeItem(BLE_STORAGE_KEYS.DEVICE_NAME);
+        } catch {
+          // Ignore storage restrictions
+        }
+        if (!this.connected) this.device = null;
+        updateSavedDongleUI();
+      }
+
+      isAutoConnectEnabled() {
+        try {
+          return localStorage.getItem(BLE_STORAGE_KEYS.AUTO_CONNECT) !== 'false';
+        } catch {
+          return true;
+        }
+      }
+
+      setAutoConnectEnabled(enabled) {
+        try {
+          localStorage.setItem(BLE_STORAGE_KEYS.AUTO_CONNECT, enabled ? 'true' : 'false');
+        } catch {
+          // Ignore storage restrictions
+        }
+        if (!enabled) clearTimeout(this.reconnectTimer);
+        updateSavedDongleUI();
+      }
+
+      async connect() {
+        if (!navigator.bluetooth) {
+          throw new Error('Web Bluetooth is not supported in this browser.');
+        }
+
+        this.manualDisconnect = false;
+        clearTimeout(this.reconnectTimer);
+
+        debugLog('BLE:', 'Requesting Vgate iCar Pro BLE 4.0 (0x18F0)...');
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [this.SERVICE_UUID] }],
+          optionalServices: [this.SERVICE_UUID]
         });
 
-        this.connected = true;
-        debugLog('BLE:', `Connected to ${this.device.name || 'OBD2 Adapter'}`);
+        this.saveDeviceInfo(device);
+        await this.connectWithDevice(device);
+      }
 
-        const initCmds = [
-          'ATZ', 'ATE0', 'ATL0', 'ATS0', 'ATH1',
-          'ATSP6', 'ATCAF1', 'ATSH7E4',
-          'ATFCSH7E4', 'ATFCSD300000', 'ATFCSM1'
-        ];
+      async connectWithDevice(device) {
+        if (!device) throw new Error('No Bluetooth device provided.');
+        if (this.connecting) return;
+        this.connecting = true;
+        this.manualDisconnect = false;
+        clearTimeout(this.reconnectTimer);
 
-        for (const cmd of initCmds) {
-          try {
-            const resp = await this.sendCommand(cmd, cmd === 'ATZ' ? 3500 : 1800);
-            debugLog('INIT:', `${cmd} -> ${resp.replace(/[\r\n>]+/g, ' ').trim()}`);
-          } catch (e) {
-            debugLog('INIT WARN:', `${cmd} -> ${e.message}`);
+        try {
+          if (this.device && this.device !== device) {
+            this.device.removeEventListener('gattserverdisconnected', this._boundDisconnect);
           }
+          this.device = device;
+          this.device.removeEventListener('gattserverdisconnected', this._boundDisconnect);
+          this.device.addEventListener('gattserverdisconnected', this._boundDisconnect);
+
+          this.server = await this.device.gatt.connect();
+          const service = await this.server.getPrimaryService(this.SERVICE_UUID);
+          this.notifyChar = await service.getCharacteristic(this.NOTIFY_UUID);
+          this.writeChar  = await service.getCharacteristic(this.WRITE_UUID);
+
+          this.notifyChar.removeEventListener('characteristicvaluechanged', this._boundNotify);
+          await this.notifyChar.startNotifications();
+          this.notifyChar.addEventListener('characteristicvaluechanged', this._boundNotify);
+
+          this.connected = true;
+          debugLog('BLE:', `Connected to ${this.device.name || 'OBD2 Adapter'}`);
+
+          const initCmds = [
+            'ATZ', 'ATE0', 'ATL0', 'ATS0', 'ATH1',
+            'ATSP6', 'ATCAF1', 'ATSH7E4',
+            'ATFCSH7E4', 'ATFCSD300000', 'ATFCSM1'
+          ];
+
+          for (const cmd of initCmds) {
+            if (!this.connected) break;
+            try {
+              const resp = await this.sendCommand(cmd, cmd === 'ATZ' ? 3500 : 1800);
+              debugLog('INIT:', `${cmd} -> ${resp.replace(/[\r\n>]+/g, ' ').trim()}`);
+            } catch (e) {
+              debugLog('INIT WARN:', `${cmd} -> ${e.message}`);
+            }
+          }
+        } finally {
+          this.connecting = false;
+        }
+      }
+
+      async tryAutoConnect(reason = 'startup') {
+        if (!this.isAutoConnectEnabled() || this.connected || this.connecting) return false;
+        if (!navigator.bluetooth) return false;
+
+        const saved = this.getSavedDeviceInfo();
+        let targetDevice = this.device;
+
+        if (!targetDevice && saved && typeof navigator.bluetooth.getDevices === 'function') {
+          try {
+            const permitted = await navigator.bluetooth.getDevices();
+            targetDevice = permitted.find(d => d.id === saved.id)
+              || permitted.find(d => saved.name && d.name === saved.name)
+              || null;
+          } catch (err) {
+            debugLog('AUTO-BLE:', `getDevices unavailable: ${err.message}`);
+            return false;
+          }
+        }
+
+        if (!targetDevice) {
+          if (saved && reason === 'startup') {
+            debugLog('AUTO-BLE:', `Saved dongle "${saved.name}" found. Tap BLE once (or enable Chrome new-permissions flag for hands-free startup).`);
+          }
+          return false;
+        }
+
+        debugLog('AUTO-BLE:', `Attempting auto-connect (${reason}) to ${targetDevice.name || 'Saved Dongle'}...`);
+
+        // Wait briefly for an advertisement if supported, otherwise try direct GATT connect
+        if (typeof targetDevice.watchAdvertisements === 'function') {
+          try {
+            const abortCtrl = new AbortController();
+            const advReady = new Promise((resolve) => {
+              const onAdv = () => {
+                targetDevice.removeEventListener('advertisementreceived', onAdv);
+                resolve(true);
+              };
+              targetDevice.addEventListener('advertisementreceived', onAdv, { once: true });
+              setTimeout(() => {
+                targetDevice.removeEventListener('advertisementreceived', onAdv);
+                resolve(false);
+              }, 3500);
+            });
+            targetDevice.watchAdvertisements({ signal: abortCtrl.signal }).catch(() => {});
+            await advReady;
+            abortCtrl.abort();
+          } catch {
+            // Fall through to direct GATT connect
+          }
+        }
+
+        try {
+          await this.connectWithDevice(targetDevice);
+          appState.mockMode = false;
+          appState.liveStale = false;
+          appState.liveData = createEmptyLiveState();
+          syncMockControlsUI();
+          renderCurrent();
+          startLivePolling();
+          showToast(`Auto-connected to ${targetDevice.name || 'OBD2 Dongle'}!`);
+          return true;
+        } catch (err) {
+          debugLog('AUTO-BLE:', `Reconnect failed (${err.message})`);
+          return false;
         }
       }
 
@@ -999,6 +1170,8 @@
       }
 
       disconnect() {
+        this.manualDisconnect = true;
+        clearTimeout(this.reconnectTimer);
         stopLivePolling();
         if (this.device && this.device.gatt && this.device.gatt.connected) {
           this.device.gatt.disconnect();
@@ -1009,6 +1182,9 @@
       handleDisconnect() {
         stopLivePolling();
         this.connected = false;
+        if (this.notifyChar) {
+          this.notifyChar.removeEventListener('characteristicvaluechanged', this._boundNotify);
+        }
         this.writeChar = null;
         this.notifyChar = null;
         if (this.pendingTimer) clearTimeout(this.pendingTimer);
@@ -1020,6 +1196,17 @@
           appState.liveStale = true;
           updateConnectionPill();
           DashboardRenderer.render(appState.liveData, true);
+        }
+
+        // Mid-drive drop recovery if disconnect was unexpected
+        if (!this.manualDisconnect && this.isAutoConnectEnabled() && this.device) {
+          clearTimeout(this.reconnectTimer);
+          debugLog('AUTO-BLE:', 'Connection dropped. Retrying in 4s...');
+          this.reconnectTimer = setTimeout(() => {
+            if (!this.connected && !this.manualDisconnect) {
+              this.tryAutoConnect('drop-recovery');
+            }
+          }, 4000);
         }
       }
     }
@@ -1541,6 +1728,23 @@
       updateConnectionPill();
     }
 
+    function updateSavedDongleUI() {
+      const label = document.getElementById('saved-dongle-label');
+      const btnAuto = document.getElementById('btn-autoconnect-toggle');
+      const saved = bleManager.getSavedDeviceInfo();
+      const autoOn = bleManager.isAutoConnectEnabled();
+
+      if (label) {
+        label.textContent = saved ? `${saved.name} (Saved)` : 'None saved yet';
+      }
+      if (btnAuto) {
+        btnAuto.textContent = autoOn ? 'Auto: ON' : 'Auto: OFF';
+        btnAuto.className = autoOn
+          ? 'px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold'
+          : 'px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 text-[10px] font-bold';
+      }
+    }
+
     function setDriveMode(mode) {
       appState.driveMode = mode;
       document.body.classList.remove('mode-eco', 'mode-ecoplus', 'mode-normal', 'mode-sport');
@@ -1719,6 +1923,17 @@
       showToast('Debug log copied!');
     });
 
+    document.getElementById('btn-autoconnect-toggle').addEventListener('click', () => {
+      const next = !bleManager.isAutoConnectEnabled();
+      bleManager.setAutoConnectEnabled(next);
+      showToast(`BLE Auto-Connect: ${next ? 'ON' : 'OFF'}`);
+    });
+
+    document.getElementById('btn-forget-dongle').addEventListener('click', () => {
+      bleManager.forgetSavedDevice();
+      showToast('Saved OBD2 dongle cleared.');
+    });
+
     // =========================================================
     // 13. FLUFFYDUCKY PRODUCTIONS SPLASH SCREEN CONTROLLER
     // =========================================================
@@ -1759,9 +1974,15 @@
       buildSegmentedBars();
       setDriveMode('eco');
       syncMockControlsUI();
+      updateSavedDongleUI();
       requestWakeLock();
       renderCurrent();
       debugLog('SYS:', 'FluffyDucky IONIQ 38kWh Cluster ready (Read-Only Mode).');
+
+      // Attempt hands-free auto-connect to previously saved Vgate dongle
+      setTimeout(() => {
+        bleManager.tryAutoConnect('startup');
+      }, 900);
 
       let lastTs = performance.now();
       setInterval(() => {
