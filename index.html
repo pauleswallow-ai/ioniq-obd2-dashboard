@@ -58,19 +58,20 @@
     .accent-text { color: var(--accent); }
     .accent-border { border-color: var(--accent); }
 
-    /* Symmetrical Battery Temp Fast-Charge Gradient: Red -> Amber -> Green -> Amber -> Red */
+    /* Battery Temp Fast-Charge Gradient aligned exactly to 0–45°C scale:
+       10°C = 22.22%, 25°C = 55.56%, 35°C = 77.78%, 40°C = 88.89%, 45°C = 100% */
     .temp-gradient-bar {
       background: linear-gradient(
         90deg,
         #ef4444 0%,
-        #ef4444 20%,
-        #f59e0b 24%,
-        #f59e0b 52%,
-        #10b981 58%,
-        #10b981 76%,
-        #f59e0b 81%,
-        #f59e0b 89%,
-        #ef4444 93%,
+        #ef4444 21.2%,
+        #f59e0b 23.2%,
+        #f59e0b 54.6%,
+        #10b981 56.6%,
+        #10b981 76.8%,
+        #f59e0b 78.8%,
+        #f59e0b 87.9%,
+        #ef4444 89.9%,
         #ef4444 100%
       );
     }
@@ -533,18 +534,19 @@
           </div>
         </div>
 
-        <!-- Symmetrical Red -> Amber -> Green -> Amber -> Red Bar -->
+        <!-- Scale-Accurate Red -> Amber -> Green -> Amber -> Red Bar (0–45°C) -->
         <div id="temp-bar-wrap">
           <div class="relative w-full h-3 rounded-full temp-gradient-bar border border-slate-700/80 shadow-inner">
             <div id="temp-marker" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-4 rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.95)] border border-slate-900 transition-all duration-300" style="left: 50%;"></div>
           </div>
-          <div class="temp-ticks flex justify-between text-[8px] sm:text-[9px] font-mono-num text-slate-400 mt-1">
-            <span>0°C</span>
-            <span class="text-rose-400">10°C</span>
-            <span class="text-amber-400">25°C</span>
-            <span class="text-emerald-400">35°C</span>
-            <span class="text-amber-400">40°C</span>
-            <span class="text-rose-400">45°C</span>
+          <!-- Labels positioned strictly to scale (temp / 45 * 100%) with ends kept inside the bar -->
+          <div class="temp-ticks relative w-full h-3.5 text-[7px] sm:text-[9px] tracking-tighter font-mono-num text-slate-400 mt-1 leading-none">
+            <span class="absolute left-0 top-0.5">0°C</span>
+            <span class="absolute top-0.5 -translate-x-1/2 text-rose-400" style="left: 22.22%;">10°C</span>
+            <span class="absolute top-0.5 -translate-x-1/2 text-amber-400" style="left: 55.56%;">25°C</span>
+            <span class="absolute top-0.5 -translate-x-1/2 text-emerald-400" style="left: 77.78%;">35°C</span>
+            <span class="absolute top-0.5 -translate-x-1/2 text-amber-400" style="left: 88.89%;">40°C</span>
+            <span class="absolute right-0 top-0.5 text-rose-400">45°C</span>
           </div>
         </div>
       </div>
@@ -670,7 +672,7 @@
       <div class="flex items-center justify-between mb-3">
         <div>
           <h2 class="text-base font-extrabold text-white">38 kWh DC Charge Curve (Actual vs. Predicted)</h2>
-          <p class="text-[11px] text-slate-400">Documented 38 kWh Ioniq curve adjusted for live Pack Min Temp</p>
+          <p class="text-[11px] text-slate-400">Estimated 38 kWh Ioniq curve adjusted for live Pack Min Temp (DC &ge; 8 kW, GPS 0 MPH)</p>
         </div>
         <button data-close="modal-curve" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
       </div>
@@ -712,7 +714,7 @@
           <text x="242" y="118" fill="#64748b" font-size="8" font-family="monospace">80%</text>
           <text x="288" y="118" fill="#64748b" font-size="8" font-family="monospace">100%</text>
 
-          <!-- Documented Optimal 25–35°C Reference Curve (Faint Green Dashed) -->
+          <!-- Optimal 25–35°C Reference Curve (Faint Green Dashed) -->
           <polyline id="curve-optimal-line" fill="none" stroke="#10b981" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.45" points="" />
           <!-- Current Pack Temp Predicted Curve (Cyan Dashed) -->
           <polyline id="curve-active-line" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-dasharray="6 3" points="" />
@@ -746,7 +748,7 @@
       <div class="flex items-center justify-between shrink-0">
         <div>
           <h2 class="text-base font-extrabold text-white">Settings, Trip Computer &amp; CAN Debug</h2>
-          <p class="text-[11px] text-slate-400">38 kWh Hyundai Ioniq Electric (7E4) • 18 Confirmed Read-Only PIDs</p>
+          <p class="text-[11px] text-slate-400">38 kWh Hyundai Ioniq Electric (7E4) • 18 Read-Only PIDs (Verify vs. known-good app)</p>
         </div>
         <button data-close="modal-profiles" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
       </div>
@@ -776,7 +778,7 @@
             <button id="btn-reset-trip" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[10px] font-bold hover:border-amber-400/60 hover:text-amber-300 shrink-0">Reset Trip</button>
           </div>
           <p class="text-[10px] text-slate-400 leading-relaxed">
-            Tap the <strong class="text-slate-200">Efficiency</strong> bar on the main cluster anytime to switch between <strong class="text-cyan-300">Live Instant</strong> and <strong class="text-emerald-300">Trip Average</strong> mi/kWh. Requires GPS ON for live mi/kWh.
+            Tap the <strong class="text-slate-200">Efficiency</strong> bar on the main cluster anytime to switch between <strong class="text-cyan-300">Live Instant</strong> and <strong class="text-emerald-300">Trip Average</strong> mi/kWh. Energy and miles are counted only while GPS is live, and parked charging is excluded from regen.
           </p>
         </div>
 
@@ -793,7 +795,7 @@
             </div>
           </div>
           <p class="text-[10px] text-slate-400 leading-relaxed">
-            For hands-free reconnect after closing the app on Android Chrome, enable <code class="text-cyan-300">chrome://flags/#enable-web-bluetooth-new-permissions-backend</code> once in Chrome. Mid-drive drop recovery works automatically either way.
+            For hands-free reconnect after closing the app on Android Chrome, enable <code class="text-cyan-300">chrome://flags/#enable-web-bluetooth-new-permissions-backend</code> once in Chrome. Mid-drive drop recovery retries automatically every 8 s.
           </p>
         </div>
 
@@ -904,7 +906,7 @@
       const ts = new Date().toTimeString().slice(0, 8);
       const line = `[${ts}] ${tag} ${msg}`;
       logLines.push(line);
-      if (logLines.length > 180) logLines.shift();
+      if (logLines.length > 220) logLines.shift();
       if (terminalEl) {
         terminalEl.textContent = logLines.join('\n');
         terminalEl.scrollTop = terminalEl.scrollHeight;
@@ -949,7 +951,7 @@
     };
 
     // =========================================================
-    // 4. CONFIRMED 38 kWh HYUNDAI IONIQ BMS PROFILE (7E4)
+    // 4. 38 kWh HYUNDAI IONIQ BMS PROFILE (7E4 — VERIFY ON CAR)
     // =========================================================
     const DEFAULT_IONIQ_PROFILE = [
       { key: 'socBms',      name: 'State of Charge BMS',            pid: '220101', equation: 'e/2',                              header: '7E4' },
@@ -976,6 +978,7 @@
 
     // =========================================================
     // 5. ISO-TP MULTI-FRAME PARSER (REQUIRES ATH1 -> 7EC HEADERS)
+    //    Validates frame order, full length, and skips 7F xx 78
     // =========================================================
     const ISOTPParser = {
       reassemble(rawResponse) {
@@ -988,6 +991,8 @@
 
         let expectedLen = 0;
         let payload = [];
+        let inMultiFrame = false;
+        let nextSeq = 1;
 
         for (const line of lines) {
           const hex = line.slice(3); // strip 3-char '7EC' CAN ID
@@ -997,21 +1002,42 @@
 
           if (frameType === 0) {
             const len = pci & 0x0F;
-            const bytesHex = hex.slice(2, 2 + len * 2);
-            payload = this.hexToBytes(bytesHex);
-            return payload;
+            const sfBytes = this.hexToBytes(hex.slice(2, 2 + len * 2));
+            if (len === 0 || sfBytes.length < len) return [];
+            // Skip ISO-TP Negative Response 0x78 ("Response Pending")
+            if (sfBytes.length >= 3 && sfBytes[0] === 0x7F && sfBytes[2] === 0x78) {
+              continue;
+            }
+            return sfBytes;
           } else if (frameType === 1) {
+            if (hex.length < 6) return [];
             expectedLen = ((pci & 0x0F) << 8) | parseInt(hex.slice(2, 4), 16);
+            if (expectedLen <= 0) return [];
             payload = this.hexToBytes(hex.slice(4));
+            inMultiFrame = true;
+            nextSeq = 1;
+            if (payload.length >= expectedLen) {
+              return payload.slice(0, expectedLen);
+            }
           } else if (frameType === 2) {
+            if (!inMultiFrame) return [];
+            const seq = pci & 0x0F;
+            if (seq !== nextSeq) {
+              return []; // Out-of-order or missing consecutive frame
+            }
+            nextSeq = (nextSeq + 1) & 0x0F;
             payload.push(...this.hexToBytes(hex.slice(2)));
+            if (payload.length >= expectedLen) {
+              return payload.slice(0, expectedLen);
+            }
           }
         }
 
-        if (expectedLen > 0 && payload.length > expectedLen) {
-          payload = payload.slice(0, expectedLen);
+        // Multi-frame reply never reached expectedLen (truncated)
+        if (inMultiFrame && payload.length < expectedLen) {
+          return [];
         }
-        return payload;
+        return expectedLen > 0 ? payload.slice(0, expectedLen) : [];
       },
 
       hexToBytes(hexStr) {
@@ -1110,29 +1136,45 @@
 
       onGpsFix(pos) {
         const { latitude, longitude, accuracy, speed } = pos.coords;
-        const ts = pos.timestamp || performance.now();
-        const mph = (typeof speed === 'number' && speed >= 0) ? speed * 2.23694 : 0;
+        const ts = pos.timestamp || Date.now();
+        const mph = (typeof speed === 'number' && Number.isFinite(speed) && speed >= 0) ? speed * 2.23694 : null;
 
-        if (this.lastGpsFix && (typeof accuracy !== 'number' || accuracy <= 50)) {
+        if (appState.mockMode || !bleManager.connected) {
+          this.lastGpsFix = null;
+          this.updateModalSummary();
+          return;
+        }
+
+        // Ignore poor-accuracy GPS fixes
+        if (typeof accuracy === 'number' && accuracy > 50) {
+          return;
+        }
+
+        if (!this.lastGpsFix) {
+          this.lastGpsFix = { lat: latitude, lon: longitude, ts };
+        } else {
           const dtSec = (ts - this.lastGpsFix.ts) / 1000;
-          if (dtSec > 0 && dtSec <= 15) {
+          if (dtSec > 15) {
+            // Gap over 15 s: advance anchor without counting unverified distance
+            this.lastGpsFix = { lat: latitude, lon: longitude, ts };
+          } else if (dtSec > 0) {
             const distMi = this.haversineMiles(this.lastGpsFix.lat, this.lastGpsFix.lon, latitude, longitude);
             const maxPlausibleMi = (130 / 3600) * dtSec + 0.02;
-            if (distMi >= 0.003 && distMi <= maxPlausibleMi && (mph >= 1.5 || distMi >= 0.012)) {
-              if (!appState.mockMode && bleManager.connected) {
+            if (distMi > maxPlausibleMi) {
+              // Implausible GPS jump: reset anchor without counting
+              this.lastGpsFix = { lat: latitude, lon: longitude, ts };
+            } else {
+              const movingEnough = mph !== null ? (mph >= 1.5 || distMi >= 0.012) : (distMi >= 0.012);
+              if (distMi >= 0.003 && movingEnough) {
+                // Only advance lastGpsFix when distance is actually counted so low-speed steps accumulate
                 this.tripMiles += distMi;
+                this.lastGpsFix = { lat: latitude, lon: longitude, ts };
               }
             }
           }
         }
 
-        if (typeof accuracy !== 'number' || accuracy <= 50) {
-          this.lastGpsFix = { lat: latitude, lon: longitude, ts };
-        }
-
-        if (!appState.mockMode) {
-          appState.liveData.efficiency = this.getDisplayedEfficiency();
-        }
+        appState.liveData.efficiency = this.getDisplayedEfficiency();
         this.updateModalSummary();
       },
 
@@ -1144,6 +1186,16 @@
 
         this.hasPowerSample = true;
 
+        // Add trip energy ONLY while GPS is live so energy and miles cover the same period
+        const gpsLive = getGpsStatus() === 'live';
+        if (!gpsLive) {
+          this.lastPollTs = null;
+          appState.liveData.regenHarvestKwh = this.regenKwh;
+          appState.liveData.efficiency = null;
+          this.updateModalSummary();
+          return;
+        }
+
         if (this.lastPollTs !== null) {
           const dtSec = (nowMs - this.lastPollTs) / 1000;
           if (dtSec > 0 && dtSec <= 6.0) {
@@ -1151,8 +1203,9 @@
             if (liveKw > 0.05) {
               this.dischargeKwh += kwhDelta;
             } else if (liveKw < -0.15) {
-              const isStationaryDcCharge = appState.gpsActive && appState.liveGpsMph === 0 && liveKw < -12;
-              if (!isStationaryDcCharge) {
+              // Do NOT count parked charging (AC or DC) as regen: require confirmed motion (GPS speed > 0)
+              const isMoving = typeof appState.liveGpsMph === 'number' && appState.liveGpsMph > 0;
+              if (isMoving) {
                 this.regenKwh += kwhDelta;
               }
             }
@@ -1160,7 +1213,7 @@
         }
         this.lastPollTs = nowMs;
 
-        if (appState.gpsActive && typeof appState.liveGpsMph === 'number' && appState.liveGpsMph >= 3) {
+        if (typeof appState.liveGpsMph === 'number' && appState.liveGpsMph >= 3) {
           const rawInst = liveKw <= 0.4 ? 8.5 : Math.min(9.9, appState.liveGpsMph / liveKw);
           this.emaInstEff = this.emaInstEff === null
             ? rawInst
@@ -1181,7 +1234,7 @@
       },
 
       getDisplayedEfficiency() {
-        if (!this.hasPowerSample || !appState.gpsActive) return null;
+        if (!this.hasPowerSample || getGpsStatus() !== 'live') return null;
         const tripAvg = this.getTripAverage();
         if (this.effMode === 'trip') return tripAvg;
         if (typeof appState.liveGpsMph === 'number' && appState.liveGpsMph >= 3 && this.emaInstEff !== null) {
@@ -1199,9 +1252,10 @@
     };
 
     // =========================================================
-    // 7B. DOCUMENTED 38 kWh IONIQ CHARGE CURVE & LIVE SESSION LOGGER
+    // 7B. 38 kWh IONIQ CHARGE CURVE & LIVE DC SESSION LOGGER
     // =========================================================
     const ChargeCurveTracker = {
+      DC_CHARGE_MIN_KW: 8.0, // Excludes AC charging (typically <= 7.2 kW)
       OPTIMAL_CURVE: [
         [0, 44.0], [56, 44.0], [58, 38.0], [67, 37.5],
         [69, 24.0], [74, 23.0], [76, 14.0], [79, 13.0],
@@ -1252,10 +1306,10 @@
         return Math.round(totalHours * 60);
       },
 
-      recordSample(soc, liveKw, isStationary) {
+      recordSample(soc, liveKw, isConfirmedParked) {
         if (typeof soc !== 'number' || typeof liveKw !== 'number') return;
         const chargeKw = -liveKw;
-        if (!isStationary || chargeKw < 5.5) return;
+        if (!isConfirmedParked || chargeKw < this.DC_CHARGE_MIN_KW) return;
 
         const roundedSoc = Math.round(soc);
         const existing = this.actualPoints.find(pt => pt.soc === roundedSoc);
@@ -1281,12 +1335,19 @@
 
     // =========================================================
     // 8. WEB BLUETOOTH MANAGER (VGATE ICAR PRO BLE 4.0)
+    //    Serialized command queue + clean disconnect rejection
     // =========================================================
     const BLE_STORAGE_KEYS = {
       DEVICE_ID: 'ioniq_ble_device_id',
       DEVICE_NAME: 'ioniq_ble_device_name',
       AUTO_CONNECT: 'ioniq_ble_autoconnect'
     };
+
+    const REQUIRED_INIT_CMDS = new Set([
+      'ATE0', 'ATL0', 'ATS0', 'ATH1',
+      'ATSP6', 'ATCAF1', 'ATSH7E4',
+      'ATFCSH7E4', 'ATFCSD300000', 'ATFCSM1'
+    ]);
 
     class BluetoothOBD2Manager {
       constructor() {
@@ -1302,7 +1363,9 @@
         this.manualDisconnect = false;
         this.reconnectTimer = null;
         this.rxBuffer = '';
+        this.queue = Promise.resolve();
         this.pendingResolve = null;
+        this.pendingReject = null;
         this.pendingTimer = null;
         this.encoder = new TextEncoder();
         this.decoder = new TextDecoder();
@@ -1316,6 +1379,7 @@
             clearTimeout(this.pendingTimer);
             const resolve = this.pendingResolve;
             this.pendingResolve = null;
+            this.pendingReject = null;
             this.pendingTimer = null;
             resolve(full);
           }
@@ -1377,6 +1441,9 @@
         if (!navigator.bluetooth) {
           throw new Error('Web Bluetooth is not supported in this browser.');
         }
+        if (this.connecting) {
+          throw new Error('Connection already in progress.');
+        }
 
         this.manualDisconnect = false;
         clearTimeout(this.reconnectTimer);
@@ -1393,7 +1460,7 @@
 
       async connectWithDevice(device) {
         if (!device) throw new Error('No Bluetooth device provided.');
-        if (this.connecting) return;
+        if (this.connecting) throw new Error('Connection already in progress.');
         this.connecting = true;
         this.manualDisconnect = false;
         clearTimeout(this.reconnectTimer);
@@ -1426,14 +1493,41 @@
           ];
 
           for (const cmd of initCmds) {
-            if (!this.connected) break;
-            try {
-              const resp = await this.sendCommand(cmd, cmd === 'ATZ' ? 3500 : 1800);
-              debugLog('INIT:', `${cmd} -> ${resp.replace(/[\r\n>]+/g, ' ').trim()}`);
-            } catch (e) {
-              debugLog('INIT WARN:', `${cmd} -> ${e.message}`);
+            if (!this.connected) {
+              throw new Error(`Adapter disconnected before ${cmd}`);
+            }
+            const resp = await this.sendCommand(cmd, cmd === 'ATZ' ? 3500 : 1800);
+            const cleaned = resp.replace(/[\r\n>]+/g, ' ').trim();
+            debugLog('INIT:', `${cmd} -> ${cleaned}`);
+
+            if (REQUIRED_INIT_CMDS.has(cmd)) {
+              if (cleaned.includes('?') || /\bERROR\b/i.test(cleaned) || /UNABLE/i.test(cleaned)) {
+                throw new Error(`Required init command ${cmd} rejected: "${cleaned}"`);
+              }
             }
           }
+
+          if (!this.connected) {
+            throw new Error('Adapter disconnected during initialization.');
+          }
+        } catch (err) {
+          debugLog('INIT ERR:', err.message);
+          // If GATT is still up after a required init command was rejected, close cleanly without polling
+          if (this.connected) {
+            this.connected = false;
+            if (this.notifyChar) {
+              this.notifyChar.removeEventListener('characteristicvaluechanged', this._boundNotify);
+            }
+            this.writeChar = null;
+            this.notifyChar = null;
+            try {
+              if (this.device?.gatt?.connected) {
+                this.manualDisconnect = true;
+                this.device.gatt.disconnect();
+              }
+            } catch {}
+          }
+          throw err;
         } finally {
           this.connecting = false;
         }
@@ -1491,22 +1585,27 @@
 
         try {
           await this.connectWithDevice(targetDevice);
-          appState.mockMode = false;
-          appState.liveStale = false;
-          appState.liveData = createEmptyLiveState();
-          LiveTripTracker.lastPollTs = null;
-          syncMockControlsUI();
-          renderCurrent();
+          enterLiveMode(true);
           startLivePolling();
           showToast(`Auto-connected to ${targetDevice.name || 'OBD2 Dongle'}!`);
           return true;
         } catch (err) {
           debugLog('AUTO-BLE:', `Reconnect failed (${err.message})`);
+          if (reason === 'drop-recovery' && !this.manualDisconnect) {
+            clearTimeout(this.reconnectTimer);
+            this.reconnectTimer = setTimeout(() => this.tryAutoConnect(reason), 8000);
+          }
           return false;
         }
       }
 
-      sendCommand(cmd, timeoutMs = 2600) {
+      sendCommand(cmd, timeoutMs) {
+        const run = this.queue.then(() => this._send(cmd, timeoutMs));
+        this.queue = run.catch(() => {});
+        return run;
+      }
+
+      _send(cmd, timeoutMs = 2600) {
         return new Promise((resolve, reject) => {
           if (!this.connected || !this.writeChar) {
             return reject(new Error('Not connected to BLE adapter.'));
@@ -1519,8 +1618,10 @@
           if (this.pendingTimer) clearTimeout(this.pendingTimer);
 
           this.pendingResolve = resolve;
+          this.pendingReject = reject;
           this.pendingTimer = setTimeout(() => {
             this.pendingResolve = null;
+            this.pendingReject = null;
             this.pendingTimer = null;
             reject(new Error(`Timeout waiting for ${cmd}`));
           }, timeoutMs);
@@ -1535,6 +1636,7 @@
           writePromise.catch((err) => {
             clearTimeout(this.pendingTimer);
             this.pendingResolve = null;
+            this.pendingReject = null;
             this.pendingTimer = null;
             debugLog('TX ERR:', `${cmd} -> ${err.message}`);
             reject(err);
@@ -1555,6 +1657,7 @@
       handleDisconnect() {
         stopLivePolling();
         this.connected = false;
+        appState.hasLiveReply = false;
         LiveTripTracker.lastPollTs = null;
         if (this.notifyChar) {
           this.notifyChar.removeEventListener('characteristicvaluechanged', this._boundNotify);
@@ -1562,8 +1665,11 @@
         this.writeChar = null;
         this.notifyChar = null;
         if (this.pendingTimer) clearTimeout(this.pendingTimer);
+        const pendingReject = this.pendingReject;
         this.pendingResolve = null;
+        this.pendingReject = null;
         this.pendingTimer = null;
+        pendingReject?.(new Error('Disconnected'));
         debugLog('BLE:', 'Disconnected.');
 
         if (!appState.mockMode) {
@@ -1623,6 +1729,7 @@
       gpsStartedTs: null,
       lastGpsFixTs: null,
       liveGpsMph: null,
+      hasLiveReply: false,
       liveStale: false,
       liveData: createEmptyLiveState(),
       mockData: {
@@ -1649,6 +1756,20 @@
         regenHarvestKwh: 1.84
       }
     };
+
+    function enterLiveMode(resetData = false) {
+      appState.mockMode = false;
+      ChargeCurveTracker.clear(); // Never carry mock charge points into live mode
+      LiveTripTracker.lastPollTs = null;
+      LiveTripTracker.lastGpsFix = null;
+      if (resetData) {
+        appState.liveData = createEmptyLiveState();
+        appState.hasLiveReply = false;
+      }
+      appState.liveStale = !bleManager.connected;
+      syncMockControlsUI();
+      renderCurrent();
+    }
 
     let mockPhase = 0;
     function stepMockSimulator(dtSec) {
@@ -1749,6 +1870,13 @@
             continue;
           }
 
+          // Verify echoed PID bytes match requested PID so a late reply is never misdecoded
+          const wanted = (pid.slice(2).match(/../g) || []).map(h => parseInt(h, 16));
+          if (bytes.length < 1 + wanted.length || wanted.some((b, i) => bytes[i + 1] !== b)) {
+            debugLog('PARSE:', `Ignored mismatched PID reply for ${pid}`);
+            continue;
+          }
+
           const headerLen = service === '22' ? 3 : 2;
           const dataBytes = bytes.slice(headerLen);
 
@@ -1768,14 +1896,21 @@
         }
       }
 
+      if (anySuccess) {
+        appState.hasLiveReply = true;
+        appState.liveStale = false;
+      } else {
+        appState.liveStale = true;
+      }
+
       if (gotPowerUpdate && typeof appState.liveData.battVolts === 'number' && typeof appState.liveData.battCurrent === 'number') {
         const liveKw = (appState.liveData.battVolts * appState.liveData.battCurrent) / 1000;
         LiveTripTracker.onLivePowerSample(liveKw, performance.now(), appState.liveData.cec, appState.liveData.ced);
-        const isStationary = !appState.gpsActive || appState.liveGpsMph === null || appState.liveGpsMph <= 1;
-        ChargeCurveTracker.recordSample(appState.liveData.socDisplay, liveKw, isStationary);
+        // Record live DC charge points ONLY when GPS status is live and speed is exactly 0
+        const isConfirmedParked = getGpsStatus() === 'live' && appState.liveGpsMph === 0;
+        ChargeCurveTracker.recordSample(appState.liveData.socDisplay, liveKw, isConfirmedParked);
       }
 
-      appState.liveStale = !anySuccess;
       updateConnectionPill();
       DashboardRenderer.render(appState.liveData, appState.liveStale);
       if (!document.getElementById('modal-curve').classList.contains('hidden')) {
@@ -1812,6 +1947,7 @@
         appState.lastGpsFixTs = null;
         appState.liveGpsMph = null;
         LiveTripTracker.lastGpsFix = null;
+        LiveTripTracker.lastPollTs = null;
         if (!appState.mockMode) appState.liveData.efficiency = null;
         btn.textContent = 'GPS: OFF';
         btn.className = 'px-2.5 py-0.5 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-300 text-[9px] sm:text-[10px] font-bold hover:border-cyan-400 transition';
@@ -1827,6 +1963,7 @@
       appState.gpsActive = true;
       appState.gpsStartedTs = Date.now();
       appState.lastGpsFixTs = null;
+      appState.liveGpsMph = null;
       btn.textContent = 'GPS: ON';
       btn.className = 'px-2.5 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 text-[9px] sm:text-[10px] font-bold transition';
       renderCurrent();
@@ -1835,7 +1972,10 @@
         (pos) => {
           appState.lastGpsFixTs = Date.now();
           const mps = pos.coords.speed;
-          appState.liveGpsMph = (typeof mps === 'number' && mps >= 0) ? Math.round(mps * 2.23694) : 0;
+          // Keep missing GPS speed as null rather than substituting 0
+          appState.liveGpsMph = (typeof mps === 'number' && Number.isFinite(mps) && mps >= 0)
+            ? Math.round(mps * 2.23694)
+            : null;
           LiveTripTracker.onGpsFix(pos);
           renderCurrent();
         },
@@ -1843,6 +1983,7 @@
           debugLog('GPS ERR:', err.message);
           appState.liveGpsMph = null;
           appState.lastGpsFixTs = Date.now() - 10000;
+          LiveTripTracker.lastPollTs = null;
           renderCurrent();
         },
         { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
@@ -1931,7 +2072,7 @@
         // Visual stale dimming in live mode when polling fails or BLE disconnects
         const mainGrid = document.getElementById('main-grid');
         if (mainGrid) {
-          mainGrid.classList.toggle('opacity-55', Boolean(isStale && !appState.mockMode));
+          mainGrid.classList.toggle('opacity-55', Boolean(isStale && !appState.mockMode && appState.hasLiveReply));
         }
 
         const volts = typeof d.battVolts === 'number' ? d.battVolts : null;
@@ -2001,6 +2142,12 @@
           speedEl.classList.add('text-white');
           srcEl.textContent = 'GPS LIVE';
           srcEl.className   = 'text-cyan-400';
+        } else if (gpsStatus === 'live' && appState.liveGpsMph === null) {
+          speedEl.textContent = '—';
+          speedEl.classList.remove('text-amber-400');
+          speedEl.classList.add('text-white');
+          srcEl.textContent = 'GPS NO SPD';
+          srcEl.className   = 'text-amber-300';
         } else if (gpsStatus === 'searching') {
           speedEl.textContent = '—';
           speedEl.classList.remove('text-amber-400');
@@ -2055,8 +2202,8 @@
 
         if (appState.mockMode) {
           effLbl.textContent = 'EFFICIENCY • SIM';
-        } else if (!appState.gpsActive) {
-          effLbl.textContent = 'EFFICIENCY • GPS OFF';
+        } else if (gpsStatus !== 'live') {
+          effLbl.textContent = appState.gpsActive ? 'EFFICIENCY • NO GPS' : 'EFFICIENCY • GPS OFF';
         } else if (LiveTripTracker.effMode === 'trip') {
           effLbl.textContent = `TRIP • ${LiveTripTracker.tripMiles.toFixed(1)} MI`;
         } else {
@@ -2087,7 +2234,7 @@
             : 'rgba(30, 41, 59, 0.65)';
         }
 
-        // Confirmed Pack Min / Max Temperature Fast-Charge Strip
+        // Pack Min / Max Temperature Fast-Charge Strip
         const tempMin = typeof d.battTempMin === 'number' ? d.battTempMin : (typeof d.battHeater1 === 'number' ? d.battHeater1 : null);
         const tempMax = typeof d.battTempMax === 'number' ? d.battTempMax : null;
         const subEl = document.getElementById('temp-subtitle');
@@ -2156,6 +2303,11 @@
         pill.className = 'flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] sm:text-xs font-bold shrink-0 whitespace-nowrap';
         dot.className  = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0';
         txt.textContent = 'Mock';
+      } else if (bleManager.connected && !appState.hasLiveReply) {
+        // Show waiting state until the first valid reply arrives
+        pill.className = 'flex items-center gap-1 px-2 py-1 rounded-full bg-amber-500/15 border border-amber-400/50 text-amber-200 text-[10px] sm:text-xs font-bold shrink-0 whitespace-nowrap';
+        dot.className  = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+        txt.textContent = 'Waiting…';
       } else if (bleManager.connected && !appState.liveStale) {
         pill.className = 'flex items-center gap-1 px-2 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/50 text-cyan-200 text-[10px] sm:text-xs font-bold shrink-0 whitespace-nowrap';
         dot.className  = 'w-2 h-2 rounded-full bg-cyan-400 animate-pulse shrink-0';
@@ -2268,7 +2420,11 @@
       const predNow = soc !== null ? ChargeCurveTracker.getPredictedKw(soc, temp) : null;
       document.getElementById('curve-peak-kw').textContent = predNow !== null ? `~${predNow.toFixed(0)} kW` : '— kW';
 
-      const isActivelyCharging = liveChargeKw !== null && liveChargeKw >= 5.5;
+      // Show "Actual Now" only when DC charging (>= 8 kW) AND parked (in live mode: GPS live + speed === 0)
+      const isConfirmedParked = appState.mockMode
+        ? (appState.mockData.speedMph === 0)
+        : (getGpsStatus() === 'live' && appState.liveGpsMph === 0);
+      const isActivelyCharging = isConfirmedParked && liveChargeKw !== null && liveChargeKw >= ChargeCurveTracker.DC_CHARGE_MIN_KW;
       document.getElementById('curve-actual-kw').textContent = isActivelyCharging ? `${liveChargeKw.toFixed(1)} kW` : '— kW';
 
       const deltaEl = document.getElementById('curve-delta-label');
@@ -2277,8 +2433,11 @@
         const sign = diff >= 0 ? '+' : '';
         deltaEl.textContent = `vs Pred: ${sign}${diff.toFixed(1)} kW`;
         deltaEl.className = diff >= -2 ? 'text-emerald-300 font-bold' : 'text-amber-300 font-bold';
+      } else if (!appState.mockMode && !isConfirmedParked) {
+        deltaEl.textContent = 'Requires GPS live at 0 MPH + DC ≥ 8 kW';
+        deltaEl.className = 'text-slate-400';
       } else {
-        deltaEl.textContent = appState.mockMode ? 'Tip: Pick "Rapid Chg" to test live plot' : 'Plots automatically when DC charging';
+        deltaEl.textContent = appState.mockMode ? 'Tip: Pick "Rapid Chg" to test live plot' : 'Plots automatically when DC charging (≥ 8 kW)';
         deltaEl.className = 'text-slate-400';
       }
 
@@ -2445,15 +2604,15 @@
     });
 
     document.getElementById('btn-mock').addEventListener('click', () => {
-      appState.mockMode = !appState.mockMode;
-      syncMockControlsUI();
-      if (appState.mockMode) {
+      if (!appState.mockMode) {
+        // Switching Live -> Mock
+        appState.mockMode = true;
         stopLivePolling();
+        syncMockControlsUI();
         renderCurrent();
       } else {
-        appState.liveStale = !bleManager.connected;
-        LiveTripTracker.lastPollTs = null;
-        renderCurrent();
+        // Leaving Mock -> Live: clear mock charge points and restart polling if connected
+        enterLiveMode(false);
         if (bleManager.connected) startLivePolling();
       }
     });
@@ -2466,12 +2625,7 @@
       }
       try {
         await bleManager.connect();
-        appState.mockMode = false;
-        appState.liveStale = false;
-        appState.liveData = createEmptyLiveState();
-        LiveTripTracker.lastPollTs = null;
-        syncMockControlsUI();
-        renderCurrent();
+        enterLiveMode(true);
         startLivePolling();
         showToast('Connected to Vgate iCar Pro BLE!');
       } catch (err) {
@@ -2481,9 +2635,9 @@
       }
     });
 
-    // Self-test using real captured 7EC frames from 38 kWh Ioniq
+    // Comprehensive 5-case 7EC parser self-test (complete, 7F xx 78 pending, truncated, out-of-order, wrong PID)
     document.getElementById('btn-test-parser').addEventListener('click', () => {
-      const sample = [
+      const completeLines = [
         '7EC103E620101FFFDE7',
         '7EC21FF9D0000000003',
         '7EC2200110DB40B0808',
@@ -2493,15 +2647,47 @@
         '7EC26000069F0000064',
         '7EC2736001AFCBF0901',
         '7EC285E000000000BB8'
-      ].join('\r');
-      const bytes = ISOTPParser.reassemble(sample);
-      const data = bytes.slice(3);
-      const socBms = TorqueMathEngine.evaluate('e/2', data);
-      const volts  = TorqueMathEngine.evaluate('((m<8)+n)/10', data);
-      const tMin   = TorqueMathEngine.evaluate('Signed(p)', data);
-      const tMax   = TorqueMathEngine.evaluate('Signed(o)', data);
-      debugLog('TEST 7EC:', `${bytes.length}B | BMS=${socBms}% | ${volts}V | Pack=${tMin}..${tMax}°C`);
-      showToast(`7EC OK: ${volts}V, ${tMin}–${tMax}°C`);
+      ];
+      const pid220105Lines = [
+        '7EC102E620105003F46',
+        '7EC2110000000000000',
+        '7EC220000000993001B',
+        '7EC236229CC00435007',
+        '7EC249F03BD09001E0E',
+        '7EC259F000C01020844',
+        '7EC26085E010000AAAA'
+      ];
+
+      // 1. Complete reply
+      const rComplete = ISOTPParser.reassemble(completeLines.join('\r'));
+      const data = rComplete.slice(3);
+      const volts = TorqueMathEngine.evaluate('((m<8)+n)/10', data);
+      const tMin  = TorqueMathEngine.evaluate('Signed(p)', data);
+      const tMax  = TorqueMathEngine.evaluate('Signed(o)', data);
+      const okComplete = rComplete.length === 62 && volts === 350.8 && tMin === 8 && tMax === 11;
+
+      // 2. Response pending (7F 22 78) followed by complete reply
+      const rPending = ISOTPParser.reassemble(['7EC037F2278', ...completeLines].join('\r'));
+      const okPending = rPending.length === 62 && rPending[0] === 0x62;
+
+      // 3. Truncated reply (missing last frame)
+      const rTrunc = ISOTPParser.reassemble(completeLines.slice(0, -1).join('\r'));
+      const okTrunc = rTrunc.length === 0;
+
+      // 4. Out-of-order consecutive frames (swap 22 and 23)
+      const oooLines = [...completeLines];
+      [oooLines[2], oooLines[3]] = [oooLines[3], oooLines[2]];
+      const rOoo = ISOTPParser.reassemble(oooLines.join('\r'));
+      const okOoo = rOoo.length === 0;
+
+      // 5. Wrong-PID check (220105 reply tested against 220101 wanted bytes)
+      const rWrong = ISOTPParser.reassemble(pid220105Lines.join('\r'));
+      const wanted220101 = '220101'.slice(2).match(/../g).map(h => parseInt(h, 16));
+      const okWrongPidRejected = rWrong.length === 46 && wanted220101.some((b, i) => rWrong[i + 1] !== b);
+
+      const allPass = okComplete && okPending && okTrunc && okOoo && okWrongPidRejected;
+      debugLog('TEST 7EC:', `Complete:${okComplete ? 'PASS' : 'FAIL'} (${volts}V, ${tMin}..${tMax}°C) | 7F78:${okPending ? 'PASS' : 'FAIL'} | Trunc:${okTrunc ? 'PASS' : 'FAIL'} | Order:${okOoo ? 'PASS' : 'FAIL'} | WrongPID:${okWrongPidRejected ? 'PASS' : 'FAIL'}`);
+      showToast(allPass ? '7EC Parser: All 5 tests PASSED!' : '7EC Parser: Check Debug Log for failure');
     });
 
     document.getElementById('btn-clear-log').addEventListener('click', () => {
@@ -2601,6 +2787,7 @@
           lastGpsCheckStatus = currentGpsStatus;
           if (currentGpsStatus === 'lost') {
             appState.liveGpsMph = null;
+            LiveTripTracker.lastPollTs = null;
           }
           renderCurrent();
         }
