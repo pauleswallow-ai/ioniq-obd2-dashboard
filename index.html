@@ -49,11 +49,11 @@
       backdrop-filter: blur(10px);
     }
 
-    /* Drive mode CSS accent themes */
-    body.mode-eco { --accent: #10b981; --accent-glow: rgba(16, 185, 129, 0.38); }
+    /* HUD Accent Colour Themes */
+    body.mode-eco     { --accent: #10b981; --accent-glow: rgba(16, 185, 129, 0.38); }
     body.mode-ecoplus { --accent: #06b6d4; --accent-glow: rgba(6, 182, 212, 0.38); }
-    body.mode-normal { --accent: #3b82f6; --accent-glow: rgba(59, 130, 246, 0.38); }
-    body.mode-sport { --accent: #ef4444; --accent-glow: rgba(239, 68, 68, 0.42); }
+    body.mode-normal  { --accent: #3b82f6; --accent-glow: rgba(59, 130, 246, 0.38); }
+    body.mode-sport   { --accent: #ef4444; --accent-glow: rgba(239, 68, 68, 0.42); }
 
     .accent-text { color: var(--accent); }
     .accent-border { border-color: var(--accent); }
@@ -104,35 +104,24 @@
     }
 
     @keyframes duckSpinIn {
-      0% {
-        opacity: 0;
-        transform: translateX(-140px) scale(0.35) rotate(-540deg);
-      }
-      62% {
-        opacity: 1;
-        transform: translateX(8px) scale(1.12) rotate(14deg);
-      }
-      80% {
-        transform: translateX(-3px) scale(0.96) rotate(-6deg);
-      }
-      100% {
-        opacity: 1;
-        transform: translateX(0) scale(1) rotate(0deg);
-      }
+      0%   { opacity: 0; transform: translateX(-140px) scale(0.35) rotate(-540deg); }
+      62%  { opacity: 1; transform: translateX(8px) scale(1.12) rotate(14deg); }
+      80%  { transform: translateX(-3px) scale(0.96) rotate(-6deg); }
+      100% { opacity: 1; transform: translateX(0) scale(1) rotate(0deg); }
     }
 
     @keyframes duckFloat {
       0%, 100% { transform: translateY(0) rotate(0deg); }
-      50% { transform: translateY(-7px) rotate(3deg); }
+      50%      { transform: translateY(-7px) rotate(3deg); }
     }
 
     @keyframes ripplePulse {
-      0% { transform: scale(0.75); opacity: 0.7; }
+      0%   { transform: scale(0.75); opacity: 0.7; }
       100% { transform: scale(1.45); opacity: 0; }
     }
 
     @keyframes textRise {
-      0% { opacity: 0; transform: translateY(16px) scale(0.95); }
+      0%   { opacity: 0; transform: translateY(16px) scale(0.95); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
 
@@ -384,14 +373,19 @@
         <span>⚡</span><span class="hidden sm:inline">Connect</span><span>BLE</span>
       </button>
 
-      <!-- DTC Scan -->
+      <!-- DTC Status -->
       <button id="btn-dtc" title="Read-Only DTC Status" class="px-1.5 sm:px-2 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-slate-200 text-[10px] sm:text-xs font-bold hover:border-amber-400/60 active:scale-95 transition">
         DTC
       </button>
 
-      <!-- Profiles / Debug Terminal -->
-      <button id="btn-profiles" title="PID Profiles & Debug Terminal" class="px-1.5 sm:px-2 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-slate-200 text-[10px] sm:text-xs font-bold hover:border-cyan-400/60 active:scale-95 transition">
+      <!-- Settings / Debug Terminal -->
+      <button id="btn-profiles" title="Settings & CAN Debug Terminal" class="px-1.5 sm:px-2 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-slate-200 text-[10px] sm:text-xs font-bold hover:border-cyan-400/60 active:scale-95 transition">
         ⚙
+      </button>
+
+      <!-- Desktop/Preview-Only Phone Orientation Checker (hidden on narrow phone screens) -->
+      <button id="btn-sim-views" title="Check Phone Portrait & Landscape Layouts" class="hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-500/20 border border-indigo-400/50 text-indigo-200 text-[10px] sm:text-xs font-bold hover:bg-indigo-500/30 active:scale-95 transition whitespace-nowrap">
+        📱 Views
       </button>
 
       <!-- Fullscreen Toggle -->
@@ -404,7 +398,7 @@
   <!-- =========================================================
        MAIN INSTRUMENT CLUSTER GRID (FLEX-1, ZERO SCROLL)
        ========================================================= -->
-  <main id="main-grid" class="flex-1 min-h-0 w-full p-2 sm:p-3 flex gap-2 sm:gap-3 overflow-hidden">
+  <main id="main-grid" class="flex-1 min-h-0 w-full p-2 sm:p-3 flex gap-2 sm:gap-3 overflow-hidden transition-opacity duration-200">
 
     <!-- LEFT VERTICAL BAR: CHARGE / POWER (kW) -->
     <aside class="side-bar-col w-16 sm:w-24 shrink-0 cluster-card rounded-2xl p-2 flex flex-col justify-between min-h-0">
@@ -474,31 +468,23 @@
         <!-- Animated Live Throttle / Regen Backdrop Fill -->
         <div id="hud-power-fill" class="absolute inset-x-0 bottom-0 pointer-events-none transition-all duration-150 opacity-30" style="height: 0%; background: linear-gradient(to top, var(--accent), transparent);"></div>
 
-        <!-- Top Controls Row: Drive Modes + GPS + Charge Curve -->
-        <div id="hud-controls-row" class="relative z-10 shrink-0 flex items-center justify-between gap-1 flex-wrap">
-          <div class="flex items-center gap-1 bg-slate-950/75 p-0.5 rounded-xl border border-slate-800">
-            <button data-mode="eco" class="mode-btn px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-extrabold tracking-wider transition">ECO</button>
-            <button data-mode="ecoplus" class="mode-btn px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-extrabold tracking-wider transition">ECO+</button>
-            <button data-mode="normal" class="mode-btn px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-extrabold tracking-wider transition">NORM</button>
-            <button data-mode="sport" class="mode-btn px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-extrabold tracking-wider transition">SPORT</button>
-          </div>
-          <div class="flex items-center gap-1">
-            <button id="btn-gps" class="px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-300 text-[9px] sm:text-[10px] font-bold hover:border-cyan-400 transition">
-              GPS: OFF
-            </button>
-            <button id="btn-curve" class="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-[9px] sm:text-[10px] font-bold hover:bg-cyan-500/25 transition">
-              ⚡ Curve
-            </button>
-          </div>
+        <!-- Top Controls Row: Simplified GPS + Charge Curve -->
+        <div id="hud-controls-row" class="relative z-10 shrink-0 flex items-center justify-between gap-2">
+          <button id="btn-gps" class="px-2.5 py-0.5 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-300 text-[9px] sm:text-[10px] font-bold hover:border-cyan-400 transition">
+            GPS: OFF
+          </button>
+          <button id="btn-curve" class="px-2.5 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-[9px] sm:text-[10px] font-bold hover:bg-cyan-500/25 transition">
+            ⚡ Curve
+          </button>
         </div>
 
-        <!-- Giant Glanceable Digital Speedometer -->
+        <!-- Giant Glanceable Digital Speedometer (Tap MPH to cycle accent theme) -->
         <div id="hud-speedo-wrap" class="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center my-0.5 overflow-hidden">
           <div id="hud-meta-row" class="w-full flex items-center justify-between px-1 text-[9px] sm:text-[10px] font-mono-num font-bold uppercase tracking-wider">
             <span id="hud-load-label" class="text-slate-400">IDLE • 0%</span>
             <span id="hud-speed-source" class="text-cyan-400">GPS (SIM)</span>
           </div>
-          <div id="hud-speed-main" class="flex items-baseline justify-center gap-2">
+          <div id="hud-speed-main" role="button" title="Tap MPH to cycle accent colour theme" class="flex items-baseline justify-center gap-2 cursor-pointer active:scale-95 transition-transform">
             <div id="val-speed" class="font-mono-num text-6xl sm:text-8xl font-black tracking-tighter text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.75)] leading-none">—</div>
             <div id="hud-speed-unit-col" class="flex flex-col items-start">
               <span class="text-xs sm:text-sm font-extrabold text-slate-400 tracking-widest">MPH</span>
@@ -595,148 +581,191 @@
   </main>
 
   <!-- =========================================================
-       BOTTOM HEALTH CARDS (DYNAMIC GREEN / AMBER / RED)
+       BOTTOM TELEMETRY & DYNAMIC HEALTH STRIP (6 CARDS)
        ========================================================= -->
   <footer id="footer-grid" class="shrink-0 w-full px-2 sm:px-3 pb-2 grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2">
-    <!-- Max Cell V -->
-    <div id="card-max-cell" class="cluster-card rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-1 transition-colors duration-300">
+    <!-- Max Cell Voltage -->
+    <div id="card-max-cell" class="cluster-card rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-1 transition-colors">
       <div class="min-w-0">
         <div class="text-[8px] sm:text-[9px] text-slate-400 font-bold uppercase tracking-wider truncate">Max Cell</div>
-        <div id="val-max-cell" class="font-mono-num text-xs sm:text-sm font-extrabold text-white">—</div>
+        <div id="val-max-cell" class="font-mono-num text-xs sm:text-sm font-extrabold text-white leading-tight">—</div>
       </div>
-      <span id="val-max-cell-no" class="font-mono-num text-[9px] px-1.5 py-0.5 rounded bg-slate-950/70 text-slate-300 border border-slate-700/70 shrink-0">#—</span>
+      <span id="val-max-cell-no" class="font-mono-num text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-950/70 border border-slate-700/80 text-slate-300 shrink-0">#—</span>
     </div>
 
-    <!-- Min Cell V -->
-    <div id="card-min-cell" class="cluster-card rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-1 transition-colors duration-300">
+    <!-- Min Cell Voltage -->
+    <div id="card-min-cell" class="cluster-card rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-1 transition-colors">
       <div class="min-w-0">
         <div class="text-[8px] sm:text-[9px] text-slate-400 font-bold uppercase tracking-wider truncate">Min Cell</div>
-        <div id="val-min-cell" class="font-mono-num text-xs sm:text-sm font-extrabold text-white">—</div>
+        <div id="val-min-cell" class="font-mono-num text-xs sm:text-sm font-extrabold text-white leading-tight">—</div>
       </div>
-      <span id="val-min-cell-no" class="font-mono-num text-[9px] px-1.5 py-0.5 rounded bg-slate-950/70 text-slate-300 border border-slate-700/70 shrink-0">#—</span>
+      <span id="val-min-cell-no" class="font-mono-num text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-950/70 border border-slate-700/80 text-slate-300 shrink-0">#—</span>
     </div>
 
-    <!-- Cell Voltage Deviation -->
-    <div id="card-cell-dev" class="cluster-card rounded-xl px-2.5 py-1.5 transition-colors duration-300">
+    <!-- Cell Deviation -->
+    <div id="card-cell-dev" class="cluster-card rounded-xl px-2.5 py-1.5 flex flex-col justify-center transition-colors">
       <div class="text-[8px] sm:text-[9px] text-slate-400 font-bold uppercase tracking-wider truncate">Cell Dev</div>
-      <div id="val-cell-dev" class="font-mono-num text-xs sm:text-sm font-extrabold text-white">—</div>
+      <div id="val-cell-dev" class="font-mono-num text-xs sm:text-sm font-extrabold text-white leading-tight">—</div>
     </div>
 
     <!-- Aux 12V Battery -->
-    <div id="card-aux12v" class="cluster-card rounded-xl px-2.5 py-1.5 transition-colors duration-300">
+    <div id="card-aux12v" class="cluster-card rounded-xl px-2.5 py-1.5 flex flex-col justify-center transition-colors">
       <div class="text-[8px] sm:text-[9px] text-slate-400 font-bold uppercase tracking-wider truncate">Aux 12V</div>
-      <div id="val-aux12v" class="font-mono-num text-xs sm:text-sm font-extrabold text-white">—</div>
+      <div id="val-aux12v" class="font-mono-num text-xs sm:text-sm font-extrabold text-white leading-tight">—</div>
     </div>
 
     <!-- CEC / CED Cumulative Energy -->
-    <div class="cluster-card rounded-xl px-2.5 py-1.5">
+    <div id="card-cecced" class="cluster-card rounded-xl px-2.5 py-1.5 flex flex-col justify-center">
       <div class="text-[8px] sm:text-[9px] text-slate-400 font-bold uppercase tracking-wider truncate">CEC / CED</div>
-      <div id="val-cecced" class="font-mono-num text-[11px] sm:text-xs font-extrabold text-slate-200 truncate">— / —</div>
+      <div id="val-cecced" class="font-mono-num text-[11px] sm:text-xs font-extrabold text-slate-200 leading-tight truncate">— / —</div>
     </div>
 
-    <!-- DTC Status (Neutral NOT READ until implemented) -->
-    <div id="card-dtc" class="cluster-card rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-1 cursor-pointer hover:border-slate-500 transition-colors">
+    <!-- DTC Read-Only Status Badge -->
+    <div id="card-dtc" role="button" title="View Read-Only DTC Status" class="cluster-card rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-1 cursor-pointer hover:border-slate-500 transition-colors">
       <div class="min-w-0">
         <div class="text-[8px] sm:text-[9px] text-slate-400 font-bold uppercase tracking-wider truncate">DTC</div>
-        <div id="val-dtc-badge" class="font-mono-num text-[11px] sm:text-xs font-extrabold text-slate-300 truncate">NOT READ</div>
+        <div id="val-dtc-badge" class="font-mono-num text-[11px] sm:text-xs font-extrabold text-slate-300 leading-tight truncate">NOT READ</div>
       </div>
       <span id="dtc-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0"></span>
     </div>
   </footer>
 
   <!-- =========================================================
-       MODAL 1: DTC READ-ONLY STATUS
+       MODAL 1: READ-ONLY DTC STATUS (HONEST NOT-IMPLEMENTED)
        ========================================================= -->
-  <div id="modal-dtc" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-    <div class="w-full max-w-md cluster-card rounded-2xl p-5 border border-slate-700 shadow-2xl">
+  <div id="modal-dtc" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+    <div class="w-full max-w-md cluster-card rounded-2xl p-4 sm:p-5 border border-slate-700 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base font-extrabold text-white flex items-center gap-2">
-          <span class="text-slate-400">⚠</span> Read-Only DTC Scan
-        </h2>
+        <div>
+          <h2 class="text-base font-extrabold text-white">Diagnostic Trouble Codes (Read-Only)</h2>
+          <p class="text-[11px] text-slate-400">Strict Safety Boundary — Modes 04 / 14 / 2E / 2F / 31 permanently blocked</p>
+        </div>
         <button data-close="modal-dtc" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
       </div>
-      <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-sm text-slate-200 leading-relaxed">
-        <p class="font-bold text-amber-300 mb-1">DTC scan not implemented. No codes have been read.</p>
-        <p class="text-xs text-slate-400">
-          This dashboard strictly enforces a read-only boundary. Clearing codes (Mode <code class="text-rose-400">04</code> / UDS <code class="text-rose-400">14</code>) and all write services (<code class="text-rose-400">2E</code>, <code class="text-rose-400">2F</code>, <code class="text-rose-400">31</code>) are permanently blocked.
+
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3.5 text-center">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold mb-2">
+          <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+          NOT READ
+        </div>
+        <p class="text-sm font-semibold text-slate-200">
+          DTC scan not implemented. No codes have been read.
+        </p>
+        <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">
+          Multi-frame read-only DTC scanning (Modes <code class="text-cyan-300">03</code>, <code class="text-cyan-300">07</code>, <code class="text-cyan-300">0A</code>) is queued for Stage 2. Clear/reset commands will never be allowed.
         </p>
       </div>
+
       <div class="mt-4 flex justify-end">
-        <button data-close="modal-dtc" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">Close</button>
+        <button data-close="modal-dtc" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">Close</button>
       </div>
     </div>
   </div>
 
   <!-- =========================================================
-       MODAL 2: 38 kWh CHARGE CURVE ESTIMATOR
+       MODAL 2: 38 kWh CHARGE CURVE — ACTUAL VS. PREDICTED
        ========================================================= -->
-  <div id="modal-curve" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-    <div class="w-full max-w-lg cluster-card rounded-2xl p-5 border border-cyan-500/30 shadow-2xl">
+  <div id="modal-curve" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+    <div class="w-full max-w-lg max-h-[92dvh] overflow-y-auto cluster-card rounded-2xl p-4 sm:p-5 border border-cyan-500/30 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
         <div>
-          <h2 class="text-base font-extrabold text-white">38 kWh Ioniq DC Rapid Charge Estimator</h2>
-          <p class="text-[11px] text-slate-400">Expected curve based on live SoC &amp; pack min temperature (estimates only)</p>
+          <h2 class="text-base font-extrabold text-white">38 kWh DC Charge Curve (Actual vs. Predicted)</h2>
+          <p class="text-[11px] text-slate-400">Documented 38 kWh Ioniq curve adjusted for live Pack Min Temp</p>
         </div>
         <button data-close="modal-curve" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
       </div>
 
-      <div class="grid grid-cols-3 gap-2 mb-3">
-        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 text-center">
-          <div class="text-[10px] text-slate-400 font-bold uppercase">Est. Peak Now</div>
-          <div id="curve-peak-kw" class="font-mono-num text-lg font-black text-cyan-300 mt-0.5">— kW</div>
+      <div class="grid grid-cols-4 gap-1.5 sm:gap-2 mb-3">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2 text-center">
+          <div class="text-[9px] text-slate-400 font-bold uppercase">Predicted</div>
+          <div id="curve-peak-kw" class="font-mono-num text-sm sm:text-base font-black text-cyan-300 mt-0.5">— kW</div>
         </div>
-        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 text-center">
-          <div class="text-[10px] text-slate-400 font-bold uppercase">Est. To 80%</div>
-          <div id="curve-time-80" class="font-mono-num text-lg font-black text-emerald-300 mt-0.5">— min</div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2 text-center">
+          <div class="text-[9px] text-slate-400 font-bold uppercase">Actual Now</div>
+          <div id="curve-actual-kw" class="font-mono-num text-sm sm:text-base font-black text-amber-300 mt-0.5">— kW</div>
         </div>
-        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 text-center">
-          <div class="text-[10px] text-slate-400 font-bold uppercase">Min Pack Temp</div>
-          <div id="curve-thermal" class="font-mono-num text-xs font-extrabold text-amber-300 mt-1.5">—</div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2 text-center">
+          <div class="text-[9px] text-slate-400 font-bold uppercase">Est. To 80%</div>
+          <div id="curve-time-80" class="font-mono-num text-sm sm:text-base font-black text-emerald-300 mt-0.5">— min</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2 text-center">
+          <div class="text-[9px] text-slate-400 font-bold uppercase">Min Temp</div>
+          <div id="curve-thermal" class="font-mono-num text-sm sm:text-base font-black text-slate-200 mt-0.5">—</div>
         </div>
       </div>
 
-      <!-- Simple SVG Charge Curve Graph -->
+      <!-- SVG Charge Curve Graph: Optimal + Temp-Predicted + Actual Session Overlay -->
       <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3">
-        <svg id="curve-svg" viewBox="0 0 320 120" class="w-full h-32">
-          <line x1="30" y1="15" x2="305" y2="15" stroke="#1e293b" stroke-dasharray="3 3" />
-          <line x1="30" y1="55" x2="305" y2="55" stroke="#1e293b" stroke-dasharray="3 3" />
-          <line x1="30" y1="95" x2="305" y2="95" stroke="#334155" />
-          <text x="4" y="18" fill="#64748b" font-size="8" font-family="monospace">50kW</text>
-          <text x="4" y="58" fill="#64748b" font-size="8" font-family="monospace">25kW</text>
-          <text x="12" y="98" fill="#64748b" font-size="8" font-family="monospace">0</text>
-          <text x="30" y="110" fill="#64748b" font-size="8" font-family="monospace">0%</text>
-          <text x="160" y="110" fill="#64748b" font-size="8" font-family="monospace">50%</text>
-          <text x="240" y="110" fill="#64748b" font-size="8" font-family="monospace">80%</text>
-          <text x="288" y="110" fill="#64748b" font-size="8" font-family="monospace">100%</text>
-          <polyline fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="4 3" opacity="0.55"
-            points="30,22 178,22 185,40 232,42 242,58 255,75 305,90" />
-          <polyline id="curve-active-line" fill="none" stroke="#22d3ee" stroke-width="2.8"
-            points="30,22 178,22 185,40 232,42 242,58 255,75 305,90" />
-          <circle id="curve-soc-dot" cx="180" cy="40" r="5" fill="#facc15" stroke="#05070a" stroke-width="2" />
+        <svg id="curve-svg" viewBox="0 0 320 128" class="w-full h-36">
+          <!-- Grid lines (0, 15, 30, 45 kW) -->
+          <line x1="32" y1="14" x2="306" y2="14" stroke="#1e293b" stroke-dasharray="3 3" />
+          <line x1="32" y1="44" x2="306" y2="44" stroke="#1e293b" stroke-dasharray="3 3" />
+          <line x1="32" y1="74" x2="306" y2="74" stroke="#1e293b" stroke-dasharray="3 3" />
+          <line x1="32" y1="104" x2="306" y2="104" stroke="#334155" />
+          <text x="4" y="17" fill="#64748b" font-size="8" font-family="monospace">45kW</text>
+          <text x="4" y="47" fill="#64748b" font-size="8" font-family="monospace">30kW</text>
+          <text x="4" y="77" fill="#64748b" font-size="8" font-family="monospace">15kW</text>
+          <text x="16" y="107" fill="#64748b" font-size="8" font-family="monospace">0</text>
+          <text x="32" y="118" fill="#64748b" font-size="8" font-family="monospace">0%</text>
+          <text x="100" y="118" fill="#64748b" font-size="8" font-family="monospace">25%</text>
+          <text x="163" y="118" fill="#64748b" font-size="8" font-family="monospace">50%</text>
+          <text x="242" y="118" fill="#64748b" font-size="8" font-family="monospace">80%</text>
+          <text x="288" y="118" fill="#64748b" font-size="8" font-family="monospace">100%</text>
+
+          <!-- Documented Optimal 25–35°C Reference Curve (Faint Green Dashed) -->
+          <polyline id="curve-optimal-line" fill="none" stroke="#10b981" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.45" points="" />
+          <!-- Current Pack Temp Predicted Curve (Cyan Dashed) -->
+          <polyline id="curve-active-line" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-dasharray="6 3" points="" />
+          <!-- Live Logged Actual Charge Session Curve (Bright Solid Amber) -->
+          <polyline id="curve-actual-line" fill="none" stroke="#facc15" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="" />
+          <!-- Current Live Point Dot -->
+          <circle id="curve-soc-dot" cx="180" cy="40" r="4.8" fill="#facc15" stroke="#05070a" stroke-width="2" />
         </svg>
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-1.5 text-[10px] font-mono-num">
+          <div class="flex items-center gap-3">
+            <span class="text-emerald-400/80">--- Optimal</span>
+            <span class="text-cyan-300">--- Temp Pred</span>
+            <span class="text-amber-300 font-bold">━━ Actual (<span id="curve-points-count">0</span> pts)</span>
+          </div>
+          <span id="curve-delta-label" class="text-slate-400">Plug in DC to plot</span>
+        </div>
       </div>
 
-      <div class="mt-3 flex items-center justify-between text-[10px] text-slate-400">
-        <span>Dashed green = Optimal (25–35°C) • Solid cyan = Current temp est.</span>
-        <button data-close="modal-curve" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">Close</button>
+      <div class="mt-3 flex items-center justify-between gap-2">
+        <button id="btn-clear-curve" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-400/60 text-slate-300 text-xs font-bold">Clear Session</button>
+        <button data-close="modal-curve" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">Close</button>
       </div>
     </div>
   </div>
 
   <!-- =========================================================
-       MODAL 3: PROFILES, TRIP STATS, MOCK TEMP PRESETS & CAN DEBUG TERMINAL
+       MODAL 3: SETTINGS, ACCENT THEME, TRIP STATS & CAN DEBUG TERMINAL
        ========================================================= -->
   <div id="modal-profiles" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3">
     <div class="w-full max-w-2xl max-h-[90dvh] cluster-card rounded-2xl p-4 sm:p-5 border border-slate-700 shadow-2xl flex flex-col gap-3 overflow-hidden">
       <div class="flex items-center justify-between shrink-0">
         <div>
-          <h2 class="text-base font-extrabold text-white">PID Profiles, Trip Computer &amp; CAN Debug</h2>
+          <h2 class="text-base font-extrabold text-white">Settings, Trip Computer &amp; CAN Debug</h2>
           <p class="text-[11px] text-slate-400">38 kWh Hyundai Ioniq Electric (7E4) • 18 Confirmed Read-Only PIDs</p>
         </div>
         <button data-close="modal-profiles" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
       </div>
 
       <div class="flex-1 min-h-0 overflow-y-auto space-y-3 pr-1">
+        <!-- Accent Colour Theme Picker -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">HUD Accent Colour Theme</div>
+            <span class="text-[10px] text-slate-500">Tip: Tap MPH on HUD to cycle</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button data-theme="eco" class="theme-btn px-2 py-1.5 rounded-lg border text-xs font-bold transition">Emerald</button>
+            <button data-theme="ecoplus" class="theme-btn px-2 py-1.5 rounded-lg border text-xs font-bold transition">Cyan</button>
+            <button data-theme="normal" class="theme-btn px-2 py-1.5 rounded-lg border text-xs font-bold transition">Blue</button>
+            <button data-theme="sport" class="theme-btn px-2 py-1.5 rounded-lg border text-xs font-bold transition">Sport Red</button>
+          </div>
+        </div>
+
         <!-- Live Trip Efficiency & Regen Computer -->
         <div class="bg-slate-900/90 border border-emerald-500/30 rounded-xl p-3">
           <div class="flex items-center justify-between gap-2 mb-1.5">
@@ -780,11 +809,12 @@
           </div>
         </div>
 
-        <!-- Custom Profile Info -->
+        <!-- Active PID Profile Info & Tools -->
         <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
-          <div class="flex items-center justify-between mb-1.5">
+          <div class="flex items-center justify-between mb-1.5 flex-wrap gap-1.5">
             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Active PID Profile (<span id="pid-count">18</span> PIDs)</span>
-            <div class="flex gap-1.5">
+            <div class="flex gap-1.5 flex-wrap">
+              <button id="btn-open-sim-from-settings" class="px-2 py-1 rounded-lg bg-indigo-500/20 border border-indigo-400/50 text-indigo-200 text-[10px] font-bold">📱 Phone Views</button>
               <button id="btn-test-parser" class="px-2 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold">Test 7EC Parser</button>
               <button id="btn-copy-log" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[10px] font-bold">Copy Log</button>
             </div>
@@ -810,6 +840,42 @@
     </div>
   </div>
 
+  <!-- =========================================================
+       MODAL 4: BUILT-IN PHONE PORTRAIT & LANDSCAPE PREVIEWER
+       ========================================================= -->
+  <div id="modal-viewport-sim" class="fixed inset-0 z-[70] hidden flex-col bg-slate-950/95 backdrop-blur-md p-3 overflow-hidden">
+    <div class="shrink-0 flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
+      <div>
+        <h2 class="text-sm sm:text-base font-extrabold text-white">📱 Live Phone Orientation Checker</h2>
+        <p class="text-[10px] sm:text-xs text-slate-400">Real CSS breakpoints at 390×740 (Portrait) &amp; 844×390 (Landscape) — interactive Mock views</p>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="sim-tab-both" class="px-2.5 py-1 rounded-lg bg-indigo-500/25 border border-indigo-400/60 text-indigo-200 text-xs font-bold">Both</button>
+        <button id="sim-tab-portrait" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold">Portrait</button>
+        <button id="sim-tab-landscape" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold">Landscape</button>
+        <button data-close="modal-viewport-sim" class="ml-1 px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">✕ Close</button>
+      </div>
+    </div>
+
+    <div id="sim-stage" class="flex-1 min-h-0 overflow-auto flex flex-wrap items-start justify-center gap-6 py-4">
+      <!-- Phone Portrait Frame -->
+      <div id="sim-wrap-portrait" class="flex flex-col items-center gap-1.5">
+        <div class="text-[11px] font-mono-num font-bold text-cyan-300 uppercase tracking-wider">Portrait • 390 × 740 px</div>
+        <div class="rounded-[28px] p-2 bg-slate-900 border-2 border-slate-700 shadow-2xl">
+          <iframe id="sim-iframe-portrait" title="Phone Portrait Preview" style="width: 390px; height: 740px; border: 0; border-radius: 20px; background: #05070a;"></iframe>
+        </div>
+      </div>
+
+      <!-- Phone Landscape Frame -->
+      <div id="sim-wrap-landscape" class="flex flex-col items-center gap-1.5">
+        <div class="text-[11px] font-mono-num font-bold text-emerald-300 uppercase tracking-wider">Landscape • 844 × 390 px</div>
+        <div class="rounded-[28px] p-2 bg-slate-900 border-2 border-slate-700 shadow-2xl">
+          <iframe id="sim-iframe-landscape" title="Phone Landscape Preview" style="width: 844px; height: 390px; border: 0; border-radius: 20px; background: #05070a;"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification Banner (No alert()/confirm() ever used) -->
   <div id="toast-box" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2 rounded-xl bg-slate-900/95 border border-cyan-500/50 text-xs font-bold text-white shadow-2xl"></div>
 
@@ -822,7 +888,7 @@
     // =========================================================
     // 1. SERVICE WORKER REGISTRATION (SAFE IN IFRAME / PREVIEW)
     // =========================================================
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    if (!window.__SIM_VIEW__ && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
@@ -906,7 +972,7 @@
       { key: 'ced',         name: 'Cumulative Energy Discharged',   pid: '220101', equation: '((aq<24)+(ar<16)+(as<8)+at)/10',   header: '7E4' }
     ];
 
-    let activeProfile = [...DEFAULT_IONIQ_PROFILE];
+    const activeProfile = [...DEFAULT_IONIQ_PROFILE];
 
     // =========================================================
     // 5. ISO-TP MULTI-FRAME PARSER (REQUIRES ATH1 -> 7EC HEADERS)
@@ -1033,7 +1099,7 @@
       },
 
       haversineMiles(lat1, lon1, lat2, lon2) {
-        const R = 3958.7613; // Earth radius in statute miles
+        const R = 3958.7613;
         const toRad = (deg) => deg * (Math.PI / 180);
         const dLat = toRad(lat2 - lat1);
         const dLon = toRad(lon2 - lon1);
@@ -1047,12 +1113,10 @@
         const ts = pos.timestamp || performance.now();
         const mph = (typeof speed === 'number' && speed >= 0) ? speed * 2.23694 : 0;
 
-        // Accumulate trip distance only when GPS accuracy is solid and car is genuinely moving
         if (this.lastGpsFix && (typeof accuracy !== 'number' || accuracy <= 50)) {
           const dtSec = (ts - this.lastGpsFix.ts) / 1000;
           if (dtSec > 0 && dtSec <= 15) {
             const distMi = this.haversineMiles(this.lastGpsFix.lat, this.lastGpsFix.lon, latitude, longitude);
-            // Filter out parked GPS jitter (< 5m) and wild jumps (> 120 mph equivalent)
             const maxPlausibleMi = (130 / 3600) * dtSec + 0.02;
             if (distMi >= 0.003 && distMi <= maxPlausibleMi && (mph >= 1.5 || distMi >= 0.012)) {
               if (!appState.mockMode && bleManager.connected) {
@@ -1082,13 +1146,11 @@
 
         if (this.lastPollTs !== null) {
           const dtSec = (nowMs - this.lastPollTs) / 1000;
-          // Cap integration step to 6s so brief dropouts never create energy spikes
           if (dtSec > 0 && dtSec <= 6.0) {
             const kwhDelta = Math.abs(liveKw) * (dtSec / 3600);
             if (liveKw > 0.05) {
               this.dischargeKwh += kwhDelta;
             } else if (liveKw < -0.15) {
-              // Exclude stationary DC rapid charging (>12 kW while GPS confirms 0 mph) from braking regen harvest
               const isStationaryDcCharge = appState.gpsActive && appState.liveGpsMph === 0 && liveKw < -12;
               if (!isStationaryDcCharge) {
                 this.regenKwh += kwhDelta;
@@ -1098,9 +1160,7 @@
         }
         this.lastPollTs = nowMs;
 
-        // Instantaneous efficiency when moving with live GPS speed
         if (appState.gpsActive && typeof appState.liveGpsMph === 'number' && appState.liveGpsMph >= 3) {
-          // Coasting or regenerating while moving pegs efficiency cleanly to top of scale (8.0+)
           const rawInst = liveKw <= 0.4 ? 8.5 : Math.min(9.9, appState.liveGpsMph / liveKw);
           this.emaInstEff = this.emaInstEff === null
             ? rawInst
@@ -1124,7 +1184,6 @@
         if (!this.hasPowerSample || !appState.gpsActive) return null;
         const tripAvg = this.getTripAverage();
         if (this.effMode === 'trip') return tripAvg;
-        // In Live Instant mode: show smoothed instant while moving, fall back to trip average at traffic lights
         if (typeof appState.liveGpsMph === 'number' && appState.liveGpsMph >= 3 && this.emaInstEff !== null) {
           return this.emaInstEff;
         }
@@ -1136,6 +1195,87 @@
         if (!el) return;
         const netKwh = Math.max(0, this.dischargeKwh - this.regenKwh);
         el.textContent = `${this.tripMiles.toFixed(2)} mi • Net ${netKwh.toFixed(2)} kWh • Regen ${this.regenKwh.toFixed(2)} kWh`;
+      }
+    };
+
+    // =========================================================
+    // 7B. DOCUMENTED 38 kWh IONIQ CHARGE CURVE & LIVE SESSION LOGGER
+    // =========================================================
+    const ChargeCurveTracker = {
+      OPTIMAL_CURVE: [
+        [0, 44.0], [56, 44.0], [58, 38.0], [67, 37.5],
+        [69, 24.0], [74, 23.0], [76, 14.0], [79, 13.0],
+        [81, 7.5],  [89, 7.0],  [91, 3.8],  [100, 2.5]
+      ],
+      actualPoints: [],
+
+      getTempFactor(tempMin) {
+        if (typeof tempMin !== 'number' || Number.isNaN(tempMin)) return 1.0;
+        if (tempMin < 5)   return 0.48;
+        if (tempMin < 10)  return 0.57;
+        if (tempMin < 15)  return 0.68;
+        if (tempMin < 20)  return 0.80;
+        if (tempMin < 25)  return 0.92;
+        if (tempMin <= 35) return 1.00;
+        if (tempMin <= 40) return 0.84;
+        return 0.55;
+      },
+
+      getOptimalKw(soc) {
+        const s = Math.min(100, Math.max(0, soc));
+        const pts = this.OPTIMAL_CURVE;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [x0, y0] = pts[i];
+          const [x1, y1] = pts[i + 1];
+          if (s >= x0 && s <= x1) {
+            const t = x1 === x0 ? 0 : (s - x0) / (x1 - x0);
+            return y0 + (y1 - y0) * t;
+          }
+        }
+        return pts[pts.length - 1][1];
+      },
+
+      getPredictedKw(soc, tempMin) {
+        return this.getOptimalKw(soc) * this.getTempFactor(tempMin);
+      },
+
+      estimateMinutesTo80(soc, tempMin) {
+        if (typeof soc !== 'number' || soc >= 80) return 0;
+        let totalHours = 0;
+        const step = 1;
+        const usableKwhPerPct = 38.3 / 100;
+        for (let p = soc; p < 80; p += step) {
+          const slice = Math.min(step, 80 - p);
+          const kw = Math.max(3, this.getPredictedKw(p + slice / 2, tempMin));
+          totalHours += (slice * usableKwhPerPct) / kw;
+        }
+        return Math.round(totalHours * 60);
+      },
+
+      recordSample(soc, liveKw, isStationary) {
+        if (typeof soc !== 'number' || typeof liveKw !== 'number') return;
+        const chargeKw = -liveKw;
+        if (!isStationary || chargeKw < 5.5) return;
+
+        const roundedSoc = Math.round(soc);
+        const existing = this.actualPoints.find(pt => pt.soc === roundedSoc);
+        if (existing) {
+          existing.kw = +(existing.kw * 0.65 + chargeKw * 0.35).toFixed(1);
+        } else {
+          this.actualPoints.push({ soc: roundedSoc, kw: +chargeKw.toFixed(1) });
+          this.actualPoints.sort((a, b) => a.soc - b.soc);
+        }
+      },
+
+      clear() {
+        this.actualPoints = [];
+        updateChargeCurveModal();
+      },
+
+      toSvgCoords(soc, kw) {
+        const x = 32 + (Math.min(100, Math.max(0, soc)) / 100) * 274;
+        const y = 104 - (Math.min(45, Math.max(0, kw)) / 45) * 90;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
       }
     };
 
@@ -1480,6 +1620,8 @@
       scenario: 'city',
       driveMode: 'eco',
       gpsActive: false,
+      gpsStartedTs: null,
+      lastGpsFixTs: null,
       liveGpsMph: null,
       liveStale: false,
       liveData: createEmptyLiveState(),
@@ -1537,12 +1679,16 @@
         s.cec += regenKw * (dtSec / 3600);
       } else if (sc === 'rapid') {
         s.speedMph = 0;
-        s.battCurrent = -124;
-        s.battVolts = 344.0;
+        const tempMin = typeof s.battTempMin === 'number' ? s.battTempMin : 26;
+        const simPredKw = ChargeCurveTracker.getPredictedKw(s.socDisplay, tempMin);
+        const simActualKw = Math.max(2.5, simPredKw * (0.96 + 0.05 * Math.sin(mockPhase * 0.7)));
+        s.battVolts = 340.0 + (s.socDisplay / 100) * 18;
+        s.battCurrent = -(simActualKw * 1000) / s.battVolts;
         s.efficiency = 0;
-        s.socDisplay = Math.min(99, s.socDisplay + dtSec * 0.08);
+        s.socDisplay = Math.min(99, s.socDisplay + dtSec * 0.35);
         s.socBms = Math.max(0, s.socDisplay - 2.5);
-        s.cec += 42.5 * (dtSec / 3600);
+        s.cec += simActualKw * (dtSec / 3600);
+        ChargeCurveTracker.recordSample(s.socDisplay, -simActualKw, true);
       } else if (sc === 'winter') {
         s.speedMph = Math.round(35 + 8 * Math.sin(mockPhase * 0.35));
         s.battCurrent = 34 + 9 * Math.sin(mockPhase * 0.35);
@@ -1603,7 +1749,7 @@
             continue;
           }
 
-          const headerLen = service === '22' ? 3 : (service === '21' ? 2 : 2);
+          const headerLen = service === '22' ? 3 : 2;
           const dataBytes = bytes.slice(headerLen);
 
           for (const item of activeProfile) {
@@ -1625,17 +1771,34 @@
       if (gotPowerUpdate && typeof appState.liveData.battVolts === 'number' && typeof appState.liveData.battCurrent === 'number') {
         const liveKw = (appState.liveData.battVolts * appState.liveData.battCurrent) / 1000;
         LiveTripTracker.onLivePowerSample(liveKw, performance.now(), appState.liveData.cec, appState.liveData.ced);
+        const isStationary = !appState.gpsActive || appState.liveGpsMph === null || appState.liveGpsMph <= 1;
+        ChargeCurveTracker.recordSample(appState.liveData.socDisplay, liveKw, isStationary);
       }
 
       appState.liveStale = !anySuccess;
       updateConnectionPill();
       DashboardRenderer.render(appState.liveData, appState.liveStale);
+      if (!document.getElementById('modal-curve').classList.contains('hidden')) {
+        updateChargeCurveModal();
+      }
     }
 
     // =========================================================
-    // 11. INDEPENDENT GPS SPEED WATCHER & SCREEN WAKE LOCK
+    // 11. INDEPENDENT GPS SPEED WATCHER, SIGNAL-LOSS WATCHDOG & WAKE LOCK
     // =========================================================
     let gpsWatchId = null;
+
+    function getGpsStatus() {
+      if (!appState.gpsActive) return 'off';
+      const now = Date.now();
+      if (appState.lastGpsFixTs !== null) {
+        return (now - appState.lastGpsFixTs > 6000) ? 'lost' : 'live';
+      }
+      if (appState.gpsStartedTs !== null && (now - appState.gpsStartedTs > 8000)) {
+        return 'lost';
+      }
+      return 'searching';
+    }
 
     function toggleGps() {
       const btn = document.getElementById('btn-gps');
@@ -1645,11 +1808,13 @@
         }
         gpsWatchId = null;
         appState.gpsActive = false;
+        appState.gpsStartedTs = null;
+        appState.lastGpsFixTs = null;
         appState.liveGpsMph = null;
         LiveTripTracker.lastGpsFix = null;
         if (!appState.mockMode) appState.liveData.efficiency = null;
         btn.textContent = 'GPS: OFF';
-        btn.className = 'px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-300 text-[9px] sm:text-[10px] font-bold hover:border-cyan-400 transition';
+        btn.className = 'px-2.5 py-0.5 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-300 text-[9px] sm:text-[10px] font-bold hover:border-cyan-400 transition';
         renderCurrent();
         return;
       }
@@ -1660,11 +1825,15 @@
       }
 
       appState.gpsActive = true;
+      appState.gpsStartedTs = Date.now();
+      appState.lastGpsFixTs = null;
       btn.textContent = 'GPS: ON';
-      btn.className = 'px-2 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 text-[9px] sm:text-[10px] font-bold transition';
+      btn.className = 'px-2.5 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 text-[9px] sm:text-[10px] font-bold transition';
+      renderCurrent();
 
       gpsWatchId = navigator.geolocation.watchPosition(
         (pos) => {
+          appState.lastGpsFixTs = Date.now();
           const mps = pos.coords.speed;
           appState.liveGpsMph = (typeof mps === 'number' && mps >= 0) ? Math.round(mps * 2.23694) : 0;
           LiveTripTracker.onGpsFix(pos);
@@ -1672,7 +1841,9 @@
         },
         (err) => {
           debugLog('GPS ERR:', err.message);
-          showToast(`GPS error: ${err.message}`);
+          appState.liveGpsMph = null;
+          appState.lastGpsFixTs = Date.now() - 10000;
+          renderCurrent();
         },
         { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
       );
@@ -1680,7 +1851,7 @@
 
     let wakeLockSentinel = null;
     async function requestWakeLock() {
-      if (!('wakeLock' in navigator)) return;
+      if (window.__SIM_VIEW__ || !('wakeLock' in navigator)) return;
       try {
         wakeLockSentinel = await navigator.wakeLock.request('screen');
         debugLog('WAKE:', 'Screen Wake Lock active (display stays bright).');
@@ -1701,6 +1872,7 @@
     const socCells = [];
 
     function buildSegmentedBars() {
+      pwrCells.length = 0;
       pwrContainer.innerHTML = '';
       for (let i = 0; i < 19; i++) {
         const div = document.createElement('div');
@@ -1711,6 +1883,7 @@
         if (i !== 10) pwrCells.push(div);
       }
 
+      socCells.length = 0;
       socContainer.innerHTML = '';
       for (let i = 0; i < 20; i++) {
         const div = document.createElement('div');
@@ -1721,6 +1894,7 @@
     }
 
     function applyHealthCardStyle(el, level) {
+      if (!el) return;
       el.classList.remove(
         'bg-emerald-500/15', 'border-emerald-500/45',
         'bg-amber-500/15',   'border-amber-500/50',
@@ -1742,42 +1916,49 @@
         return { label: 'COOL • ~30–38 kW EST.', peakKw: 35, iconCls: 'bg-amber-500/15 border-amber-500/40 text-amber-400', badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' };
       }
       if (temp <= 35) {
-        return { label: 'OPTIMAL • 44–47 kW EST.', peakKw: 46, iconCls: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400', badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' };
+        return { label: 'OPTIMAL • ~44 kW EST.', peakKw: 44, iconCls: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400', badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' };
       }
       if (temp <= 40) {
-        return { label: 'WARM • ~35–40 kW EST.', peakKw: 37, iconCls: 'bg-amber-500/15 border-amber-500/40 text-amber-400', badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' };
+        return { label: 'WARM • ~35–38 kW EST.', peakKw: 37, iconCls: 'bg-amber-500/15 border-amber-500/40 text-amber-400', badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' };
       }
-      return { label: 'HOT THROTTLE • ~20–25 kW EST.', peakKw: 22, iconCls: 'bg-rose-500/15 border-rose-500/40 text-rose-400', badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40' };
+      return { label: 'HOT • THROTTLED EST.', peakKw: 24, iconCls: 'bg-rose-500/15 border-rose-500/40 text-rose-400', badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40' };
     }
 
     const DashboardRenderer = {
       render(d, isStale = false) {
+        if (!d) return;
+
+        // Visual stale dimming in live mode when polling fails or BLE disconnects
         const mainGrid = document.getElementById('main-grid');
-        mainGrid.style.opacity = isStale ? '0.62' : '1';
+        if (mainGrid) {
+          mainGrid.classList.toggle('opacity-55', Boolean(isStale && !appState.mockMode));
+        }
 
-        const hasVolts = typeof d.battVolts === 'number';
-        const hasAmps  = typeof d.battCurrent === 'number';
-        const liveKw   = (hasVolts && hasAmps) ? (d.battVolts * d.battCurrent) / 1000 : null;
-        const maxPwr   = (typeof d.maxPower === 'number' && d.maxPower > 10) ? d.maxPower : 98;
-        const maxRegen = (typeof d.maxRegen === 'number' && d.maxRegen > 10) ? d.maxRegen : 62;
+        const volts = typeof d.battVolts === 'number' ? d.battVolts : null;
+        const amps  = typeof d.battCurrent === 'number' ? d.battCurrent : null;
+        const liveKw = (volts !== null && amps !== null) ? (volts * amps) / 1000 : null;
+        const maxPwr = (typeof d.maxPower === 'number' && d.maxPower > 1) ? d.maxPower : 98;
+        const maxRegen = (typeof d.maxRegen === 'number' && d.maxRegen > 1) ? d.maxRegen : 62;
 
-        // Pack Volts & Current
-        document.getElementById('val-volts').textContent = hasVolts ? d.battVolts.toFixed(1) : '—';
-        document.getElementById('val-amps').textContent  = hasAmps  ? d.battCurrent.toFixed(1) : '—';
+        // Top Volts & Current
+        document.getElementById('val-volts').textContent = volts !== null ? volts.toFixed(1) : '—';
+        document.getElementById('val-amps').textContent  = amps !== null ? amps.toFixed(1) : '—';
+
+        // Left Power Bar Readouts
         document.getElementById('val-max-pwr').textContent   = typeof d.maxPower === 'number' ? Math.round(d.maxPower) : '—';
         document.getElementById('val-max-regen').textContent = typeof d.maxRegen === 'number' ? `-${Math.round(d.maxRegen)}` : '—';
+        document.getElementById('val-live-kw').textContent   = liveKw !== null ? liveKw.toFixed(1) : '—';
 
-        // Left Power Bar & Live kW
-        document.getElementById('val-live-kw').textContent = liveKw !== null ? liveKw.toFixed(1) : '—';
-        const kwBadge = document.getElementById('val-kw-centre');
+        const kwCentre = document.getElementById('val-kw-centre');
         if (liveKw !== null) {
           const sign = liveKw > 0.05 ? '+' : '';
-          kwBadge.textContent = `${sign}${liveKw.toFixed(1)} kW`;
-          kwBadge.className = liveKw < -0.5
-            ? 'font-mono-num text-[10px] sm:text-xs font-extrabold px-1.5 py-0.5 rounded bg-emerald-950/90 border border-emerald-500/60 text-emerald-300 mt-0.5'
+          kwCentre.textContent = `${sign}${liveKw.toFixed(1)} kW`;
+          kwCentre.className = liveKw < -0.2
+            ? 'font-mono-num text-[10px] sm:text-xs font-extrabold px-1.5 py-0.5 rounded bg-emerald-950/90 border border-emerald-500/50 text-emerald-300 mt-0.5'
             : 'font-mono-num text-[10px] sm:text-xs font-extrabold px-1.5 py-0.5 rounded bg-slate-950/80 border border-slate-700/80 text-slate-200 mt-0.5';
         } else {
-          kwBadge.textContent = '— kW';
+          kwCentre.textContent = '— kW';
+          kwCentre.className = 'font-mono-num text-[10px] sm:text-xs font-extrabold px-1.5 py-0.5 rounded bg-slate-950/80 border border-slate-700/80 text-slate-400 mt-0.5';
         }
 
         // Power bar segments
@@ -1809,20 +1990,44 @@
         const regenCard = document.getElementById('regen-card');
         regenCard.style.borderColor = (regenPct && regenPct > 5) ? 'rgba(16, 185, 129, 0.7)' : 'var(--card-border)';
 
-        // Hero HUD Speed & Backdrop Power Fill
+        // Hero HUD Speed & GPS Signal-Loss Warning
         const speedEl = document.getElementById('val-speed');
         const srcEl   = document.getElementById('hud-speed-source');
-        if (appState.gpsActive && appState.liveGpsMph !== null) {
+        const gpsStatus = getGpsStatus();
+
+        if (gpsStatus === 'live' && appState.liveGpsMph !== null) {
           speedEl.textContent = String(appState.liveGpsMph);
-          srcEl.textContent   = 'GPS LIVE';
+          speedEl.classList.remove('text-amber-400');
+          speedEl.classList.add('text-white');
+          srcEl.textContent = 'GPS LIVE';
+          srcEl.className   = 'text-cyan-400';
+        } else if (gpsStatus === 'searching') {
+          speedEl.textContent = '—';
+          speedEl.classList.remove('text-amber-400');
+          speedEl.classList.add('text-white');
+          srcEl.textContent = 'GPS LOCKING…';
+          srcEl.className   = 'text-amber-300 animate-pulse';
+        } else if (gpsStatus === 'lost') {
+          speedEl.textContent = '—';
+          speedEl.classList.remove('text-white');
+          speedEl.classList.add('text-amber-400');
+          srcEl.textContent = '⚠ GPS SIGNAL LOST';
+          srcEl.className   = 'text-rose-400 font-extrabold animate-pulse';
         } else if (appState.mockMode && typeof d.speedMph === 'number') {
           speedEl.textContent = String(Math.round(d.speedMph));
-          srcEl.textContent   = 'GPS (SIM)';
+          speedEl.classList.remove('text-amber-400');
+          speedEl.classList.add('text-white');
+          srcEl.textContent = 'GPS (SIM)';
+          srcEl.className   = 'text-cyan-400';
         } else {
           speedEl.textContent = '—';
-          srcEl.textContent   = 'GPS OFF';
+          speedEl.classList.remove('text-amber-400');
+          speedEl.classList.add('text-white');
+          srcEl.textContent = 'GPS OFF';
+          srcEl.className   = 'text-slate-500';
         }
 
+        // Backdrop Throttle / Regen Fill
         const fillEl  = document.getElementById('hud-power-fill');
         const loadLbl = document.getElementById('hud-load-label');
         if (liveKw !== null && liveKw < -0.5) {
@@ -1882,7 +2087,7 @@
             : 'rgba(30, 41, 59, 0.65)';
         }
 
-        // Confirmed Pack Min / Max Temperature Fast-Charge Strip (coldest module governs DC rapid charge)
+        // Confirmed Pack Min / Max Temperature Fast-Charge Strip
         const tempMin = typeof d.battTempMin === 'number' ? d.battTempMin : (typeof d.battHeater1 === 'number' ? d.battHeater1 : null);
         const tempMax = typeof d.battTempMax === 'number' ? d.battTempMax : null;
         const subEl = document.getElementById('temp-subtitle');
@@ -1922,14 +2127,17 @@
         applyHealthCardStyle(document.getElementById('card-max-cell'),
           maxC === null ? null : (maxC > 4.22 || maxC < 3.15 ? 'danger' : maxC > 4.18 || maxC < 3.30 ? 'warn' : 'good'));
         applyHealthCardStyle(document.getElementById('card-min-cell'),
-          minC === null ? null : (minC < 3.10 ? 'danger' : minC < 3.30 ? 'warn' : 'good'));
+          minC === null ? null : (minC < 3.15 ? 'danger' : minC < 3.30 ? 'warn' : 'good'));
         applyHealthCardStyle(document.getElementById('card-cell-dev'),
-          devC === null ? null : (devC >= 0.08 ? 'danger' : devC >= 0.04 ? 'warn' : 'good'));
+          devC === null ? null : (devC >= 0.10 ? 'danger' : devC >= 0.05 ? 'warn' : 'good'));
         applyHealthCardStyle(document.getElementById('card-aux12v'),
-          auxV === null ? null : (auxV < 12.1 || auxV > 15.0 ? 'danger' : auxV < 12.6 ? 'warn' : 'good'));
+          auxV === null ? null : (auxV < 11.8 || auxV > 15.2 ? 'danger' : auxV < 12.4 ? 'warn' : 'good'));
       }
     };
 
+    // =========================================================
+    // 13. UI SYNC, THEMES, MODALS & PHONE PREVIEWER
+    // =========================================================
     function renderCurrent() {
       if (appState.mockMode) {
         DashboardRenderer.render(appState.mockData, false);
@@ -1938,80 +2146,97 @@
       }
     }
 
-    // =========================================================
-    // 13. UI SYNC, MODALS, CHARGE CURVE & EVENT WIRING
-    // =========================================================
     function updateConnectionPill() {
       const pill = document.getElementById('status-pill');
       const dot  = document.getElementById('status-dot');
       const txt  = document.getElementById('status-text');
+      const bleBtn = document.getElementById('btn-ble');
 
       if (appState.mockMode) {
         pill.className = 'flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] sm:text-xs font-bold shrink-0 whitespace-nowrap';
         dot.className  = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0';
         txt.textContent = 'Mock';
       } else if (bleManager.connected && !appState.liveStale) {
-        pill.className = 'flex items-center gap-1 px-2 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-[10px] sm:text-xs font-bold shrink-0 whitespace-nowrap';
+        pill.className = 'flex items-center gap-1 px-2 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/50 text-cyan-200 text-[10px] sm:text-xs font-bold shrink-0 whitespace-nowrap';
         dot.className  = 'w-2 h-2 rounded-full bg-cyan-400 animate-pulse shrink-0';
         txt.textContent = 'Live BLE';
       } else if (bleManager.connected && appState.liveStale) {
-        pill.className = 'flex items-center gap-1 px-2 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] sm:text-xs font-bold shrink-0 whitespace-nowrap';
+        pill.className = 'flex items-center gap-1 px-2 py-1 rounded-full bg-amber-500/15 border border-amber-500/50 text-amber-300 text-[10px] sm:text-xs font-bold shrink-0 whitespace-nowrap';
         dot.className  = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
-        txt.textContent = 'STALE';
+        txt.textContent = 'Stale';
       } else {
-        pill.className = 'flex items-center gap-1 px-2 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-[10px] sm:text-xs font-bold shrink-0 whitespace-nowrap';
-        dot.className  = 'w-2 h-2 rounded-full bg-slate-500 shrink-0';
-        txt.textContent = 'Offline';
+        pill.className = 'flex items-center gap-1 px-2 py-1 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[10px] sm:text-xs font-bold shrink-0 whitespace-nowrap';
+        dot.className  = 'w-2 h-2 rounded-full bg-rose-400 shrink-0';
+        txt.textContent = 'No BLE';
+      }
+
+      if (bleManager.connected) {
+        bleBtn.innerHTML = '<span>⚡</span><span class="hidden sm:inline">Disconnect</span><span class="sm:hidden">BLE</span>';
+        bleBtn.className = 'px-2 sm:px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/60 text-emerald-200 text-[10px] sm:text-xs font-bold hover:bg-emerald-500/30 active:scale-95 transition flex items-center gap-1 whitespace-nowrap';
+      } else {
+        bleBtn.innerHTML = '<span>⚡</span><span class="hidden sm:inline">Connect</span><span>BLE</span>';
+        bleBtn.className = 'px-2 sm:px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-[10px] sm:text-xs font-bold hover:bg-cyan-500/30 active:scale-95 transition flex items-center gap-1 whitespace-nowrap';
       }
     }
 
     function syncMockControlsUI() {
-      const btnMock = document.getElementById('btn-mock');
-      const sel     = document.getElementById('mock-scenario');
-      const presets = document.getElementById('mock-temp-presets-box');
+      const mockBtn = document.getElementById('btn-mock');
+      const scenarioSel = document.getElementById('mock-scenario');
+      const presetsBox = document.getElementById('mock-temp-presets-box');
 
       if (appState.mockMode) {
-        btnMock.textContent = 'Mock: ON';
-        btnMock.className = 'px-1.5 sm:px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 text-[10px] sm:text-xs font-bold hover:bg-emerald-500/30 active:scale-95 transition whitespace-nowrap';
-        sel.classList.remove('hidden');
-        sel.disabled = false;
-        if (presets) presets.style.opacity = '1';
+        mockBtn.textContent = 'Mock: ON';
+        mockBtn.className = 'px-1.5 sm:px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 text-[10px] sm:text-xs font-bold hover:bg-emerald-500/30 active:scale-95 transition whitespace-nowrap';
+        scenarioSel.classList.remove('hidden');
+        presetsBox?.classList.remove('opacity-40', 'pointer-events-none');
       } else {
-        btnMock.textContent = 'Mock: OFF';
-        btnMock.className = 'px-1.5 sm:px-2 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-slate-300 text-[10px] sm:text-xs font-bold hover:border-slate-500 active:scale-95 transition whitespace-nowrap';
-        sel.classList.add('hidden');
-        sel.disabled = true;
-        if (presets) presets.style.opacity = '0.45';
+        mockBtn.textContent = 'Mock: OFF';
+        mockBtn.className = 'px-1.5 sm:px-2 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-slate-300 text-[10px] sm:text-xs font-bold hover:border-slate-500 active:scale-95 transition whitespace-nowrap';
+        scenarioSel.classList.add('hidden');
+        presetsBox?.classList.add('opacity-40', 'pointer-events-none');
       }
+
       updateConnectionPill();
     }
 
     function updateSavedDongleUI() {
-      const label = document.getElementById('saved-dongle-label');
-      const btnAuto = document.getElementById('btn-autoconnect-toggle');
+      const lbl = document.getElementById('saved-dongle-label');
+      const autoBtn = document.getElementById('btn-autoconnect-toggle');
       const saved = bleManager.getSavedDeviceInfo();
-      const autoOn = bleManager.isAutoConnectEnabled();
-
-      if (label) {
-        label.textContent = saved ? `${saved.name} (Saved)` : 'None saved yet';
+      if (lbl) {
+        lbl.textContent = saved ? `${saved.name}` : 'None saved yet (connect once via BLE)';
       }
-      if (btnAuto) {
-        btnAuto.textContent = autoOn ? 'Auto: ON' : 'Auto: OFF';
-        btnAuto.className = autoOn
+      if (autoBtn) {
+        const on = bleManager.isAutoConnectEnabled();
+        autoBtn.textContent = on ? 'Auto: ON' : 'Auto: OFF';
+        autoBtn.className = on
           ? 'px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold'
           : 'px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 text-[10px] font-bold';
       }
     }
 
-    function setDriveMode(mode) {
-      appState.driveMode = mode;
+    const THEME_ORDER = ['eco', 'ecoplus', 'normal', 'sport'];
+    const THEME_LABELS = { eco: 'Emerald', ecoplus: 'Cyan', normal: 'Blue', sport: 'Sport Red' };
+    const THEME_STYLES = {
+      eco:     'bg-emerald-500/20 border-emerald-400 text-emerald-200',
+      ecoplus: 'bg-cyan-500/20 border-cyan-400 text-cyan-200',
+      normal:  'bg-blue-500/20 border-blue-400 text-blue-200',
+      sport:   'bg-rose-500/20 border-rose-400 text-rose-200'
+    };
+
+    function setDriveMode(mode, persist = true) {
+      const valid = THEME_ORDER.includes(mode) ? mode : 'eco';
+      appState.driveMode = valid;
       document.body.classList.remove('mode-eco', 'mode-ecoplus', 'mode-normal', 'mode-sport');
-      document.body.classList.add(`mode-${mode}`);
-      document.querySelectorAll('.mode-btn').forEach(btn => {
-        const active = btn.dataset.mode === mode;
+      document.body.classList.add(`mode-${valid}`);
+      if (persist) {
+        try { localStorage.setItem('ioniq_accent_theme', valid); } catch {}
+      }
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        const active = btn.dataset.theme === valid;
         btn.className = active
-          ? 'mode-btn px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-extrabold tracking-wider bg-slate-800 text-white border accent-border transition'
-          : 'mode-btn px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-extrabold tracking-wider text-slate-400 hover:text-slate-200 transition';
+          ? `theme-btn px-2 py-1.5 rounded-lg border text-xs font-extrabold transition ${THEME_STYLES[valid]}`
+          : 'theme-btn px-2 py-1.5 rounded-lg border border-slate-700 bg-slate-950/60 text-slate-400 hover:text-slate-200 text-xs font-bold transition';
       });
     }
 
@@ -2019,36 +2244,103 @@
       const d = appState.mockMode ? appState.mockData : appState.liveData;
       const soc = typeof d.socDisplay === 'number' ? d.socDisplay : null;
       const temp = typeof d.battTempMin === 'number' ? d.battTempMin : (typeof d.battHeater1 === 'number' ? d.battHeater1 : null);
-      const tz = getTempZoneInfo(temp);
+      const hasPower = typeof d.battVolts === 'number' && typeof d.battCurrent === 'number';
+      const liveChargeKw = hasPower ? Math.max(0, -((d.battVolts * d.battCurrent) / 1000)) : null;
 
-      document.getElementById('curve-peak-kw').textContent = tz.peakKw ? `~${tz.peakKw} kW` : '— kW';
+      // Optimal reference polyline (25-35°C)
+      const optPoints = ChargeCurveTracker.OPTIMAL_CURVE
+        .map(([s, k]) => ChargeCurveTracker.toSvgCoords(s, k)).join(' ');
+      document.getElementById('curve-optimal-line').setAttribute('points', optPoints);
+
+      // Temp-adjusted predicted polyline
+      const predPoints = ChargeCurveTracker.OPTIMAL_CURVE
+        .map(([s]) => ChargeCurveTracker.toSvgCoords(s, ChargeCurveTracker.getPredictedKw(s, temp))).join(' ');
+      document.getElementById('curve-active-line').setAttribute('points', predPoints);
+
+      // Live actual logged session polyline
+      const actPoints = ChargeCurveTracker.actualPoints
+        .map(pt => ChargeCurveTracker.toSvgCoords(pt.soc, pt.kw)).join(' ');
+      document.getElementById('curve-actual-line').setAttribute('points', actPoints);
+      document.getElementById('curve-points-count').textContent = String(ChargeCurveTracker.actualPoints.length);
+
       document.getElementById('curve-thermal').textContent = temp !== null ? `${Math.round(temp)}°C` : '—';
 
-      if (soc !== null && tz.peakKw) {
-        const remainingPct = Math.max(0, 80 - soc);
-        const kwhNeeded = (remainingPct / 100) * 38.3;
-        const avgRate = tz.peakKw * 0.78;
-        const mins = Math.round((kwhNeeded / avgRate) * 60);
-        document.getElementById('curve-time-80').textContent = remainingPct <= 0 ? 'At 80%+' : `~${mins} min`;
+      const predNow = soc !== null ? ChargeCurveTracker.getPredictedKw(soc, temp) : null;
+      document.getElementById('curve-peak-kw').textContent = predNow !== null ? `~${predNow.toFixed(0)} kW` : '— kW';
 
-        const scale = tz.peakKw / 46;
-        const pts = [
-          [30, 95 - 73 * scale],
-          [178, 95 - 73 * scale],
-          [185, 95 - 55 * scale],
-          [232, 95 - 53 * scale],
-          [242, 95 - 37 * scale],
-          [255, 95 - 20 * scale],
-          [305, 90]
-        ];
-        document.getElementById('curve-active-line').setAttribute('points', pts.map(p => `${p[0]},${p[1].toFixed(1)}`).join(' '));
-        const dotX = 30 + (Math.min(100, Math.max(0, soc)) / 100) * 275;
-        const dotY = soc < 55 ? (95 - 73 * scale) : soc < 75 ? (95 - 53 * scale) : (95 - 25 * scale);
-        document.getElementById('curve-soc-dot').setAttribute('cx', dotX.toFixed(1));
-        document.getElementById('curve-soc-dot').setAttribute('cy', dotY.toFixed(1));
+      const isActivelyCharging = liveChargeKw !== null && liveChargeKw >= 5.5;
+      document.getElementById('curve-actual-kw').textContent = isActivelyCharging ? `${liveChargeKw.toFixed(1)} kW` : '— kW';
+
+      const deltaEl = document.getElementById('curve-delta-label');
+      if (isActivelyCharging && predNow !== null) {
+        const diff = liveChargeKw - predNow;
+        const sign = diff >= 0 ? '+' : '';
+        deltaEl.textContent = `vs Pred: ${sign}${diff.toFixed(1)} kW`;
+        deltaEl.className = diff >= -2 ? 'text-emerald-300 font-bold' : 'text-amber-300 font-bold';
+      } else {
+        deltaEl.textContent = appState.mockMode ? 'Tip: Pick "Rapid Chg" to test live plot' : 'Plots automatically when DC charging';
+        deltaEl.className = 'text-slate-400';
+      }
+
+      const dotEl = document.getElementById('curve-soc-dot');
+      if (soc !== null) {
+        const mins = ChargeCurveTracker.estimateMinutesTo80(soc, temp);
+        document.getElementById('curve-time-80').textContent = soc >= 80 ? 'At 80%+' : `~${mins} min`;
+        const plotKw = isActivelyCharging ? liveChargeKw : predNow;
+        const [cx, cy] = ChargeCurveTracker.toSvgCoords(soc, plotKw || 0).split(',');
+        dotEl.setAttribute('cx', cx);
+        dotEl.setAttribute('cy', cy);
+        dotEl.style.display = 'block';
       } else {
         document.getElementById('curve-time-80').textContent = '— min';
+        dotEl.style.display = 'none';
       }
+    }
+
+    // =========================================================
+    // 13B. BUILT-IN PHONE PORTRAIT & LANDSCAPE PREVIEWER
+    // =========================================================
+    function buildSimSrcdoc() {
+      const clone = document.documentElement.cloneNode(true);
+      clone.querySelectorAll('#modal-viewport-sim, #modal-profiles, #modal-curve, #modal-dtc').forEach(m => {
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+      const simBtn = clone.querySelector('#btn-sim-views');
+      if (simBtn) simBtn.remove();
+      const term = clone.querySelector('#debug-terminal');
+      if (term) term.textContent = '';
+      const head = clone.querySelector('head');
+      const flagScript = document.createElement('script');
+      flagScript.textContent = 'window.__SIM_VIEW__ = true;';
+      head.insertBefore(flagScript, head.firstChild);
+      return '<!DOCTYPE html>\n' + clone.outerHTML;
+    }
+
+    function openViewportSim() {
+      closeModal('modal-profiles');
+      const modal = document.getElementById('modal-viewport-sim');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const html = buildSimSrcdoc();
+      document.getElementById('sim-iframe-portrait').srcdoc = html;
+      document.getElementById('sim-iframe-landscape').srcdoc = html;
+      setSimTab('both');
+    }
+
+    function setSimTab(mode) {
+      const pWrap = document.getElementById('sim-wrap-portrait');
+      const lWrap = document.getElementById('sim-wrap-landscape');
+      pWrap.style.display = (mode === 'both' || mode === 'portrait') ? 'flex' : 'none';
+      lWrap.style.display = (mode === 'both' || mode === 'landscape') ? 'flex' : 'none';
+      ['both', 'portrait', 'landscape'].forEach(t => {
+        const b = document.getElementById(`sim-tab-${t}`);
+        if (!b) return;
+        b.className = t === mode
+          ? 'px-2.5 py-1 rounded-lg bg-indigo-500/25 border border-indigo-400/60 text-indigo-200 text-xs font-bold'
+          : 'px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold';
+      });
     }
 
     function openModal(id) {
@@ -2059,42 +2351,72 @@
       m.classList.remove('hidden');
       m.classList.add('flex');
     }
+
     function closeModal(id) {
       const m = document.getElementById(id);
       if (!m) return;
+      if (id === 'modal-viewport-sim') {
+        const pf = document.getElementById('sim-iframe-portrait');
+        const lf = document.getElementById('sim-iframe-landscape');
+        if (pf) pf.srcdoc = '';
+        if (lf) lf.srcdoc = '';
+      }
       m.classList.add('hidden');
       m.classList.remove('flex');
     }
 
+    // =========================================================
+    // 13C. EVENT LISTENERS
+    // =========================================================
     document.querySelectorAll('[data-close]').forEach(btn => {
       btn.addEventListener('click', () => closeModal(btn.dataset.close));
     });
-    document.querySelectorAll('.mode-btn').forEach(btn => {
-      btn.addEventListener('click', () => setDriveMode(btn.dataset.mode));
+
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setDriveMode(btn.dataset.theme);
+        showToast(`Theme: ${THEME_LABELS[btn.dataset.theme]}`);
+      });
     });
 
-    document.getElementById('btn-dtc').addEventListener('click', () => openModal('modal-dtc'));
-    document.getElementById('card-dtc').addEventListener('click', () => openModal('modal-dtc'));
-    document.getElementById('btn-curve').addEventListener('click', () => openModal('modal-curve'));
-    document.getElementById('btn-profiles').addEventListener('click', () => openModal('modal-profiles'));
-    document.getElementById('btn-gps').addEventListener('click', toggleGps);
+    // Tap MPH digits on main HUD to cycle accent colour theme quickly
+    document.getElementById('hud-speed-main').addEventListener('click', () => {
+      const idx = (THEME_ORDER.indexOf(appState.driveMode) + 1) % THEME_ORDER.length;
+      const next = THEME_ORDER[idx];
+      setDriveMode(next);
+      showToast(`HUD Theme: ${THEME_LABELS[next]}`);
+    });
 
+    // Tap Efficiency bar to toggle Live Instant vs Trip Average
     document.getElementById('consumption-bar-wrap').addEventListener('click', () => {
-      if (appState.mockMode) {
-        showToast('Switch Mock OFF + GPS ON for live mi/kWh.');
-        return;
-      }
       LiveTripTracker.toggleMode();
     });
 
     document.getElementById('btn-reset-trip').addEventListener('click', () => {
       LiveTripTracker.reset();
-      showToast('Trip distance, efficiency & regen reset.');
+      showToast('Live trip counters reset.');
     });
+
+    document.getElementById('btn-dtc').addEventListener('click', () => openModal('modal-dtc'));
+    document.getElementById('card-dtc').addEventListener('click', () => openModal('modal-dtc'));
+    document.getElementById('btn-curve').addEventListener('click', () => openModal('modal-curve'));
+    document.getElementById('btn-clear-curve').addEventListener('click', () => {
+      ChargeCurveTracker.clear();
+      showToast('Charge curve session cleared.');
+    });
+    document.getElementById('btn-profiles').addEventListener('click', () => openModal('modal-profiles'));
+    document.getElementById('btn-gps').addEventListener('click', toggleGps);
+    document.getElementById('btn-sim-views')?.addEventListener('click', openViewportSim);
+    document.getElementById('btn-open-sim-from-settings')?.addEventListener('click', openViewportSim);
+    document.getElementById('sim-tab-both')?.addEventListener('click', () => setSimTab('both'));
+    document.getElementById('sim-tab-portrait')?.addEventListener('click', () => setSimTab('portrait'));
+    document.getElementById('sim-tab-landscape')?.addEventListener('click', () => setSimTab('landscape'));
 
     document.getElementById('btn-fullscreen').addEventListener('click', () => {
       if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.().catch(() => showToast('Fullscreen not available here.'));
+        document.documentElement.requestFullscreen?.().catch(() => {
+          showToast('Fullscreen unavailable in this view.');
+        });
       } else {
         document.exitFullscreen?.().catch(() => {});
       }
@@ -2214,6 +2536,10 @@
     (function initSplash() {
       const splash = document.getElementById('splash-screen');
       if (!splash) return;
+      if (window.__SIM_VIEW__) {
+        splash.style.display = 'none';
+        return;
+      }
       let hideTimer = null;
 
       const dismiss = () => {
@@ -2246,7 +2572,9 @@
     // =========================================================
     window.addEventListener('load', () => {
       buildSegmentedBars();
-      setDriveMode('eco');
+      let savedTheme = 'eco';
+      try { savedTheme = localStorage.getItem('ioniq_accent_theme') || 'eco'; } catch {}
+      setDriveMode(savedTheme, false);
       syncMockControlsUI();
       updateSavedDongleUI();
       LiveTripTracker.updateModalSummary();
@@ -2254,18 +2582,35 @@
       renderCurrent();
       debugLog('SYS:', 'FluffyDucky IONIQ 38kWh Cluster ready (Read-Only Mode).');
 
-      setTimeout(() => {
-        bleManager.tryAutoConnect('startup');
-      }, 900);
+      if (!window.__SIM_VIEW__) {
+        setTimeout(() => {
+          bleManager.tryAutoConnect('startup');
+        }, 900);
+      }
 
       let lastTs = performance.now();
+      let lastGpsCheckStatus = 'off';
       setInterval(() => {
         const now = performance.now();
         const dt = Math.min(0.5, (now - lastTs) / 1000);
         lastTs = now;
+
+        // GPS signal-loss watchdog
+        const currentGpsStatus = getGpsStatus();
+        if (currentGpsStatus !== lastGpsCheckStatus) {
+          lastGpsCheckStatus = currentGpsStatus;
+          if (currentGpsStatus === 'lost') {
+            appState.liveGpsMph = null;
+          }
+          renderCurrent();
+        }
+
         if (appState.mockMode) {
           stepMockSimulator(dt);
           DashboardRenderer.render(appState.mockData, false);
+          if (!document.getElementById('modal-curve').classList.contains('hidden')) {
+            updateChargeCurveModal();
+          }
         }
       }, 200);
     });
