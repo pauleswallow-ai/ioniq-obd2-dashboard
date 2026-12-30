@@ -1,0 +1,63 @@
+# ABRP Live Telemetry Setup Guide (Hyundai Ioniq 38 kWh)
+
+To stream live OBD2 data from your cluster to **A Better Routeplanner (ABRP)**, ABRP requires **two** free credentials:
+1. **Your User Token** *(identifies your account & Ioniq — takes 30 seconds in the ABRP app)*
+2. **A Telemetry-Only API Key** *(identifies your app — free on request from Iternio)*
+
+> **No ABRP Premium required:** Live telemetry via Generic Token works completely free on a standard ABRP account. *(Note: a free ABRP account supports 1 saved car—if you have a second car saved, ABRP may prompt for Premium when opening Live Data, so keep only your Ioniq saved.)*
+
+---
+
+## Step 1: Get Your ABRP User Token (Instant)
+
+1. Open the **A Better Routeplanner (ABRP)** app on your phone (or go to **[abetterrouteplanner.com](https://abetterrouteplanner.com/)** and log in).
+2. Make sure your car is added and selected: **Hyundai Ioniq Electric 38 kWh (2019–2022)**.
+3. Open **Settings → My Vehicles** (or tap your car icon at the top) and select your Ioniq.
+4. Scroll down and tap **Live Data**. *(If a connection is already listed, tap **Edit** first.)*
+5. Choose **Custom connection → Generic** (sometimes labelled **Link Generic**).
+6. Tap **Copy token** to copy your unique User Token (it looks like a long UUID, e.g. `12345678-abcd-ef01-2345-6789abcdef01`).
+
+Keep this token handy—if you ever generate a new one later, it replaces the old one.
+
+---
+
+## Step 2: Request Your Free Telemetry-Only API Key
+
+ABRP's Telemetry API (`api.iternio.com/1/tlm/send`) requires an application **API Key** alongside your User Token. Iternio issues **Telemetry-Only API keys for free** for personal and hobby EV projects.
+
+Send a short email to **`contact@iternio.com`**—here is a ready-to-copy template:
+
+> **To:** `contact@iternio.com`  
+> **Subject:** Request for Free Telemetry-Only API Key (Personal OBD2 PWA)  
+>
+> Hi Iternio team,  
+>
+> I'm building a personal, non-commercial, read-only Web Bluetooth OBD2 instrument cluster PWA for my Hyundai Ioniq Electric 38 kWh. Could I please request a free Telemetry-Only API key so my app can send live telemetry (`/1/tlm/send`) and check my next charge goal (`/1/tlm/get_next_charge`) using my ABRP Generic User Token?  
+>
+> Many thanks,  
+> [Your Name]
+
+Once they reply with your API key, you only ever need to paste it into your cluster once—it stays saved locally on your phone (`localStorage`).
+
+---
+
+## Step 3: Enter Both Keys & Test in Your Cluster
+
+1. Open your **IONIQ EV OBD2 Cluster** and tap the **`mi`** range pill at the top-left of the speedometer HUD *(or open **`⚙ Settings → 📡 Range & ABRP`**)*.
+2. Paste your **ABRP User Token** into the **ABRP User Token** box.
+3. Paste your **Iternio Telemetry API Key** into the **ABRP Telemetry API Key** box.
+4. Leave **Car Model** blank *(your Generic Token is already tied to your saved 38 kWh Ioniq in ABRP)*.
+5. Leave **Push Interval** at **Every 5 seconds** *(ABRP recommends ≤10 seconds for accurate live consumption calibration)*.
+6. Tap **Send Test Ping**:
+   * You should see a toast saying **`ABRP ping OK!`** and the status line turn green.
+   * Tap **Check Goal** if you have an active route planned in ABRP—it will pull your next **`Charge To %`** target and draw a purple dashed target line on your **`⚡ Curve`** graph.
+7. Flip **ABRP: OFF → ABRP: ON**.
+
+---
+
+## How It Behaves on the Road
+
+* **Strictly Live Data Only:** Auto-push **only** runs while you are in **Live BLE** mode receiving real `7E4` frames from the car—it will never pollute your ABRP account with Mock Mode data.
+* **What Gets Sent:** `soc`, `power` (positive driving, negative regen/charging), `batt_temp`, `soh`, `voltage`, `current`, `is_charging`, `is_dcfc`, and `is_parked`—plus live `lat`, `lon`, and `speed` whenever **GPS: ON** is active.
+* **Quick Sanity Check:** ABRP may still show the car as "idle/offline" while parked with zero speed until you start moving (`speed > 0`) or actively charging (`is_charging = 1`).
+* **Remember Android Chrome Foreground Rule:** Keep your cluster visible on your phone mount (or in Android split-screen) while **Waze** or **ABRP** runs on Android Auto so Chrome keeps Web Bluetooth polling continuously.
