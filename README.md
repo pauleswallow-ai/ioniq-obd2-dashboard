@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/37007430/README.md)
 # IONIQ EV // Read-Only OBD2 Cluster
 
 A high-contrast, single-file Progressive Web App (PWA) instrument cluster built specifically for the **Hyundai Ioniq Electric 38 kWh (2019–2022)** using **Chrome for Android** and **Web Bluetooth**.
@@ -35,20 +34,27 @@ Designed to run straight from GitHub Pages with zero app-store installs, zero pa
 
 ### Driver-Focused HUD (Portrait & Landscape)
 * **Motor RPM Tachometer / Power Bar:** Left vertical segmented bar reads live Drive Motor RPM directly from `220101` (with cyan/amber/redline shift zones, peak-hold LED, pulsing purple `REV`, and green `IDLE`). Tap the bar anytime to swap to a centre-split Power/Regen kW bar.
-* **GPS Speedometer + Signal Watchdog:** Uses high-accuracy phone GPS by default (eliminating dashboard speedo over-read), with an honest `GPS SIGNAL LOST` watchdog if signal drops in tunnels. Includes a high-visibility live Power/Regen backdrop wave behind the speed digits.
+* **GPS Speedometer + Signal Watchdog:** Uses high-accuracy phone GPS by default (eliminating dashboard speedo over-read), with an honest `GPS SIGNAL LOST` watchdog if signal drops in tunnels. Includes a smooth 60fps live Power/Regen backdrop wave behind the speed digits.
+* **Real-World Remaining Range:** Calculates live SOH-adjusted remaining miles (`38.3 kWh × SOH × Display SOC`), automatically switching from your adjustable baseline efficiency to your live rolling `Trip Avg` after 0.5 miles of GPS driving.
 * **Real Live & Trip Efficiency (`mi/kWh`):** Combines live `7E4` pack power with GPS distance to compute both smoothed **Live Instant** and cumulative **Trip Average** efficiency, plus real **Trip Regen Harvest (`kWh`)** (using live `0 RPM` checks to exclude parked charging from regen).
 * **38 kWh DC Charge Curve (`Curve`):** Displays the temperature-adjusted predicted 38 kWh rapid charge curve and estimated time to 80%, automatically plotting your **Actual Live Charge kW** on top whenever stationary (`0 RPM`) and DC charging at `8.0 kW` or above.
 * **Honest Readouts Only:** Never displays simulated or fallback numbers as if they came from the car—unpolled metrics stay at `—`, connection status stays at `Waiting...` until the first valid CAN frame arrives, and mock data is wiped automatically when entering Live Mode.
 
+### ABRP Live Telemetry & Companion Launchers
+* **Two-Way ABRP Sync:** Streams live `soc`, `power`, `batt_temp`, `soh`, `voltage`, `current`, `is_charging`, `is_dcfc`, `is_parked`, and GPS `lat/lon/speed` to **A Better Routeplanner** (`tlm/send`) strictly during Live BLE sessions (never auto-sends mock data).
+* **Next Charge Goal Overlay:** Reads back your active ABRP next-stop target (`get_next_charge`) and plots it as a purple dashed target line on the `Curve` graph.
+* **One-Tap Launchers:** Quick buttons to open **ABRP** or search **EV rapid chargers in Waze**.
+* **Setup Guide:** See [**`abrp_setup_guide.md`**](./abrp_setup_guide.md) for step-by-step instructions on generating your free ABRP User Token and Telemetry API Key.
+
 ### Read-Only DTC Scanner (`Modes 03 / 07 / 0A`)
 * Scans **Stored (`03`)**, **Pending (`07`)**, and **Permanent (`0A`)** diagnostic trouble codes across either **All ECUs (`7DF`)** or **BMS Only (`7E4`)**.
 * Always restores `7E4` headers and ISO-TP flow control before resuming live polling.
-* Includes a Hyundai/Kia EV & SAE J1979 code lookup dictionary, honest `NOT READ` / `0 OK` / `NO REPLY` states, and a one-tap **Copy Report** button.
+* Includes a Hyundai/Kia EV & SAE J1979 code lookup dictionary (including `P0C17` MCU archived flag note), honest `NOT READ` / `0 OK` / `NO REPLY` states, and a one-tap **Copy Report** button.
 
 ### Built-In Reliability & Developer Tools
 * **Serialized BLE Command Queue & Drop Recovery:** Prevents overlapping OBD2 requests, handles sudden disconnects cleanly, and automatically retries dropped connections every 8 seconds.
 * **Strict ISO-TP Multi-Frame Parser:** Validates frame sequence order and full payload length, skips ISO-TP `7F xx 78` ("Response Pending") and stray leftover frames, and checks echoed PID bytes before decoding.
-* **CAN Debug Terminal & Self-Test Suite:** Open `Settings` to inspect raw `TX/RX` CAN traffic, copy logs, run the 8-case automated `7EC` + DTC parser self-test, or preview Portrait (`390x740`) and Landscape (`844x390`) layouts side-by-side on desktop (`Views`).
+* **CAN Debug Terminal & Self-Test Suite:** Open `Settings` to inspect raw `TX/RX` CAN traffic, copy logs, run the 10-case automated `7EC` + DTC + Range + ABRP self-test, or preview Portrait (`390x740`) and Landscape (`844x390`) layouts side-by-side on desktop (`Views`).
 
 ---
 
@@ -87,6 +93,8 @@ The app **cannot** clear fault codes, alter ECU settings, or trigger vehicle act
    * Tap **GPS: OFF** to enable live GPS speed and real `mi/kWh` efficiency tracking.
 4. **Optional — Hands-Free Startup Auto-Reconnect:**
    Chrome normally requires a tap to reconnect after closing the browser. To allow automatic reconnect on startup, open `chrome://flags/#enable-web-bluetooth-new-permissions-backend` in Chrome on Android, set it to **Enabled**, and relaunch Chrome.
+5. **Optional — ABRP Live Telemetry:**
+   Follow [**`abrp_setup_guide.md`**](./abrp_setup_guide.md) to paste your free ABRP User Token and Telemetry API Key into **Range & ABRP**.
 
 ---
 
@@ -94,6 +102,7 @@ The app **cannot** clear fault codes, alter ECU settings, or trigger vehicle act
 
 * **Tap the Left Bar (`RPM` / `PWR`)** — Toggle between the Motor RPM tachometer and the Power/Regen kW bar.
 * **Tap the Big MPH Digits** — Cycle through the 4 HUD accent colour themes (`Emerald`, `Cyan`, `Blue`, `Sport Red`).
+* **Tap the Range Pill** — Open Real-World Range breakdown & ABRP Live Telemetry settings.
 * **Tap the Efficiency Bar** — Switch between `LIVE` instantaneous and `TRIP AVG` (`mi/kWh`).
 * **Tap the Bottom-Right `DTC` Card** — Open the Read-Only DTC Scanner.
 * **Tap `Curve`** — View the live Actual vs. Predicted 38 kWh DC Charge Curve.
@@ -102,7 +111,7 @@ The app **cannot** clear fault codes, alter ECU settings, or trigger vehicle act
 
 ## PID Profile Reference (`7E4` BMS)
 
-All 19 live parameters are decoded from just **two** sequential read-only UDS requests (`220101` and `220105`), keeping polling fast (~1.5 seconds per full cycle) and lightweight on the CAN bus:
+All 19 live parameters are decoded from just **two** sequential read-only UDS requests (`220101` and `220105`), keeping polling fast (~0.7–1.5 seconds per full cycle) and lightweight on the CAN bus:
 
 | Parameter | PID | Equation | Units |
 | :--- | :--- | :--- | :--- |
@@ -130,10 +139,10 @@ All 19 live parameters are decoded from just **two** sequential read-only UDS re
 
 * **Chrome Foreground Requirement:** Chrome on Android pauses Web Bluetooth if the browser is minimised or the phone is locked. Screen Wake Lock is enabled automatically while connected to keep the display active.
 * **Offline Styling:** The single-file `index.html` currently loads Tailwind CSS and Google Fonts via CDN. Make sure your `sw.js` service worker caches these assets (or bundle the CSS locally) if you plan to launch the app in underground car parks with no mobile signal.
-* **Planned Next Steps:**
-  * Real-world remaining range prediction using live `SOC %`, `SOH %`, and rolling `mi/kWh`.
-  * **ABRP (A Better Routeplanner)** live telemetry integration (`tlm/send`).
-  * Optional nearby UK CCS rapid charger lookup with one-tap Waze navigation handoff.
+* **Potential Future Ideas:**
+  * Nearby UK CCS rapid charger lookup via Open Charge Map with one-tap Waze navigation handoff.
+  * Dark-mode OpenStreetMap / Mapbox companion route view.
+  * Long-term battery SOH & efficiency history logging.
 
 ---
 
