@@ -451,11 +451,15 @@
         <!-- Foreground HUD Content -->
         <div class="relative z-10 flex flex-col justify-between h-full min-h-0">
           <!-- HUD Top Controls Row -->
-          <div id="hud-controls-row" class="flex items-center justify-between gap-1.5 shrink-0 mb-1">
-            <span class="hidden sm:inline text-[10px] font-bold uppercase tracking-wider text-slate-400/90">Tap MPH for Theme</span>
-            <div class="flex items-center gap-1.5 ml-auto">
-              <button id="btn-gps" class="px-2.5 py-0.5 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-300 text-[9px] sm:text-[10px] font-bold hover:border-cyan-400 transition">GPS: OFF</button>
-              <button id="btn-curve" class="px-2.5 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-[9px] sm:text-[10px] font-bold hover:bg-cyan-500/30 transition">⚡ Curve</button>
+          <div id="hud-controls-row" class="flex items-center justify-between gap-1 shrink-0 mb-1">
+            <button id="btn-range-abrp" title="Real-World Range & ABRP Live Telemetry" class="px-1.5 sm:px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-700 hover:border-emerald-400/70 text-[9px] sm:text-[10px] font-mono-num font-extrabold text-slate-200 flex items-center gap-1 transition active:scale-95 min-w-0 shrink">
+              <span id="abrp-hud-dot" class="hidden w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0"></span>
+              <span id="val-range-hud" class="truncate">— mi</span>
+              <span id="val-range-kwh" class="hidden sm:inline text-slate-400 font-bold">• — kWh</span>
+            </button>
+            <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+              <button id="btn-gps" class="px-2 sm:px-2.5 py-0.5 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-300 text-[9px] sm:text-[10px] font-bold hover:border-cyan-400 transition">GPS: OFF</button>
+              <button id="btn-curve" class="px-2 sm:px-2.5 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-[9px] sm:text-[10px] font-bold hover:bg-cyan-500/30 transition">⚡ Curve</button>
             </div>
           </div>
 
@@ -523,7 +527,7 @@
             <span class="absolute -translate-x-1/2" style="left: 22.22%;">10°</span>
             <span class="absolute -translate-x-1/2" style="left: 55.56%;">25°</span>
             <span class="absolute -translate-x-1/2" style="left: 77.78%;">35°</span>
-            <span class="absolute -translate-x-1/2" style="left: 88.89%;">40°</span>
+            <span class="hidden sm:inline absolute -translate-x-1/2" style="left: 88.89%;">40°</span>
             <span class="absolute right-0">45°C</span>
           </div>
         </div>
@@ -545,14 +549,14 @@
           <span class="font-mono-num text-slate-400">0</span>
         </div>
         <div id="val-soc-disp" class="side-bar-val font-mono-num text-sm sm:text-lg font-extrabold text-white leading-tight mt-0.5">—%</div>
-        <div class="soc-sub-grid grid grid-cols-2 gap-1 pt-1 mt-1 border-t border-slate-800/80 text-center">
-          <div>
-            <div class="text-[8px] text-slate-400 font-bold">BMS</div>
-            <div id="val-soc-bms" class="font-mono-num text-[10px] font-bold text-slate-200">—</div>
+        <div class="soc-sub-grid flex flex-col gap-0.5 pt-1 mt-1 border-t border-slate-800/80 text-[9px]">
+          <div class="flex items-center justify-between gap-0.5 leading-tight">
+            <span class="text-[8px] text-slate-400 font-bold">BMS</span>
+            <span id="val-soc-bms" class="font-mono-num font-bold text-slate-200">—</span>
           </div>
-          <div>
-            <div class="text-[8px] text-slate-400 font-bold">SOH</div>
-            <div id="val-soh" class="font-mono-num text-[10px] font-bold text-emerald-300">—</div>
+          <div class="flex items-center justify-between gap-0.5 leading-tight">
+            <span class="text-[8px] text-slate-400 font-bold">SOH</span>
+            <span id="val-soh" class="font-mono-num font-bold text-emerald-300">—</span>
           </div>
         </div>
       </div>
@@ -743,6 +747,9 @@
           <polyline id="curve-active-line" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-dasharray="6 3" points="" />
           <!-- Live Logged Actual Charge Session Curve (Bright Solid Amber) -->
           <polyline id="curve-actual-line" fill="none" stroke="#facc15" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="" />
+          <!-- ABRP Next Charge Goal Marker (Hidden unless ABRP returns a target) -->
+          <line id="curve-goal-line" x1="251" y1="12" x2="251" y2="104" stroke="#a855f7" stroke-width="1.6" stroke-dasharray="3 2" visibility="hidden" />
+          <text id="curve-goal-text" x="251" y="10" text-anchor="middle" fill="#d8b4fe" font-size="8" font-family="monospace" font-weight="bold" visibility="hidden">ABRP 80%</text>
           <!-- Current Live Point Dot -->
           <circle id="curve-soc-dot" cx="180" cy="40" r="4.8" fill="#facc15" stroke="#05070a" stroke-width="2" />
         </svg>
@@ -759,6 +766,118 @@
       <div class="mt-3 flex items-center justify-between gap-2">
         <button id="btn-clear-curve" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-400/60 text-slate-300 text-xs font-bold">Clear Session</button>
         <button data-close="modal-curve" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2B: REAL-WORLD RANGE & ABRP LIVE TELEMETRY
+       ========================================================= -->
+  <div id="modal-abrp" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3">
+    <div class="w-full max-w-lg max-h-[92dvh] cluster-card rounded-2xl p-4 sm:p-5 border border-cyan-500/35 shadow-2xl flex flex-col gap-3 overflow-hidden">
+      <div class="flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base font-extrabold text-white">Real-World Range &amp; ABRP Live Telemetry</h2>
+          <p class="text-[11px] text-slate-400">38.3 kWh SOH-adjusted range • Live BLE push to ABRP (never auto-sends mock)</p>
+        </div>
+        <button data-close="modal-abrp" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+
+      <div class="flex-1 min-h-0 overflow-y-auto space-y-3 pr-0.5">
+        <!-- Real-World Remaining Range Card -->
+        <div class="bg-slate-900/90 border border-emerald-500/30 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Estimated Real-World Range</span>
+            <span id="range-modal-source" class="text-[10px] font-mono-num font-bold px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">WAIT</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2 text-center">
+              <div class="text-[9px] text-slate-400 font-bold uppercase">To 0% SOC</div>
+              <div id="range-modal-total" class="font-mono-num text-lg font-black text-white mt-0.5">— mi</div>
+            </div>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2 text-center">
+              <div class="text-[9px] text-slate-400 font-bold uppercase">Safe (10% Buf)</div>
+              <div id="range-modal-safe" class="font-mono-num text-lg font-black text-emerald-300 mt-0.5">— mi</div>
+            </div>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2 text-center">
+              <div class="text-[9px] text-slate-400 font-bold uppercase">Usable Left</div>
+              <div id="range-modal-kwh" class="font-mono-num text-base font-black text-cyan-300 mt-0.5">— kWh</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
+            <div>
+              <div class="text-[10px] font-bold text-slate-300">Fallback Baseline Efficiency</div>
+              <div class="text-[10px] text-slate-400">Used before 0.5 mi of live GPS trip data</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btn-base-eff-down" class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-700 hover:border-cyan-400 text-white text-sm font-black">−</button>
+              <span id="val-base-eff" class="font-mono-num text-xs font-extrabold text-cyan-300 w-16 text-center">4.2 mi/kWh</span>
+              <button id="btn-base-eff-up" class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-700 hover:border-cyan-400 text-white text-sm font-black">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ABRP Telemetry Config & Status -->
+        <div class="bg-slate-900/90 border border-cyan-500/30 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">ABRP Live Telemetry Push (tlm/send)</div>
+              <div id="abrp-status-line" class="font-mono-num text-[11px] text-slate-300 mt-0.5">Disabled • Not streaming</div>
+            </div>
+            <button id="btn-abrp-toggle" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-extrabold shrink-0">ABRP: OFF</button>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2">
+            <div>
+              <label for="input-abrp-token" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">ABRP User Token (Generic Live Data)</label>
+              <input id="input-abrp-token" type="password" autocomplete="off" placeholder="Paste token from ABRP → Car → Live Data → Generic" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-mono-num text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+            </div>
+            <div>
+              <label for="input-abrp-apikey" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">ABRP Telemetry API Key <span class="text-slate-500 normal-case">(free via contact@iternio.com)</span></label>
+              <input id="input-abrp-apikey" type="password" autocomplete="off" placeholder="Paste your Iternio Telemetry API key" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-mono-num text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="input-abrp-model" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Car Model (Optional)</label>
+                <input id="input-abrp-model" type="text" autocomplete="off" placeholder="Blank = linked car" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-mono-num text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label for="select-abrp-interval" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Push Interval</label>
+                <select id="select-abrp-interval" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-cyan-400">
+                  <option value="5">Every 5 seconds</option>
+                  <option value="10">Every 10 seconds</option>
+                  <option value="15">Every 15 seconds</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80 flex-wrap">
+            <div id="abrp-next-charge-badge" class="font-mono-num text-[11px] font-bold text-purple-300">Next Charge Goal: —</div>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-abrp-check-goal" class="px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-400/50 text-purple-200 text-[10px] font-bold hover:bg-purple-500/30">Check Goal</button>
+              <button id="btn-abrp-test-ping" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-[10px] font-bold hover:bg-cyan-500/30">Send Test Ping</button>
+            </div>
+          </div>
+          <p class="text-[10px] text-slate-400 leading-relaxed">
+            Auto-push streams <code class="text-cyan-300">soc, power, batt_temp, soh, voltage, current, is_charging, is_dcfc, is_parked</code> (+ live GPS <code class="text-cyan-300">lat/lon/speed</code> when GPS is ON) strictly during Live BLE sessions.
+          </p>
+        </div>
+
+        <!-- Quick Waze & ABRP Companion Launchers -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Companion Apps</span>
+          <div class="flex items-center gap-1.5">
+            <a id="link-open-abrp" href="https://abetterrouteplanner.com/" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-blue-500/20 border border-blue-400/50 text-blue-200 text-[10px] font-bold hover:bg-blue-500/30">🧭 Open ABRP</a>
+            <a id="link-open-waze-rapid" href="https://waze.com/ul?q=EV%20rapid%20charger" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold hover:bg-emerald-500/30">⚡ Rapid in Waze</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="shrink-0 flex justify-end">
+        <button data-close="modal-abrp" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">Close</button>
       </div>
     </div>
   </div>
@@ -852,6 +971,7 @@
           <div class="flex items-center justify-between mb-1.5 flex-wrap gap-1.5">
             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Active PID Profile (<span id="pid-count">19</span> PIDs)</span>
             <div class="flex gap-1.5 flex-wrap">
+              <button id="btn-open-abrp-from-settings" class="px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold">📡 Range &amp; ABRP</button>
               <button id="btn-open-sim-from-settings" class="px-2 py-1 rounded-lg bg-indigo-500/20 border border-indigo-400/50 text-indigo-200 text-[10px] font-bold">📱 Phone Views</button>
               <button id="btn-test-parser" class="px-2 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold">Test 7EC Parser</button>
               <button id="btn-copy-log" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[10px] font-bold">Copy Log</button>
@@ -1124,9 +1244,9 @@
       ],
       ECU_NAMES: {
         '7E8': 'VCU / Drive Control',
-        '7E9': 'MCU / Inverter',
+        '7E9': 'VCU / Sub-ECU',
         '7EA': 'OBC / Charger',
-        '7EB': 'EV Sub-Controller',
+        '7EB': 'MCU / Drive Motor',
         '7EC': 'BMS (HV Battery)',
         '7ED': 'Thermal / Aux ECU',
         '7EE': 'ECU 7EE',
@@ -1141,712 +1261,1064 @@
         P0AA6: 'HV Battery System Isolation Fault',
         P0AC0: 'HV Battery Current Sensor Circuit',
         P0B3C: 'HV Battery Cell Voltage Sensor Circuit',
+        P0C17: 'Drive Motor "A" Position Sensor Not Learned (Common harmless Hyundai/Kia EV archived flag when 0 Stored & 0 Pending)',
         P1AA6: 'Hyundai EV: HV Isolation Resistance Low',
-        P1AA7: 'Hyundai EV: HV Interlock Loop Open',
-        P1B70: 'Hyundai BMS: HV Battery Low Voltage',
-        P1B74: 'Hyundai BMS: HV Battery Voltage Sensing Fault',
-        P1B77: 'Hyundai BMS: HV Main Relay / Pre-Charge Fault',
-        P1B96: 'Hyundai BMS: Cell Voltage Deviation / Balance Fault',
-        P1C2D: 'Hyundai EV: Inverter / Motor Coolant Temp Sensor',
-        U0100: 'Lost Communication with VCU / Powertrain ECU',
-        U0111: 'Lost Communication with BMS (HV Battery)',
-        U0121: 'Lost Communication with ABS / Regen Brake Module',
-        U0140: 'Lost Communication with Body Control Module',
-        U1112: 'Hyundai CAN Bus Communication Timeout',
-        C1200: 'Wheel Speed Sensor Front Left Circuit',
-        C1611: 'CAN Timeout — VCU / EMS Message',
-        B1600: 'Body / Cabin Module Communication Fault'
+        P1B70: 'Hyundai EV: HV Battery Low Voltage',
+        P1B74: 'Hyundai EV: HV Battery Cell Voltage Sensing Fault',
+        P1B77: 'Hyundai EV: HV Main Relay / Precharge Fault',
+        P1B96: 'Hyundai EV: HV Battery Pack Current Sensor Fault',
+        P1C2D: 'Hyundai EV: Inverter / Motor Thermal Warning',
+        U0100: 'Lost Communication with ECM / VCU',
+        U0111: 'Lost Communication with Battery Energy Control Module (BMS)',
+        U0112: 'Lost Communication with Battery Energy Control Module B',
+        U0140: 'Lost Communication with Body Control Module'
       },
-      scanning: false,
-      scope: '7DF', // '7DF' (All ECUs) or '7E4' (BMS Only)
+
       scanState: {
-        status: 'not_read', // 'not_read' | 'scanning' | 'clean' | 'faults' | 'no_reply' | 'error'
+        scope: '7DF',       // '7DF' (All ECUs) or '7E4' (BMS Only)
+        scanning: false,
+        status: 'not_read', // 'not_read' | 'clean' | 'faults' | 'no_reply' | 'error'
         isMock: false,
         timestamp: null,
-        modes: { '03': null, '07': null, '0A': null },
-        respondingEcus: [],
-        codes: [],
-        note: ''
+        ecusReplied: [],
+        counts: { '03': null, '07': null, '0A': null },
+        codes: [],          // [{ code, mode, modeLabel, ecuId, ecuName, description }]
+        errorMsg: ''
+      },
+
+      decodeTwoByteDtc(hi, lo) {
+        if ((hi === 0x00 && lo === 0x00) || (hi === 0xFF && lo === 0xFF)) return null;
+        const prefixes = ['P', 'C', 'B', 'U'];
+        const type = prefixes[(hi & 0xC0) >> 6];
+        const d1 = ((hi & 0x30) >> 4).toString(16).toUpperCase();
+        const d2 = (hi & 0x0F).toString(16).toUpperCase();
+        const d3 = ((lo & 0xF0) >> 4).toString(16).toUpperCase();
+        const d4 = (lo & 0x0F).toString(16).toUpperCase();
+        return `${type}${d1}${d2}${d3}${d4}`;
+      },
+
+      decodeModePayload(modeCmd, bytes) {
+        const modeDef = this.MODES.find(m => m.cmd === modeCmd);
+        if (!modeDef || !bytes || !bytes.length) {
+          return { positive: false, unsupported: false, codes: [] };
+        }
+        // ISO-TP Negative Response (7F <mode> <nrc>)
+        if (bytes[0] === 0x7F) {
+          return { positive: false, unsupported: true, codes: [] };
+        }
+        if (bytes[0] !== modeDef.posByte) {
+          return { positive: false, unsupported: false, codes: [] };
+        }
+
+        // ISO 15765-4 CAN replies include a DTC count byte at bytes[1]
+        let startIdx = 1;
+        if (bytes.length === 2 || (bytes.length >= 2 && ((bytes.length - 2) % 2 === 0))) {
+          startIdx = 2;
+        }
+
+        const codes = [];
+        for (let i = startIdx; i + 1 < bytes.length; i += 2) {
+          const code = this.decodeTwoByteDtc(bytes[i], bytes[i + 1]);
+          if (code) codes.push(code);
+        }
+        return { positive: true, unsupported: false, codes };
+      },
+
+      getDescription(code) {
+        if (this.KNOWN_DTCS[code]) return this.KNOWN_DTCS[code];
+        const prefix = code[0];
+        if (prefix === 'P') return 'Generic EV / Powertrain Diagnostic Code';
+        if (prefix === 'C') return 'Chassis / ABS / Regen Braking Code';
+        if (prefix === 'B') return 'Body / Cabin / Climate Control Code';
+        if (prefix === 'U') return 'CAN Network / ECU Communication Code';
+        return 'Diagnostic Trouble Code';
       },
 
       reset() {
-        this.scanState = {
-          status: 'not_read',
-          isMock: false,
-          timestamp: null,
-          modes: { '03': null, '07': null, '0A': null },
-          respondingEcus: [],
-          codes: [],
-          note: ''
-        };
+        this.scanState.status = 'not_read';
+        this.scanState.isMock = false;
+        this.scanState.timestamp = null;
+        this.scanState.ecusReplied = [];
+        this.scanState.counts = { '03': null, '07': null, '0A': null };
+        this.scanState.codes = [];
+        this.scanState.errorMsg = '';
         this.updateBadgeUI();
         this.renderModalUI();
       },
 
       setScope(scope) {
-        this.scope = scope === '7E4' ? '7E4' : '7DF';
+        this.scanState.scope = scope === '7E4' ? '7E4' : '7DF';
         this.renderModalUI();
-      },
-
-      formatCode(hi, lo) {
-        if (hi === 0 && lo === 0) return null;
-        const prefixMap = ['P', 'C', 'B', 'U'];
-        const prefix = prefixMap[(hi >> 6) & 0x03];
-        const d1 = (hi >> 4) & 0x03;
-        const d2 = (hi & 0x0F).toString(16).toUpperCase();
-        const d34 = lo.toString(16).toUpperCase().padStart(2, '0');
-        return `${prefix}${d1}${d2}${d34}`;
-      },
-
-      describeCode(code) {
-        if (this.KNOWN_DTCS[code]) return this.KNOWN_DTCS[code];
-        const p = code[0];
-        const d1 = code[1];
-        if (p === 'P' && (d1 === '0' || d1 === '2')) return 'Generic EV / Powertrain Diagnostic Code';
-        if (p === 'P') return 'Hyundai / Kia Manufacturer-Specific EV Powertrain Code';
-        if (p === 'C') return 'Chassis / ABS / Regenerative Braking System Code';
-        if (p === 'B') return 'Body / Cabin / Comfort System Code';
-        if (p === 'U') return 'CAN Network / ECU Communication Code';
-        return 'Standard OBD-II Diagnostic Trouble Code';
-      },
-
-      decodeModePayload(modeCmd, bytes) {
-        const modeMeta = this.MODES.find(m => m.cmd === modeCmd);
-        if (!modeMeta || !Array.isArray(bytes) || !bytes.length) {
-          return { status: 'ignored', codes: [] };
-        }
-        if (bytes[0] === 0x7F) {
-          return { status: 'nrc', nrc: bytes[2] ?? null, codes: [] };
-        }
-        if (bytes[0] !== modeMeta.posByte) {
-          return { status: 'ignored', codes: [] };
-        }
-
-        // ISO 15765-4 CAN format: [43/47/4A, count, hi1, lo1, ...]
-        if (bytes.length === 1) return { status: 'ok', codes: [] };
-        if (bytes.length === 2 && bytes[1] === 0) return { status: 'ok', codes: [] };
-
-        const declaredCount = bytes[1];
-        let startIdx = 2;
-        let maxPairs = declaredCount;
-
-        // Fallback if an ECU omits the CAN count byte (e.g. [43, hi, lo])
-        if (bytes.length >= 3 && (bytes.length - 1) % 2 === 0 && (2 + declaredCount * 2 > bytes.length)) {
-          startIdx = 1;
-          maxPairs = (bytes.length - 1) / 2;
-        }
-
-        const codes = [];
-        for (let i = 0; i < maxPairs && (startIdx + i * 2 + 1) < bytes.length; i++) {
-          const code = this.formatCode(bytes[startIdx + i * 2], bytes[startIdx + i * 2 + 1]);
-          if (code) codes.push(code);
-        }
-        return { status: 'ok', codes };
-      },
-
-      async scanLive() {
-        if (this.scanning) return;
-        if (appState.mockMode) {
-          showToast('Switch Mock: OFF and connect BLE to scan your car.');
-          return;
-        }
-        if (!bleManager.connected) {
-          showToast('Connect to your Vgate BLE adapter first.');
-          return;
-        }
-
-        this.scanning = true;
-        const chosenScope = this.scope;
-        this.scanState = {
-          status: 'scanning',
-          isMock: false,
-          timestamp: null,
-          modes: { '03': null, '07': null, '0A': null },
-          respondingEcus: [],
-          codes: [],
-          note: `Scanning ${chosenScope === '7DF' ? 'All ECUs (7DF)' : 'BMS (7E4)'}…`
-        };
-        this.updateBadgeUI();
-        this.renderModalUI();
-
-        // Pause background 7E4 polling while DTC scan runs sequentially
-        stopLivePolling();
-        await new Promise(r => setTimeout(r, 150));
-
-        const ecuSet = new Set();
-        const foundCodes = [];
-        const modeSummary = { '03': null, '07': null, '0A': null };
-        let anyPositiveReply = false;
-        let switchedHeader = false;
-
-        try {
-          if (chosenScope === '7DF') {
-            await bleManager.sendCommand('ATFCSM0', 1800);
-            await bleManager.sendCommand('ATSH7DF', 1800);
-            switchedHeader = true;
-          }
-
-          for (const m of this.MODES) {
-            if (!bleManager.connected) throw new Error('BLE disconnected during DTC scan.');
-            this.scanState.note = `Querying Mode ${m.cmd} (${m.label})…`;
-            this.renderModalUI();
-
-            try {
-              const raw = await bleManager.sendCommand(m.cmd, 3800);
-              debugLog('DTC RX <<', `${m.cmd}: ${raw.replace(/[\r\n>]+/g, ' | ').trim()}`);
-
-              const ecuReplies = ISOTPParser.reassembleByEcu(raw);
-              let modeOk = false;
-              let modeCount = 0;
-              let modeNrc = false;
-
-              for (const { ecuId, bytes } of ecuReplies) {
-                const decoded = this.decodeModePayload(m.cmd, bytes);
-                if (decoded.status === 'ok') {
-                  modeOk = true;
-                  anyPositiveReply = true;
-                  ecuSet.add(ecuId);
-                  for (const code of decoded.codes) {
-                    modeCount++;
-                    foundCodes.push({
-                      code,
-                      mode: m.cmd,
-                      modeShort: m.short,
-                      ecuId,
-                      ecuName: this.ECU_NAMES[ecuId] || `ECU ${ecuId}`,
-                      desc: this.describeCode(code)
-                    });
-                  }
-                } else if (decoded.status === 'nrc') {
-                  modeNrc = true;
-                }
-              }
-
-              modeSummary[m.cmd] = modeOk ? modeCount : (modeNrc ? 'UNSUP' : 'NO DATA');
-            } catch (err) {
-              debugLog('DTC ERR:', `Mode ${m.cmd} -> ${err.message}`);
-              modeSummary[m.cmd] = 'ERR';
-            }
-          }
-
-          const ts = new Date().toTimeString().slice(0, 8);
-          this.scanState = {
-            status: !anyPositiveReply ? 'no_reply' : (foundCodes.length > 0 ? 'faults' : 'clean'),
-            isMock: false,
-            timestamp: ts,
-            modes: modeSummary,
-            respondingEcus: [...ecuSet],
-            codes: foundCodes,
-            note: anyPositiveReply
-              ? `Read-only scan complete (${chosenScope}) at ${ts}`
-              : `No positive 43/47/4A reply on ${chosenScope}. Ensure car is in READY mode.`
-          };
-          showToast(
-            !anyPositiveReply
-              ? 'DTC scan: No ECU replied (try BMS Only or check READY mode).'
-              : (foundCodes.length ? `DTC scan: ${foundCodes.length} code(s) found.` : 'DTC scan complete: 0 codes found!')
-          );
-        } catch (err) {
-          debugLog('DTC SCAN FAIL:', err.message);
-          this.scanState = {
-            status: 'error',
-            isMock: false,
-            timestamp: new Date().toTimeString().slice(0, 8),
-            modes: modeSummary,
-            respondingEcus: [...ecuSet],
-            codes: foundCodes,
-            note: `Scan failed: ${err.message}`
-          };
-          showToast(`DTC scan error: ${err.message}`);
-        } finally {
-          // Always restore 7E4 BMS headers & flow control before resuming live polling
-          if (switchedHeader && bleManager.connected) {
-            for (const restoreCmd of ['ATSH7E4', 'ATFCSH7E4', 'ATFCSD300000', 'ATFCSM1']) {
-              try {
-                await bleManager.sendCommand(restoreCmd, 1800);
-              } catch (e) {
-                debugLog('DTC RESTORE ERR:', `${restoreCmd} -> ${e.message}`);
-              }
-            }
-          }
-          this.scanning = false;
-          this.updateBadgeUI();
-          this.renderModalUI();
-          if (bleManager.connected && !appState.mockMode) {
-            startLivePolling();
-          }
-        }
       },
 
       runMockDemo(withFaults = false) {
         if (!appState.mockMode) return;
         const ts = new Date().toTimeString().slice(0, 8);
+        this.scanState.isMock = true;
+        this.scanState.timestamp = ts;
+        this.scanState.ecusReplied = this.scanState.scope === '7E4' ? ['7EC'] : ['7E8', '7EA', '7EB', '7EC'];
+        this.scanState.errorMsg = '';
+
         if (!withFaults) {
-          this.scanState = {
-            status: 'clean',
-            isMock: true,
-            timestamp: ts,
-            modes: { '03': 0, '07': 0, '0A': 0 },
-            respondingEcus: ['7E8', '7EC'],
-            codes: [],
-            note: `MOCK DEMO ONLY (not from car) • ${ts}`
-          };
+          this.scanState.status = 'clean';
+          this.scanState.counts = { '03': 0, '07': 0, '0A': 0 };
+          this.scanState.codes = [];
         } else {
-          this.scanState = {
-            status: 'faults',
-            isMock: true,
-            timestamp: ts,
-            modes: { '03': 1, '07': 1, '0A': 0 },
-            respondingEcus: ['7E8', '7EC'],
-            codes: [
-              { code: 'P1B74', mode: '03', modeShort: 'STORED 03',  ecuId: '7EC', ecuName: this.ECU_NAMES['7EC'], desc: this.describeCode('P1B74') },
-              { code: 'U0111', mode: '07', modeShort: 'PENDING 07', ecuId: '7E8', ecuName: this.ECU_NAMES['7E8'], desc: this.describeCode('U0111') }
-            ],
-            note: `MOCK DEMO ONLY (not from car) • ${ts}`
-          };
+          this.scanState.status = 'faults';
+          this.scanState.counts = { '03': 1, '07': 1, '0A': 0 };
+          this.scanState.codes = [
+            {
+              code: 'P1B74',
+              mode: '03',
+              modeLabel: 'STORED 03',
+              ecuId: '7EC',
+              ecuName: this.ECU_NAMES['7EC'],
+              description: this.getDescription('P1B74')
+            },
+            {
+              code: 'P0562',
+              mode: '07',
+              modeLabel: 'PENDING 07',
+              ecuId: '7E8',
+              ecuName: this.ECU_NAMES['7E8'],
+              description: this.getDescription('P0562')
+            }
+          ];
         }
         this.updateBadgeUI();
         this.renderModalUI();
       },
 
-      updateBadgeUI() {
-        const card  = document.getElementById('card-dtc');
-        const badge = document.getElementById('val-dtc-badge');
-        const dot   = document.getElementById('dtc-dot');
-        const hdrBtn = document.getElementById('btn-dtc');
-        if (!card || !badge || !dot) return;
-
-        const st = this.scanState;
-        applyHealthCardStyle(card, null);
-
-        if (st.status === 'scanning') {
-          badge.textContent = 'SCAN…';
-          badge.className = 'font-mono-num text-[11px] sm:text-xs font-extrabold text-cyan-300 leading-tight truncate';
-          dot.className = 'w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shrink-0';
-        } else if (st.status === 'clean') {
-          badge.textContent = st.isMock ? '0 SIM' : '0 OK';
-          badge.className = 'font-mono-num text-[11px] sm:text-xs font-extrabold text-emerald-300 leading-tight truncate';
-          dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
-          applyHealthCardStyle(card, 'good');
-        } else if (st.status === 'faults') {
-          const hasStoredOrPerm = st.codes.some(c => c.mode === '03' || c.mode === '0A');
-          const count = st.codes.length;
-          badge.textContent = st.isMock ? `${count} SIM` : `${count} DTC`;
-          badge.className = hasStoredOrPerm
-            ? 'font-mono-num text-[11px] sm:text-xs font-extrabold text-rose-300 leading-tight truncate'
-            : 'font-mono-num text-[11px] sm:text-xs font-extrabold text-amber-300 leading-tight truncate';
-          dot.className = hasStoredOrPerm
-            ? 'w-2.5 h-2.5 rounded-full bg-rose-400 animate-pulse shrink-0'
-            : 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
-          applyHealthCardStyle(card, hasStoredOrPerm ? 'danger' : 'warn');
-        } else if (st.status === 'no_reply' || st.status === 'error') {
-          badge.textContent = 'NO REPLY';
-          badge.className = 'font-mono-num text-[11px] sm:text-xs font-extrabold text-amber-300 leading-tight truncate';
-          dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
-          applyHealthCardStyle(card, 'warn');
-        } else {
-          badge.textContent = 'NOT READ';
-          badge.className = 'font-mono-num text-[11px] sm:text-xs font-extrabold text-slate-300 leading-tight truncate';
-          dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0';
+      async scanLive() {
+        if (this.scanState.scanning) return;
+        if (appState.mockMode) {
+          showToast('Switch Mock OFF and connect BLE to scan the real car.');
+          return;
+        }
+        if (!bleManager.connected) {
+          showToast('Connect your Vgate BLE adapter in READY mode first.');
+          return;
         }
 
-        if (hdrBtn) {
-          hdrBtn.className = st.status === 'faults'
-            ? 'px-1.5 sm:px-2 py-1 rounded-lg bg-rose-500/20 border border-rose-400/60 text-rose-200 text-[10px] sm:text-xs font-bold active:scale-95 transition'
-            : st.status === 'clean'
-              ? 'px-1.5 sm:px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/60 text-emerald-200 text-[10px] sm:text-xs font-bold active:scale-95 transition'
-              : 'px-1.5 sm:px-2 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-slate-200 text-[10px] sm:text-xs font-bold hover:border-amber-400/60 active:scale-95 transition';
-        }
-      },
+        const wasPolling = pollActive;
+        stopLivePolling();
+        this.scanState.scanning = true;
+        this.scanState.isMock = false;
+        this.scanState.errorMsg = '';
+        this.renderModalUI();
 
-      renderModalUI() {
-        const btnAll = document.getElementById('btn-dtc-scope-all');
-        const btnBms = document.getElementById('btn-dtc-scope-bms');
-        const btnScan = document.getElementById('btn-dtc-scan');
-        const mockBox = document.getElementById('dtc-mock-controls');
-        if (!btnAll || !btnBms || !btnScan) return;
+        const ecusSeen = new Set();
+        const foundCodes = [];
+        const seenKey = new Set();
+        const modeCounts = { '03': 0, '07': 0, '0A': 0 };
+        let anyPositiveReply = false;
 
-        const isAll = this.scope === '7DF';
-        btnAll.className = isAll
-          ? 'px-2.5 py-1 rounded-lg border bg-cyan-500/20 border-cyan-400 text-cyan-200 text-[10px] font-extrabold transition'
-          : 'px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-950/60 text-slate-400 text-[10px] font-bold transition';
-        btnBms.className = !isAll
-          ? 'px-2.5 py-1 rounded-lg border bg-cyan-500/20 border-cyan-400 text-cyan-200 text-[10px] font-extrabold transition'
-          : 'px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-950/60 text-slate-400 text-[10px] font-bold transition';
+        try {
+          if (this.scanState.scope === '7DF') {
+            await bleManager.sendCommand('ATSH7DF', 1800);
+            await bleManager.sendCommand('ATFCSM0', 1800);
+          } else {
+            await bleManager.sendCommand('ATSH7E4', 1800);
+            await bleManager.sendCommand('ATFCSH7E4', 1800);
+            await bleManager.sendCommand('ATFCSD300000', 1800);
+            await bleManager.sendCommand('ATFCSM1', 1800);
+          }
 
-        if (mockBox) mockBox.classList.toggle('hidden', !appState.mockMode);
-        btnScan.disabled = this.scanning || appState.mockMode || !bleManager.connected;
-        btnScan.textContent = this.scanning
-          ? `⏳ ${this.scanState.note || 'Scanning…'}`
-          : (appState.mockMode
-            ? 'Connect Live BLE (Mock OFF) to Scan Car'
-            : (bleManager.connected ? `🔍 Scan Live Car (${this.scope} • 03 / 07 / 0A)` : 'Connect BLE Adapter First'));
+          for (const m of this.MODES) {
+            try {
+              const raw = await bleManager.sendCommand(m.cmd, 3400);
+              debugLog(`DTC ${m.cmd} <<`, raw.replace(/[\r\n>]+/g, ' | ').trim());
 
-        const st = this.scanState;
-        for (const cmd of ['03', '07', '0A']) {
-          const el = document.getElementById(`dtc-count-${cmd}`);
-          if (!el) continue;
-          const v = st.modes[cmd];
-          el.textContent = v === null ? '—' : String(v);
-          el.className = typeof v === 'number'
-            ? (v > 0 ? 'font-mono-num text-base font-black text-rose-300 mt-0.5' : 'font-mono-num text-base font-black text-emerald-300 mt-0.5')
-            : 'font-mono-num text-xs font-extrabold text-slate-400 mt-1';
-        }
+              const ecuReplies = ISOTPParser.reassembleByEcu(raw);
+              for (const rep of ecuReplies) {
+                const decoded = this.decodeModePayload(m.cmd, rep.bytes);
+                if (!decoded.positive) continue;
+                anyPositiveReply = true;
+                ecusSeen.add(rep.ecuId);
 
-        const pill = document.getElementById('dtc-status-pill');
-        const msg  = document.getElementById('dtc-status-msg');
-        const meta = document.getElementById('dtc-status-meta');
-        const list = document.getElementById('dtc-results-list');
+                for (const code of decoded.codes) {
+                  const dedupeKey = `${m.cmd}:${rep.ecuId}:${code}`;
+                  if (seenKey.has(dedupeKey)) continue;
+                  seenKey.add(dedupeKey);
+                  modeCounts[m.cmd]++;
+                  foundCodes.push({
+                    code,
+                    mode: m.cmd,
+                    modeLabel: m.short,
+                    ecuId: rep.ecuId,
+                    ecuName: this.ECU_NAMES[rep.ecuId] || `ECU ${rep.ecuId}`,
+                    description: this.getDescription(code)
+                  });
+                }
+              }
+            } catch (modeErr) {
+              debugLog(`DTC ${m.cmd} ERR:`, modeErr.message);
+            }
+          }
 
-        if (st.status === 'scanning') {
-          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-xs font-bold mb-1.5';
-          pill.innerHTML = '<span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>SCANNING…';
-          msg.textContent = st.note;
-          meta.textContent = 'Polling temporarily paused during read-only DTC query.';
-        } else if (st.status === 'clean') {
-          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-bold mb-1.5';
-          pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span>${st.isMock ? 'MOCK DEMO • 0 CODES' : '0 CODES — ALL CLEAR'}`;
-          msg.textContent = st.isMock
-            ? 'Simulated clean scan (demo only — not read from vehicle).'
-            : 'No Stored, Pending, or Permanent DTCs reported by responding ECUs.';
-          meta.textContent = `ECUs replied: ${st.respondingEcus.map(id => `${id} (${this.ECU_NAMES[id] || 'ECU'})`).join(', ')} • ${st.timestamp}`;
-        } else if (st.status === 'faults') {
-          const hasStored = st.codes.some(c => c.mode === '03' || c.mode === '0A');
-          pill.className = hasStored
-            ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/60 text-rose-200 text-xs font-bold mb-1.5'
-            : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs font-bold mb-1.5';
-          pill.innerHTML = `<span class="w-2 h-2 rounded-full ${hasStored ? 'bg-rose-400' : 'bg-amber-400'}"></span>${st.isMock ? 'MOCK DEMO • ' : ''}${st.codes.length} CODE${st.codes.length === 1 ? '' : 'S'} FOUND`;
-          msg.textContent = st.isMock
-            ? 'Simulated fault list for UI testing (not read from vehicle).'
-            : 'Read-only scan complete. Clear/reset commands remain permanently disabled.';
-          meta.textContent = `ECUs replied: ${st.respondingEcus.join(', ')} • ${st.timestamp}`;
-        } else if (st.status === 'no_reply' || st.status === 'error') {
-          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-bold mb-1.5';
-          pill.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span>NO ECU REPLY';
-          msg.textContent = st.note;
-          meta.textContent = `Mode results — 03: ${st.modes['03']} | 07: ${st.modes['07']} | 0A: ${st.modes['0A']}`;
-        } else {
-          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold mb-1.5';
-          pill.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span>NOT READ';
-          msg.textContent = 'No DTC scan has been run yet. Connect BLE in READY mode and tap Scan.';
-          meta.textContent = 'Read-only Modes 03 (Stored), 07 (Pending), 0A (Permanent).';
-        }
+          this.scanState.timestamp = new Date().toTimeString().slice(0, 8);
+          this.scanState.ecusReplied = Array.from(ecusSeen);
+          this.scanState.codes = foundCodes;
 
-        list.innerHTML = '';
-        for (const item of st.codes) {
-          const isStored = item.mode === '03' || item.mode === '0A';
-          const row = document.createElement('div');
-          row.className = isStored
-            ? 'bg-rose-950/35 border border-rose-500/40 rounded-xl p-2.5 flex flex-col gap-1'
-            : 'bg-amber-950/30 border border-amber-500/40 rounded-xl p-2.5 flex flex-col gap-1';
-          row.innerHTML = `
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5">
-                <span class="font-mono-num text-sm font-black ${isStored ? 'text-rose-200' : 'text-amber-200'}">${item.code}</span>
-                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-950/80 border border-slate-700 text-slate-300">${item.modeShort}</span>
-              </div>
-              <span class="font-mono-num text-[10px] font-bold text-cyan-300">${item.ecuId} • ${item.ecuName}</span>
-            </div>
-            <div class="text-[11px] text-slate-300 leading-snug">${item.desc}</div>
-          `;
-          list.appendChild(row);
+          if (!anyPositiveReply) {
+            this.scanState.status = 'no_reply';
+            this.scanState.counts = { '03': null, '07': null, '0A': null };
+          } else if (foundCodes.length === 0) {
+            this.scanState.status = 'clean';
+            this.scanState.counts = modeCounts;
+          } else {
+            this.scanState.status = 'faults';
+            this.scanState.counts = modeCounts;
+          }
+          showToast(
+            !anyPositiveReply
+              ? 'DTC Scan: No ECU replied (ensure car is in READY).'
+              : (foundCodes.length === 0 ? 'DTC Scan complete: 0 codes found.' : `DTC Scan complete: ${foundCodes.length} code(s) found.`)
+          );
+        } catch (err) {
+          this.scanState.status = 'error';
+          this.scanState.errorMsg = err.message;
+          debugLog('DTC SCAN ERR:', err.message);
+          showToast(`DTC scan error: ${err.message}`);
+        } finally {
+          // ALWAYS restore 7E4 BMS header & ISO-TP flow control before resuming live polling
+          if (bleManager.connected) {
+            try {
+              await bleManager.sendCommand('ATSH7E4', 1800);
+              await bleManager.sendCommand('ATFCSH7E4', 1800);
+              await bleManager.sendCommand('ATFCSD300000', 1800);
+              await bleManager.sendCommand('ATFCSM1', 1800);
+            } catch (restoreErr) {
+              debugLog('DTC RESTORE ERR:', restoreErr.message);
+            }
+          }
+          this.scanState.scanning = false;
+          this.updateBadgeUI();
+          this.renderModalUI();
+          if (wasPolling && bleManager.connected && !appState.mockMode) {
+            startLivePolling();
+          }
         }
       },
 
       buildTextReport() {
         const st = this.scanState;
         const lines = [
-          `IONIQ EV Read-Only DTC Report (${st.isMock ? 'MOCK DEMO' : 'LIVE CAR'})`,
-          `Status: ${st.status.toUpperCase()} | Time: ${st.timestamp || 'N/A'}`,
-          `Scope: ${this.scope} | ECUs: ${st.respondingEcus.join(', ') || 'None'}`,
-          `Modes — 03(Stored): ${st.modes['03'] ?? '—'} | 07(Pending): ${st.modes['07'] ?? '—'} | 0A(Perm): ${st.modes['0A'] ?? '—'}`
+          `IONIQ EV Read-Only DTC Report (${st.isMock ? 'MOCK SIM' : 'LIVE CAR'})`,
+          `Status: ${st.status.toUpperCase()} | Time: ${st.timestamp || 'Not scanned'}`,
+          `Scope: ${st.scope} | ECUs: ${st.ecusReplied.length ? st.ecusReplied.join(', ') : 'None'}`,
+          `Modes — 03(Stored): ${st.counts['03'] ?? '—'} | 07(Pending): ${st.counts['07'] ?? '—'} | 0A(Perm): ${st.counts['0A'] ?? '—'}`
         ];
         if (st.codes.length) {
           lines.push('--- Codes ---');
-          st.codes.forEach(c => lines.push(`${c.code} [${c.modeShort}] (${c.ecuId} ${c.ecuName}) — ${c.desc}`));
+          for (const c of st.codes) {
+            lines.push(`${c.code} [${c.modeLabel}] (${c.ecuId} ${c.ecuName}) — ${c.description}`);
+          }
+        } else if (st.status === 'clean') {
+          lines.push('No stored, pending, or permanent fault codes reported.');
         }
         return lines.join('\n');
+      },
+
+      updateBadgeUI() {
+        const card = document.getElementById('card-dtc');
+        const val  = document.getElementById('val-dtc-badge');
+        const dot  = document.getElementById('dtc-dot');
+        if (!card || !val || !dot) return;
+
+        const st = this.scanState;
+        if (st.scanning) {
+          val.textContent = 'SCANNING…';
+          val.className = 'font-mono-num text-[11px] sm:text-xs font-extrabold text-cyan-300 leading-tight truncate';
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shrink-0';
+          applyHealthCardStyle(card, null);
+        } else if (st.status === 'clean') {
+          val.textContent = st.isMock ? '0 OK (SIM)' : '0 OK';
+          val.className = 'font-mono-num text-[11px] sm:text-xs font-extrabold text-emerald-300 leading-tight truncate';
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+          applyHealthCardStyle(card, 'good');
+        } else if (st.status === 'faults') {
+          const n = st.codes.length;
+          val.textContent = `${n} CODE${n === 1 ? '' : 'S'}${st.isMock ? ' (SIM)' : ''}`;
+          val.className = 'font-mono-num text-[11px] sm:text-xs font-extrabold text-amber-300 leading-tight truncate';
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
+          applyHealthCardStyle(card, 'warn');
+        } else if (st.status === 'no_reply' || st.status === 'error') {
+          val.textContent = 'NO REPLY';
+          val.className = 'font-mono-num text-[11px] sm:text-xs font-extrabold text-rose-300 leading-tight truncate';
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0';
+          applyHealthCardStyle(card, 'danger');
+        } else {
+          val.textContent = 'NOT READ';
+          val.className = 'font-mono-num text-[11px] sm:text-xs font-extrabold text-slate-300 leading-tight truncate';
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0';
+          applyHealthCardStyle(card, null);
+        }
+      },
+
+      renderModalUI() {
+        const st = this.scanState;
+        const btnAll  = document.getElementById('btn-dtc-scope-all');
+        const btnBms  = document.getElementById('btn-dtc-scope-bms');
+        const btnScan = document.getElementById('btn-dtc-scan');
+        const mockBox = document.getElementById('dtc-mock-controls');
+        const c03     = document.getElementById('dtc-count-03');
+        const c07     = document.getElementById('dtc-count-07');
+        const c0A     = document.getElementById('dtc-count-0A');
+        const pill    = document.getElementById('dtc-status-pill');
+        const msg     = document.getElementById('dtc-status-msg');
+        const meta    = document.getElementById('dtc-status-meta');
+        const list    = document.getElementById('dtc-results-list');
+
+        if (btnAll && btnBms) {
+          const allActive = st.scope === '7DF';
+          btnAll.className = allActive
+            ? 'px-2.5 py-1 rounded-lg border bg-cyan-500/20 border-cyan-400 text-cyan-200 text-[10px] font-extrabold transition'
+            : 'px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-950/60 text-slate-400 text-[10px] font-bold transition';
+          btnBms.className = !allActive
+            ? 'px-2.5 py-1 rounded-lg border bg-cyan-500/20 border-cyan-400 text-cyan-200 text-[10px] font-extrabold transition'
+            : 'px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-950/60 text-slate-400 text-[10px] font-bold transition';
+        }
+
+        if (mockBox) mockBox.classList.toggle('hidden', !appState.mockMode);
+
+        if (btnScan) {
+          btnScan.disabled = st.scanning || appState.mockMode || !bleManager.connected;
+          btnScan.textContent = st.scanning
+            ? '⏳ Scanning Read-Only Modes 03 / 07 / 0A…'
+            : (appState.mockMode
+              ? '🔍 Switch Mock OFF & Connect BLE to Scan Car'
+              : (bleManager.connected ? '🔍 Scan Live Car (03 / 07 / 0A)' : '🔍 Connect BLE Adapter to Scan Car'));
+        }
+
+        if (c03) c03.textContent = st.counts['03'] !== null ? String(st.counts['03']) : '—';
+        if (c07) c07.textContent = st.counts['07'] !== null ? String(st.counts['07']) : '—';
+        if (c0A) c0A.textContent = st.counts['0A'] !== null ? String(st.counts['0A']) : '—';
+
+        if (pill && msg && meta) {
+          if (st.scanning) {
+            pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/60 text-cyan-200 text-xs font-bold mb-1.5';
+            pill.innerHTML = '<span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>SCANNING…';
+            msg.textContent = `Querying ${st.scope === '7DF' ? 'All ECUs (7DF)' : 'BMS Only (7E4)'} for read-only Modes 03, 07, and 0A…`;
+            meta.textContent = 'Live polling paused cleanly during scan.';
+          } else if (st.status === 'clean') {
+            pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/60 text-emerald-200 text-xs font-bold mb-1.5';
+            pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span>0 CODES — OK${st.isMock ? ' (SIM)' : ''}`;
+            msg.textContent = 'All responding ECUs reported zero stored, pending, or permanent fault codes.';
+            meta.textContent = `Scanned ${st.timestamp} • Scope ${st.scope} • ECUs: ${st.ecusReplied.join(', ')}`;
+          } else if (st.status === 'faults') {
+            pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs font-bold mb-1.5';
+            pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span>${st.codes.length} FAULT CODE${st.codes.length === 1 ? '' : 'S'}${st.isMock ? ' (SIM)' : ''}`;
+            msg.textContent = 'Read-only fault codes reported below (clear commands are permanently disabled).';
+            meta.textContent = `Scanned ${st.timestamp} • Scope ${st.scope} • ECUs: ${st.ecusReplied.join(', ')}`;
+          } else if (st.status === 'no_reply') {
+            pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/60 text-rose-200 text-xs font-bold mb-1.5';
+            pill.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-400"></span>NO REPLY';
+            msg.textContent = 'No ECU returned a positive 43/47/4A response. Ensure the car is in READY mode and try All ECUs (7DF).';
+            meta.textContent = `Attempted ${st.timestamp} • Scope ${st.scope}`;
+          } else if (st.status === 'error') {
+            pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/60 text-rose-200 text-xs font-bold mb-1.5';
+            pill.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-400"></span>SCAN ERROR';
+            msg.textContent = st.errorMsg || 'Unexpected error during DTC scan.';
+            meta.textContent = '';
+          } else {
+            pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold mb-1.5';
+            pill.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span>NOT READ';
+            msg.textContent = 'No DTC scan has been run yet. Connect BLE in READY mode and tap Scan.';
+            meta.textContent = '';
+          }
+        }
+
+        if (list) {
+          list.innerHTML = '';
+          for (const item of st.codes) {
+            const row = document.createElement('div');
+            const badgeCls = item.mode === '03'
+              ? 'bg-rose-500/20 border-rose-400/50 text-rose-200'
+              : (item.mode === '07'
+                ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
+                : 'bg-purple-500/20 border-purple-400/50 text-purple-200');
+            row.className = 'bg-slate-900/95 border border-slate-700/80 rounded-xl p-2.5';
+            row.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono-num text-sm font-black text-white">${item.code}</span>
+                  <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${badgeCls}">${item.modeLabel}</span>
+                </div>
+                <span class="font-mono-num text-[10px] font-bold text-cyan-300">${item.ecuId} • ${item.ecuName}</span>
+              </div>
+              <p class="text-[11px] text-slate-300 mt-1 leading-snug">${item.description}</p>
+            `;
+            list.appendChild(row);
+          }
+        }
       }
     };
 
     // =========================================================
-    // 6. SAFE TORQUE MATH ENGINE (STRICT REGEX GUARD)
+    // 6. TORQUE PRO EQUATION MATH ENGINE (SAFE RECURSIVE PARSER)
+    //    Supports: a..z, aa..bc, Signed(X), < (bitshift), + - * / ()
     // =========================================================
     const TorqueMathEngine = {
-      letterToIndex(varName) {
-        const s = varName.toLowerCase();
+      varToIndex(name) {
+        const s = name.toLowerCase();
         if (s.length === 1) return s.charCodeAt(0) - 97;
         if (s.length === 2) return (s.charCodeAt(0) - 96) * 26 + (s.charCodeAt(1) - 97);
         return -1;
       },
 
-      evaluate(equation, dataBytes) {
-        if (!equation || !Array.isArray(dataBytes)) return null;
-        let expr = equation.replace(/(?<![<])<(?![<=])/g, '<<');
+      signedByte(val) {
+        return val > 127 ? val - 256 : val;
+      },
 
-        expr = expr.replace(/\b(?!Signed\b)([a-zA-Z]{1,2})\b/g, (match) => {
-          const idx = this.letterToIndex(match);
-          if (idx < 0 || idx >= dataBytes.length) return 'NaN';
-          return String(dataBytes[idx]);
-        });
-
-        // Strict safety guard before Function()
-        if (!/^(Signed|[\d\s()+\-*\/.<>&|])*$/.test(expr)) return null;
-
-        try {
-          const Signed = (v) => (v > 127 ? v - 256 : v);
-          const val = Function('Signed', `"use strict"; return (${expr});`)(Signed);
-          return (typeof val === 'number' && Number.isFinite(val)) ? val : null;
-        } catch {
-          return null;
+      tokenize(expr) {
+        const tokens = [];
+        let i = 0;
+        while (i < expr.length) {
+          const ch = expr[i];
+          if (/\s/.test(ch)) { i++; continue; }
+          if ('+-*/()<>'.includes(ch)) {
+            tokens.push({ type: 'op', value: ch });
+            i++;
+          } else if (/[0-9.]/.test(ch)) {
+            let num = '';
+            while (i < expr.length && /[0-9.]/.test(expr[i])) num += expr[i++];
+            tokens.push({ type: 'num', value: parseFloat(num) });
+          } else if (/[a-zA-Z]/.test(ch)) {
+            let id = '';
+            while (i < expr.length && /[a-zA-Z]/.test(expr[i])) id += expr[i++];
+            tokens.push({ type: 'id', value: id });
+          } else {
+            return null;
+          }
         }
+        return tokens;
+      },
+
+      evaluate(equation, dataBytes) {
+        if (!equation || !Array.isArray(dataBytes) || !dataBytes.length) return null;
+        const tokens = this.tokenize(equation);
+        if (!tokens || !tokens.length) return null;
+
+        let pos = 0;
+        let invalid = false;
+
+        const peek = () => tokens[pos];
+        const next = () => tokens[pos++];
+
+        const parseExpr = () => {
+          let left = parseTerm();
+          while (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+            const op = next().value;
+            const right = parseTerm();
+            left = op === '+' ? left + right : left - right;
+          }
+          return left;
+        };
+
+        const parseTerm = () => {
+          let left = parseShift();
+          while (peek() && peek().type === 'op' && (peek().value === '*' || peek().value === '/')) {
+            const op = next().value;
+            const right = parseShift();
+            if (op === '/' && right === 0) { invalid = true; return 0; }
+            left = op === '*' ? left * right : left / right;
+          }
+          return left;
+        };
+
+        const parseShift = () => {
+          let left = parseUnary();
+          while (peek() && peek().type === 'op' && (peek().value === '<' || peek().value === '>')) {
+            const op = next().value;
+            const right = parseUnary();
+            // Use Math.pow(2, n) instead of << to avoid signed 32-bit overflow on 24-bit shifts
+            left = op === '<' ? left * Math.pow(2, right) : Math.floor(left / Math.pow(2, right));
+          }
+          return left;
+        };
+
+        const parseUnary = () => {
+          if (peek() && peek().type === 'op' && peek().value === '-') {
+            next();
+            return -parseUnary();
+          }
+          return parsePrimary();
+        };
+
+        const parsePrimary = () => {
+          const tok = next();
+          if (!tok) { invalid = true; return 0; }
+          if (tok.type === 'num') return tok.value;
+          if (tok.type === 'op' && tok.value === '(') {
+            const v = parseExpr();
+            if (!peek() || peek().value !== ')') { invalid = true; return 0; }
+            next();
+            return v;
+          }
+          if (tok.type === 'id') {
+            if (tok.value.toLowerCase() === 'signed' && peek() && peek().value === '(') {
+              next(); // consume '('
+              const inner = parseExpr();
+              if (!peek() || peek().value !== ')') { invalid = true; return 0; }
+              next(); // consume ')'
+              return this.signedByte(inner);
+            }
+            const idx = this.varToIndex(tok.value);
+            if (idx < 0 || idx >= dataBytes.length) {
+              invalid = true;
+              return 0;
+            }
+            return dataBytes[idx];
+          }
+          invalid = true;
+          return 0;
+        };
+
+        const result = parseExpr();
+        if (invalid || pos !== tokens.length || !Number.isFinite(result)) return null;
+        return result;
       }
     };
 
     // =========================================================
-    // 7. LIVE TRIP EFFICIENCY & REGEN TRACKER (REAL BLE + GPS + RPM)
+    // 7. LIVE TRIP COMPUTER (GPS DISTANCE + 7E4 POWER / REGEN)
     // =========================================================
     const LiveTripTracker = {
-      effMode: 'live',
+      effMode: 'live',     // 'live' (smoothed instant) or 'trip' (cumulative trip avg)
       tripMiles: 0,
-      dischargeKwh: 0,
-      regenKwh: 0,
-      hasPowerSample: false,
-      emaInstEff: null,
-      lastPollTs: null,
+      tripNetKwh: 0,
+      tripRegenKwh: 0,
       lastGpsFix: null,
-      startCec: null,
-      startCed: null,
+      lastPollTs: null,
+      emaEff: null,
 
-      reset() {
-        this.tripMiles = 0;
-        this.dischargeKwh = 0;
-        this.regenKwh = 0;
-        this.hasPowerSample = false;
-        this.emaInstEff = null;
-        this.lastPollTs = null;
-        this.lastGpsFix = null;
-        this.startCec = null;
-        this.startCed = null;
-        appState.liveData.efficiency = null;
-        appState.liveData.regenHarvestKwh = null;
+      haversineMiles(lat1, lon1, lat2, lon2) {
+        const R = 3958.7613;
+        const toRad = d => (d * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2
+          + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      },
+
+      onGpsFix(pos) {
+        if (appState.mockMode) return;
+        const { latitude, longitude, accuracy } = pos.coords;
+        if (typeof accuracy === 'number' && accuracy > 60) return;
+
+        const now = Date.now();
+        if (this.lastGpsFix) {
+          const dtSec = (now - this.lastGpsFix.ts) / 1000;
+          if (dtSec > 0 && dtSec < 15) {
+            const distMi = this.haversineMiles(this.lastGpsFix.lat, this.lastGpsFix.lon, latitude, longitude);
+            // Ignore GPS jitter (< 4 m) and impossible jumps (> 130 mph)
+            const impliedMph = (distMi / dtSec) * 3600;
+            if (distMi >= 0.0025 && impliedMph <= 130) {
+              this.tripMiles += distMi;
+            }
+          }
+        }
+        this.lastGpsFix = { lat: latitude, lon: longitude, ts: now };
         this.updateModalSummary();
-        renderCurrent();
+      },
+
+      onLivePowerSample(liveKw, nowTs, cec, ced, motorRpm) {
+        if (appState.mockMode) return;
+        const gpsStatus = getGpsStatus();
+        const isMoving = typeof motorRpm === 'number'
+          ? Math.abs(motorRpm) > 5
+          : (gpsStatus === 'live' && typeof appState.liveGpsMph === 'number' && appState.liveGpsMph > 1.5);
+
+        if (this.lastPollTs !== null) {
+          const dtHr = (nowTs - this.lastPollTs) / 3600000;
+          if (dtHr > 0 && dtHr < 0.02) {
+            // Only accumulate trip energy & regen when driving (exclude parked charging via 0 RPM check)
+            const isParkedCharging = !isMoving && liveKw < -1.2;
+            if (!isParkedCharging) {
+              this.tripNetKwh += liveKw * dtHr;
+              if (liveKw < -0.25 && isMoving) {
+                this.tripRegenKwh += Math.abs(liveKw) * dtHr;
+              }
+            }
+          }
+        }
+        this.lastPollTs = nowTs;
+        appState.liveData.regenHarvestKwh = this.tripRegenKwh;
+
+        // Instantaneous smoothed mi/kWh when moving with live GPS speed
+        if (gpsStatus === 'live' && typeof appState.liveGpsMph === 'number' && appState.liveGpsMph >= 2.0) {
+          let instEff = null;
+          if (liveKw > 0.35) {
+            instEff = Math.min(9.9, appState.liveGpsMph / liveKw);
+          } else if (liveKw <= 0.35) {
+            instEff = 9.0; // coasting or regenerating
+          }
+          if (instEff !== null) {
+            this.emaEff = this.emaEff === null ? instEff : (this.emaEff * 0.72 + instEff * 0.28);
+          }
+        } else if (!isMoving) {
+          this.emaEff = null;
+        }
+
+        appState.liveData.efficiency = this.effMode === 'trip' ? this.getTripAverage() : this.emaEff;
+        this.updateModalSummary();
+      },
+
+      getTripAverage() {
+        if (this.tripMiles < 0.1 || this.tripNetKwh <= 0.02) return null;
+        return Math.min(9.9, Math.max(0.5, this.tripMiles / this.tripNetKwh));
       },
 
       toggleMode() {
         this.effMode = this.effMode === 'live' ? 'trip' : 'live';
         if (!appState.mockMode) {
-          appState.liveData.efficiency = this.getDisplayedEfficiency();
+          appState.liveData.efficiency = this.effMode === 'trip' ? this.getTripAverage() : this.emaEff;
         }
         renderCurrent();
-        showToast(this.effMode === 'live' ? 'Efficiency: Live Instant (mi/kWh)' : 'Efficiency: Trip Average (mi/kWh)');
+        showToast(this.effMode === 'trip' ? 'Efficiency: Trip Average (mi/kWh)' : 'Efficiency: Live Instant (mi/kWh)');
       },
 
-      haversineMiles(lat1, lon1, lat2, lon2) {
-        const R = 3958.7613;
-        const toRad = (deg) => deg * (Math.PI / 180);
-        const dLat = toRad(lat2 - lat1);
-        const dLon = toRad(lon2 - lon1);
-        const a = Math.sin(dLat / 2) ** 2 +
-                  Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      },
-
-      onGpsFix(pos) {
-        const { latitude, longitude, accuracy, speed } = pos.coords;
-        const ts = pos.timestamp || Date.now();
-        const mph = (typeof speed === 'number' && Number.isFinite(speed) && speed >= 0) ? speed * 2.23694 : null;
-
-        if (appState.mockMode || !bleManager.connected) {
-          this.lastGpsFix = null;
-          this.updateModalSummary();
-          return;
-        }
-
-        if (typeof accuracy === 'number' && accuracy > 50) {
-          return;
-        }
-
-        if (!this.lastGpsFix) {
-          this.lastGpsFix = { lat: latitude, lon: longitude, ts };
-        } else {
-          const dtSec = (ts - this.lastGpsFix.ts) / 1000;
-          if (dtSec > 15) {
-            this.lastGpsFix = { lat: latitude, lon: longitude, ts };
-          } else if (dtSec > 0) {
-            const distMi = this.haversineMiles(this.lastGpsFix.lat, this.lastGpsFix.lon, latitude, longitude);
-            const maxPlausibleMi = (130 / 3600) * dtSec + 0.02;
-            if (distMi > maxPlausibleMi) {
-              this.lastGpsFix = { lat: latitude, lon: longitude, ts };
-            } else {
-              const movingEnough = mph !== null ? (mph >= 1.5 || distMi >= 0.012) : (distMi >= 0.012);
-              if (distMi >= 0.003 && movingEnough) {
-                this.tripMiles += distMi;
-                this.lastGpsFix = { lat: latitude, lon: longitude, ts };
-              }
-            }
-          }
-        }
-
-        appState.liveData.efficiency = this.getDisplayedEfficiency();
+      reset() {
+        this.tripMiles = 0;
+        this.tripNetKwh = 0;
+        this.tripRegenKwh = 0;
+        this.emaEff = null;
+        this.lastGpsFix = null;
+        this.lastPollTs = null;
+        appState.liveData.regenHarvestKwh = 0;
+        appState.liveData.efficiency = null;
         this.updateModalSummary();
-      },
-
-      onLivePowerSample(liveKw, nowMs, cec, ced, motorRpm) {
-        if (typeof liveKw !== 'number' || !Number.isFinite(liveKw)) return;
-
-        if (this.startCec === null && typeof cec === 'number') this.startCec = cec;
-        if (this.startCed === null && typeof ced === 'number') this.startCed = ced;
-
-        this.hasPowerSample = true;
-
-        // Add trip energy ONLY while GPS is live so energy and miles cover the same period
-        const gpsLive = getGpsStatus() === 'live';
-        if (!gpsLive) {
-          this.lastPollTs = null;
-          appState.liveData.regenHarvestKwh = this.regenKwh;
-          appState.liveData.efficiency = null;
-          this.updateModalSummary();
-          return;
-        }
-
-        if (this.lastPollTs !== null) {
-          const dtSec = (nowMs - this.lastPollTs) / 1000;
-          if (dtSec > 0 && dtSec <= 6.0) {
-            const kwhDelta = Math.abs(liveKw) * (dtSec / 3600);
-            if (liveKw > 0.05) {
-              this.dischargeKwh += kwhDelta;
-            } else if (liveKw < -0.15) {
-              // Exclude parked AC/DC charging from regen using car Motor RPM when available, else GPS speed
-              const isMoving = (typeof motorRpm === 'number')
-                ? (Math.abs(motorRpm) > 10)
-                : (typeof appState.liveGpsMph === 'number' && appState.liveGpsMph > 0);
-              if (isMoving) {
-                this.regenKwh += kwhDelta;
-              }
-            }
-          }
-        }
-        this.lastPollTs = nowMs;
-
-        if (typeof appState.liveGpsMph === 'number' && appState.liveGpsMph >= 3) {
-          const rawInst = liveKw <= 0.4 ? 8.5 : Math.min(9.9, appState.liveGpsMph / liveKw);
-          this.emaInstEff = this.emaInstEff === null
-            ? rawInst
-            : (this.emaInstEff * 0.68 + rawInst * 0.32);
-        }
-
-        appState.liveData.regenHarvestKwh = this.regenKwh;
-        appState.liveData.efficiency = this.getDisplayedEfficiency();
-        this.updateModalSummary();
-      },
-
-      getTripAverage() {
-        const netKwh = this.dischargeKwh - this.regenKwh;
-        if (this.tripMiles >= 0.05 && netKwh >= 0.01) {
-          return Math.min(9.9, Math.max(0.1, this.tripMiles / netKwh));
-        }
-        return null;
-      },
-
-      getDisplayedEfficiency() {
-        if (!this.hasPowerSample || getGpsStatus() !== 'live') return null;
-        const tripAvg = this.getTripAverage();
-        if (this.effMode === 'trip') return tripAvg;
-        if (typeof appState.liveGpsMph === 'number' && appState.liveGpsMph >= 3 && this.emaInstEff !== null) {
-          return this.emaInstEff;
-        }
-        return tripAvg;
+        renderCurrent();
       },
 
       updateModalSummary() {
         const el = document.getElementById('trip-summary-label');
         if (!el) return;
-        const netKwh = Math.max(0, this.dischargeKwh - this.regenKwh);
-        el.textContent = `${this.tripMiles.toFixed(2)} mi • Net ${netKwh.toFixed(2)} kWh • Regen ${this.regenKwh.toFixed(2)} kWh`;
+        const avg = this.getTripAverage();
+        const avgStr = avg !== null ? ` • Avg ${avg.toFixed(1)} mi/kWh` : '';
+        el.textContent = `${this.tripMiles.toFixed(2)} mi • Net ${this.tripNetKwh.toFixed(2)} kWh • Regen ${this.tripRegenKwh.toFixed(2)} kWh${avgStr}`;
       }
     };
 
     // =========================================================
-    // 7B. 38 kWh IONIQ CHARGE CURVE & LIVE DC SESSION LOGGER
+    // 7B. 38 kWh DC CHARGE CURVE TRACKER (ACTUAL VS. PREDICTED)
     // =========================================================
     const ChargeCurveTracker = {
-      DC_CHARGE_MIN_KW: 8.0, // Excludes AC charging (typically <= 7.2 kW)
+      DC_CHARGE_MIN_KW: 8.0,
+      // Documented 38.3 kWh Ioniq Electric optimal (25–35°C) DC charge curve [soc%, kW]
       OPTIMAL_CURVE: [
-        [0, 44.0], [56, 44.0], [58, 38.0], [67, 37.5],
-        [69, 24.0], [74, 23.0], [76, 14.0], [79, 13.0],
-        [81, 7.5],  [89, 7.0],  [91, 3.8],  [100, 2.5]
+        [0, 44], [10, 44], [25, 44], [45, 44], [58, 44],
+        [63, 39], [68, 36], [72, 24], [76, 20], [80, 14],
+        [85, 11], [90, 8], [95, 5], [100, 2]
       ],
       actualPoints: [],
 
-      getTempFactor(tempMin) {
+      getThermalFactor(tempMin) {
         if (typeof tempMin !== 'number' || Number.isNaN(tempMin)) return 1.0;
-        if (tempMin < 5)   return 0.48;
-        if (tempMin < 10)  return 0.57;
-        if (tempMin < 15)  return 0.68;
-        if (tempMin < 20)  return 0.80;
-        if (tempMin < 25)  return 0.92;
+        if (tempMin < 5)  return 0.50;
+        if (tempMin < 10) return 0.60;
+        if (tempMin < 15) return 0.74;
+        if (tempMin < 20) return 0.86;
+        if (tempMin < 25) return 0.94;
         if (tempMin <= 35) return 1.00;
         if (tempMin <= 40) return 0.84;
-        return 0.55;
-      },
-
-      getOptimalKw(soc) {
-        const s = Math.min(100, Math.max(0, soc));
-        const pts = this.OPTIMAL_CURVE;
-        for (let i = 0; i < pts.length - 1; i++) {
-          const [x0, y0] = pts[i];
-          const [x1, y1] = pts[i + 1];
-          if (s >= x0 && s <= x1) {
-            const t = x1 === x0 ? 0 : (s - x0) / (x1 - x0);
-            return y0 + (y1 - y0) * t;
-          }
-        }
-        return pts[pts.length - 1][1];
+        return 0.68;
       },
 
       getPredictedKw(soc, tempMin) {
-        return this.getOptimalKw(soc) * this.getTempFactor(tempMin);
+        const s = Math.min(100, Math.max(0, soc));
+        const pts = this.OPTIMAL_CURVE;
+        let baseKw = pts[pts.length - 1][1];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [s0, k0] = pts[i];
+          const [s1, k1] = pts[i + 1];
+          if (s >= s0 && s <= s1) {
+            const frac = (s - s0) / (s1 - s0);
+            baseKw = k0 + frac * (k1 - k0);
+            break;
+          }
+        }
+        return baseKw * this.getThermalFactor(tempMin);
       },
 
       estimateMinutesTo80(soc, tempMin) {
-        if (typeof soc !== 'number' || soc >= 80) return 0;
-        let totalHours = 0;
-        const step = 1;
-        const usableKwhPerPct = 38.3 / 100;
-        for (let p = soc; p < 80; p += step) {
-          const slice = Math.min(step, 80 - p);
-          const kw = Math.max(3, this.getPredictedKw(p + slice / 2, tempMin));
-          totalHours += (slice * usableKwhPerPct) / kw;
+        if (soc >= 80) return 0;
+        const step = 2;
+        let totalHrs = 0;
+        for (let s = soc; s < 80; s += step) {
+          const nextS = Math.min(80, s + step);
+          const midS = (s + nextS) / 2;
+          const kwhStep = ((nextS - s) / 100) * 38.3;
+          const kw = Math.max(4, this.getPredictedKw(midS, tempMin));
+          totalHrs += kwhStep / kw;
         }
-        return Math.round(totalHours * 60);
+        return Math.max(1, Math.round(totalHrs * 60));
+      },
+
+      toSvgCoords(soc, kw) {
+        const s = Math.min(100, Math.max(0, soc));
+        const k = Math.min(45, Math.max(0, kw));
+        const x = 32 + (s / 100) * (306 - 32);
+        const y = 104 - (k / 45) * (104 - 14);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
       },
 
       recordSample(soc, liveKw, isConfirmedParked) {
-        if (typeof soc !== 'number' || typeof liveKw !== 'number') return;
-        const chargeKw = -liveKw;
-        if (!isConfirmedParked || chargeKw < this.DC_CHARGE_MIN_KW) return;
+        if (!isConfirmedParked || typeof soc !== 'number' || typeof liveKw !== 'number') return;
+        const chgKw = -liveKw;
+        if (chgKw < this.DC_CHARGE_MIN_KW) return;
 
-        const roundedSoc = Math.round(soc);
-        const existing = this.actualPoints.find(pt => pt.soc === roundedSoc);
-        if (existing) {
-          existing.kw = +(existing.kw * 0.65 + chargeKw * 0.35).toFixed(1);
-        } else {
-          this.actualPoints.push({ soc: roundedSoc, kw: +chargeKw.toFixed(1) });
-          this.actualPoints.sort((a, b) => a.soc - b.soc);
+        const roundedSoc = Math.round(soc * 2) / 2; // 0.5% SoC bins
+        const last = this.actualPoints[this.actualPoints.length - 1];
+        if (last && Math.abs(last.soc - roundedSoc) < 0.49) {
+          last.kw = last.kw * 0.6 + chgKw * 0.4;
+        } else if (!last || roundedSoc >= last.soc) {
+          this.actualPoints.push({ soc: roundedSoc, kw: chgKw });
+          if (this.actualPoints.length > 220) this.actualPoints.shift();
         }
       },
 
       clear() {
         this.actualPoints = [];
         updateChargeCurveModal();
+      }
+    };
+
+    // =========================================================
+    // 7C. REAL-WORLD RANGE ESTIMATOR (38.3 kWh PACK + SOH)
+    // =========================================================
+    const RangeEstimator = {
+      USABLE_NEW_KWH: 38.3,
+      STORAGE_KEY: 'ioniq_range_baseline_eff',
+      baselineEff: 4.2,
+
+      load() {
+        try {
+          const saved = parseFloat(localStorage.getItem(this.STORAGE_KEY));
+          if (Number.isFinite(saved) && saved >= 2.0 && saved <= 7.0) {
+            this.baselineEff = +saved.toFixed(1);
+          }
+        } catch {}
       },
 
-      toSvgCoords(soc, kw) {
-        const x = 32 + (Math.min(100, Math.max(0, soc)) / 100) * 274;
-        const y = 104 - (Math.min(45, Math.max(0, kw)) / 45) * 90;
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      setBaseline(val) {
+        const clamped = Math.min(7.0, Math.max(2.0, +val.toFixed(1)));
+        this.baselineEff = clamped;
+        try { localStorage.setItem(this.STORAGE_KEY, String(clamped)); } catch {}
+        renderCurrent();
+      },
+
+      compute(d, isMock = false) {
+        if (!d || typeof d.socDisplay !== 'number' || Number.isNaN(d.socDisplay)) {
+          return { totalMi: null, safeMi: null, kwhLeft: null, effUsed: null, source: 'WAIT' };
+        }
+        const soc = Math.min(100, Math.max(0, d.socDisplay));
+        const sohFactor = (typeof d.soh === 'number' && d.soh >= 50 && d.soh <= 100) ? (d.soh / 100) : 1.0;
+        const kwhLeft = this.USABLE_NEW_KWH * sohFactor * (soc / 100);
+        const safeKwhLeft = Math.max(0, this.USABLE_NEW_KWH * sohFactor * (Math.max(0, soc - 10) / 100));
+
+        let effUsed = this.baselineEff;
+        let source = 'EST';
+
+        if (isMock) {
+          const simEff = typeof d.tripEfficiency === 'number' ? d.tripEfficiency : (typeof d.efficiency === 'number' && d.efficiency > 1 ? d.efficiency : this.baselineEff);
+          effUsed = Math.min(7.0, Math.max(1.8, simEff));
+          source = 'SIM';
+        } else {
+          const tripAvg = LiveTripTracker.getTripAverage();
+          if (LiveTripTracker.tripMiles >= 0.5 && typeof tripAvg === 'number') {
+            effUsed = Math.min(7.0, Math.max(1.8, tripAvg));
+            source = 'TRIP';
+          } else {
+            effUsed = this.baselineEff;
+            source = 'EST';
+          }
+        }
+
+        return {
+          totalMi: Math.round(kwhLeft * effUsed),
+          safeMi: Math.round(safeKwhLeft * effUsed),
+          kwhLeft,
+          effUsed,
+          source
+        };
+      }
+    };
+
+    // =========================================================
+    // 7D. ABRP LIVE TELEMETRY MANAGER (API v1: tlm/send + get_next_charge)
+    //     Strictly Live BLE only for auto-push; never auto-sends Mock data
+    // =========================================================
+    const ABRP_STORAGE_KEYS = {
+      ENABLED: 'ioniq_abrp_enabled',
+      TOKEN: 'ioniq_abrp_token',
+      APIKEY: 'ioniq_abrp_apikey',
+      MODEL: 'ioniq_abrp_car_model',
+      INTERVAL: 'ioniq_abrp_interval'
+    };
+
+    const ABRPManager = {
+      BASE_URL: 'https://api.iternio.com/1',
+      enabled: false,
+      token: '',
+      apiKey: '',
+      carModel: '',
+      intervalSec: 5,
+      inFlight: false,
+      lastPushTs: 0,
+      lastGoalCheckTs: 0,
+      pushCount: 0,
+      lastStatus: 'idle', // 'idle' | 'ok' | 'error'
+      lastStatusText: 'Disabled • Not streaming',
+      nextChargeGoal: null,
+
+      loadConfig() {
+        try {
+          this.enabled = localStorage.getItem(ABRP_STORAGE_KEYS.ENABLED) === 'true';
+          this.token = localStorage.getItem(ABRP_STORAGE_KEYS.TOKEN) || '';
+          this.apiKey = localStorage.getItem(ABRP_STORAGE_KEYS.APIKEY) || '';
+          this.carModel = localStorage.getItem(ABRP_STORAGE_KEYS.MODEL) || '';
+          const iv = parseInt(localStorage.getItem(ABRP_STORAGE_KEYS.INTERVAL) || '5', 10);
+          this.intervalSec = [5, 10, 15].includes(iv) ? iv : 5;
+        } catch {}
+        this.lastStatusText = this.enabled
+          ? (this.hasCredentials() ? 'Armed • Waiting for Live BLE' : 'Enabled • Add Token & API Key')
+          : 'Disabled • Not streaming';
+      },
+
+      saveConfig() {
+        try {
+          localStorage.setItem(ABRP_STORAGE_KEYS.ENABLED, this.enabled ? 'true' : 'false');
+          localStorage.setItem(ABRP_STORAGE_KEYS.TOKEN, this.token.trim());
+          localStorage.setItem(ABRP_STORAGE_KEYS.APIKEY, this.apiKey.trim());
+          localStorage.setItem(ABRP_STORAGE_KEYS.MODEL, this.carModel.trim());
+          localStorage.setItem(ABRP_STORAGE_KEYS.INTERVAL, String(this.intervalSec));
+        } catch {}
+        this.updateHudDot();
+        this.renderModalUI();
+      },
+
+      hasCredentials() {
+        return Boolean(this.token.trim() && this.apiKey.trim());
+      },
+
+      buildPayload(d, isMock = false) {
+        const hasVA = typeof d.battVolts === 'number' && typeof d.battCurrent === 'number';
+        const liveKw = hasVA ? (d.battVolts * d.battCurrent) / 1000 : null;
+        const gpsStatus = getGpsStatus();
+
+        const isParked = isMock
+          ? (d.motorRpm === 0 && d.speedMph === 0)
+          : (typeof d.motorRpm === 'number' ? Math.abs(d.motorRpm) <= 5 : (gpsStatus === 'live' && appState.liveGpsMph === 0));
+        const isCharging = (liveKw !== null && isParked && liveKw <= -1.2) ? 1 : 0;
+        const isDcfc = (isCharging === 1 && liveKw <= -ChargeCurveTracker.DC_CHARGE_MIN_KW) ? 1 : 0;
+
+        const tlm = {
+          utc: Math.floor(Date.now() / 1000),
+          is_charging: isCharging,
+          is_dcfc: isDcfc,
+          is_parked: isParked ? 1 : 0
+        };
+
+        if (typeof d.socDisplay === 'number') tlm.soc = +d.socDisplay.toFixed(1);
+        if (liveKw !== null) tlm.power = +liveKw.toFixed(2);
+        if (typeof d.soh === 'number') tlm.soh = +d.soh.toFixed(1);
+        if (typeof d.battTempMin === 'number') tlm.batt_temp = +d.battTempMin.toFixed(1);
+        if (typeof d.battVolts === 'number') tlm.voltage = +d.battVolts.toFixed(1);
+        if (typeof d.battCurrent === 'number') tlm.current = +d.battCurrent.toFixed(1);
+
+        if (!isMock && gpsStatus === 'live') {
+          if (typeof appState.liveGpsMph === 'number') {
+            tlm.speed = +(appState.liveGpsMph * 1.60934).toFixed(1);
+          }
+          if (appState.lastGpsCoords) {
+            tlm.lat = +appState.lastGpsCoords.lat.toFixed(6);
+            tlm.lon = +appState.lastGpsCoords.lon.toFixed(6);
+          }
+        } else if (isMock && typeof d.speedMph === 'number') {
+          tlm.speed = +(d.speedMph * 1.60934).toFixed(1);
+        }
+
+        if (this.carModel.trim()) {
+          tlm.car_model = this.carModel.trim();
+        }
+        return tlm;
+      },
+
+      async pushTelemetry(d, { isManualTest = false } = {}) {
+        if (this.inFlight) return;
+        if (!this.hasCredentials()) {
+          this.lastStatus = 'error';
+          this.lastStatusText = 'Missing User Token or API Key';
+          this.updateHudDot();
+          this.renderModalUI();
+          if (isManualTest) showToast('Enter both your ABRP User Token and API Key first.');
+          return;
+        }
+        if (!isManualTest && (appState.mockMode || !bleManager.connected || !appState.hasLiveReply)) {
+          return;
+        }
+
+        const tlm = this.buildPayload(d, appState.mockMode);
+        if (typeof tlm.soc !== 'number') {
+          if (isManualTest) showToast('No SOC value available yet to send.');
+          return;
+        }
+
+        this.inFlight = true;
+        this.lastPushTs = Date.now();
+        try {
+          const body = new URLSearchParams({
+            api_key: this.apiKey.trim(),
+            token: this.token.trim(),
+            tlm: JSON.stringify(tlm)
+          });
+          const res = await fetch(`${this.BASE_URL}/tlm/send`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: body.toString()
+          });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok || json.status !== 'ok') {
+            throw new Error(json.result || json.message || `HTTP ${res.status}`);
+          }
+
+          this.pushCount++;
+          const ts = new Date().toTimeString().slice(0, 8);
+          this.lastStatus = 'ok';
+          this.lastStatusText = `OK (${this.pushCount} sent • last ${ts})`;
+          debugLog('ABRP OK:', `Sent SOC ${tlm.soc}% | ${tlm.power ?? '—'} kW | chg=${tlm.is_charging}`);
+          if (isManualTest) showToast(`ABRP ping OK! (SOC ${tlm.soc}%)`);
+        } catch (err) {
+          this.lastStatus = 'error';
+          this.lastStatusText = `Error: ${err.message}`;
+          debugLog('ABRP ERR:', err.message);
+          if (isManualTest) showToast(`ABRP error: ${err.message}`);
+        } finally {
+          this.inFlight = false;
+          this.updateHudDot();
+          this.renderModalUI();
+        }
+      },
+
+      async fetchNextCharge({ notify = false } = {}) {
+        if (!this.hasCredentials()) {
+          if (notify) showToast('Enter both ABRP User Token and API Key first.');
+          return;
+        }
+        this.lastGoalCheckTs = Date.now();
+        try {
+          const qs = new URLSearchParams({
+            api_key: this.apiKey.trim(),
+            token: this.token.trim()
+          });
+          const res = await fetch(`${this.BASE_URL}/tlm/get_next_charge?${qs.toString()}`);
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok || json.status !== 'ok') {
+            throw new Error(json.result || `HTTP ${res.status}`);
+          }
+          const goal = json.result?.next_charge;
+          this.nextChargeGoal = (typeof goal === 'number' && Number.isFinite(goal) && goal > 0 && goal <= 100)
+            ? Math.round(goal)
+            : null;
+          debugLog('ABRP GOAL:', this.nextChargeGoal !== null ? `Next charge goal: ${this.nextChargeGoal}%` : 'No active charge goal');
+          if (notify) {
+            showToast(this.nextChargeGoal !== null ? `ABRP Charge Goal: ${this.nextChargeGoal}%` : 'No active ABRP charge goal right now.');
+          }
+        } catch (err) {
+          debugLog('ABRP GOAL ERR:', err.message);
+          if (notify) showToast(`ABRP goal check failed: ${err.message}`);
+        } finally {
+          this.renderModalUI();
+          const curveModal = document.getElementById('modal-curve');
+          if (curveModal && !curveModal.classList.contains('hidden')) {
+            updateChargeCurveModal();
+          }
+        }
+      },
+
+      maybeAutoPush(liveData) {
+        if (!this.enabled || !this.hasCredentials()) return;
+        if (appState.mockMode || !bleManager.connected || !appState.hasLiveReply) return;
+        const now = Date.now();
+        if ((now - this.lastPushTs) >= this.intervalSec * 1000) {
+          this.pushTelemetry(liveData, { isManualTest: false });
+        }
+        if ((now - this.lastGoalCheckTs) >= 30000) {
+          this.fetchNextCharge({ notify: false });
+        }
+      },
+
+      updateHudDot() {
+        const dot = document.getElementById('abrp-hud-dot');
+        if (!dot) return;
+        if (!this.enabled) {
+          dot.classList.add('hidden');
+          return;
+        }
+        dot.classList.remove('hidden');
+        if (this.lastStatus === 'error') {
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0';
+        } else if (this.lastStatus === 'ok' && !appState.mockMode && bleManager.connected) {
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shrink-0';
+        } else {
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0';
+        }
+      },
+
+      renderModalUI() {
+        const toggleBtn = document.getElementById('btn-abrp-toggle');
+        const statusEl = document.getElementById('abrp-status-line');
+        const goalEl = document.getElementById('abrp-next-charge-badge');
+        const baseEffEl = document.getElementById('val-base-eff');
+        const wazeLink = document.getElementById('link-open-waze-rapid');
+
+        if (baseEffEl) baseEffEl.textContent = `${RangeEstimator.baselineEff.toFixed(1)} mi/kWh`;
+
+        if (toggleBtn) {
+          toggleBtn.textContent = this.enabled ? 'ABRP: ON' : 'ABRP: OFF';
+          toggleBtn.className = this.enabled
+            ? 'px-2.5 py-1 rounded-lg bg-cyan-500/25 border border-cyan-400 text-cyan-200 text-[10px] font-extrabold shrink-0'
+            : 'px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-extrabold shrink-0';
+        }
+
+        if (statusEl) {
+          statusEl.textContent = this.lastStatusText;
+          statusEl.className = this.lastStatus === 'ok'
+            ? 'font-mono-num text-[11px] text-emerald-300 mt-0.5'
+            : (this.lastStatus === 'error'
+              ? 'font-mono-num text-[11px] text-rose-300 mt-0.5'
+              : 'font-mono-num text-[11px] text-slate-300 mt-0.5');
+        }
+
+        if (goalEl) {
+          goalEl.textContent = this.nextChargeGoal !== null
+            ? `Next Charge Goal: ${this.nextChargeGoal}%`
+            : 'Next Charge Goal: —';
+        }
+
+        if (wazeLink) {
+          wazeLink.href = (appState.lastGpsCoords && getGpsStatus() === 'live')
+            ? `https://waze.com/ul?ll=${appState.lastGpsCoords.lat.toFixed(5)},${appState.lastGpsCoords.lon.toFixed(5)}&q=EV%20rapid%20charger`
+            : 'https://waze.com/ul?q=EV%20rapid%20charger';
+        }
+
+        // Update Range metrics inside modal
+        const d = appState.mockMode ? appState.mockData : appState.liveData;
+        const r = RangeEstimator.compute(d, appState.mockMode);
+        const totEl = document.getElementById('range-modal-total');
+        const safeEl = document.getElementById('range-modal-safe');
+        const kwhEl = document.getElementById('range-modal-kwh');
+        const srcEl = document.getElementById('range-modal-source');
+
+        if (totEl) totEl.textContent = r.totalMi !== null ? `${r.totalMi} mi` : '— mi';
+        if (safeEl) safeEl.textContent = r.safeMi !== null ? `${r.safeMi} mi` : '— mi';
+        if (kwhEl) kwhEl.textContent = r.kwhLeft !== null ? `${r.kwhLeft.toFixed(1)} kWh` : '— kWh';
+        if (srcEl) {
+          srcEl.textContent = r.effUsed !== null ? `${r.source} • ${r.effUsed.toFixed(1)} mi/kWh` : 'WAIT';
+        }
       }
     };
 
@@ -2241,6 +2713,7 @@
       gpsStartedTs: null,
       lastGpsFixTs: null,
       liveGpsMph: null,
+      lastGpsCoords: null,
       hasLiveReply: false,
       liveStale: false,
       liveData: createEmptyLiveState(),
@@ -2826,6 +3299,30 @@
         document.getElementById('val-soc-bms').textContent  = typeof d.socBms === 'number' ? `${d.socBms.toFixed(1)}%` : '—';
         document.getElementById('val-soh').textContent      = typeof d.soh === 'number' ? `${d.soh.toFixed(1)}%` : '—';
 
+        // 7B. Real-World Remaining Range HUD Pill
+        const rangeInfo = RangeEstimator.compute(d, appState.mockMode);
+        const rangeHudEl = document.getElementById('val-range-hud');
+        const rangeKwhEl = document.getElementById('val-range-kwh');
+        const rangeBtnEl = document.getElementById('btn-range-abrp');
+        if (rangeHudEl && rangeBtnEl) {
+          if (rangeInfo.totalMi !== null) {
+            rangeHudEl.textContent = `${rangeInfo.totalMi} mi`;
+            if (rangeKwhEl) rangeKwhEl.textContent = `• ${rangeInfo.kwhLeft.toFixed(1)} kWh`;
+            if (rangeInfo.totalMi < 15) {
+              rangeBtnEl.className = 'px-1.5 sm:px-2 py-0.5 rounded-lg bg-rose-500/20 border border-rose-400/60 text-[9px] sm:text-[10px] font-mono-num font-extrabold text-rose-200 flex items-center gap-1 transition active:scale-95 min-w-0 shrink';
+            } else if (rangeInfo.totalMi < 30) {
+              rangeBtnEl.className = 'px-1.5 sm:px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/60 text-[9px] sm:text-[10px] font-mono-num font-extrabold text-amber-200 flex items-center gap-1 transition active:scale-95 min-w-0 shrink';
+            } else {
+              rangeBtnEl.className = 'px-1.5 sm:px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/45 hover:border-emerald-400 text-[9px] sm:text-[10px] font-mono-num font-extrabold text-emerald-200 flex items-center gap-1 transition active:scale-95 min-w-0 shrink';
+            }
+          } else {
+            rangeHudEl.textContent = '— mi';
+            if (rangeKwhEl) rangeKwhEl.textContent = '• — kWh';
+            rangeBtnEl.className = 'px-1.5 sm:px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-700 hover:border-emerald-400/70 text-[9px] sm:text-[10px] font-mono-num font-extrabold text-slate-300 flex items-center gap-1 transition active:scale-95 min-w-0 shrink';
+          }
+        }
+        ABRPManager.updateHudDot();
+
         // 8. Bottom Health Footer Cards
         document.getElementById('val-max-cell').textContent    = typeof d.maxCellV === 'number' ? `${d.maxCellV.toFixed(2)} V` : '—';
         document.getElementById('val-max-cell-no').textContent = typeof d.maxCellNo === 'number' ? `#${Math.round(d.maxCellNo)}` : '#—';
@@ -2858,6 +3355,12 @@
         const curveModal = document.getElementById('modal-curve');
         if (curveModal && !curveModal.classList.contains('hidden')) {
           updateChargeCurveModal();
+        }
+
+        // Update Range & ABRP Modal if visible
+        const abrpModal = document.getElementById('modal-abrp');
+        if (abrpModal && !abrpModal.classList.contains('hidden')) {
+          ABRPManager.renderModalUI();
         }
       }
     };
@@ -2900,6 +3403,24 @@
       const dot = document.getElementById('curve-soc-dot');
       dot.setAttribute('cx', dx);
       dot.setAttribute('cy', dy);
+
+      // Draw ABRP Next Charge Goal vertical line when active
+      const goalLine = document.getElementById('curve-goal-line');
+      const goalText = document.getElementById('curve-goal-text');
+      if (goalLine && goalText) {
+        if (typeof ABRPManager.nextChargeGoal === 'number') {
+          const [gx] = ChargeCurveTracker.toSvgCoords(ABRPManager.nextChargeGoal, 0).split(',');
+          goalLine.setAttribute('x1', gx);
+          goalLine.setAttribute('x2', gx);
+          goalLine.setAttribute('visibility', 'visible');
+          goalText.setAttribute('x', gx);
+          goalText.textContent = `ABRP ${ABRPManager.nextChargeGoal}%`;
+          goalText.setAttribute('visibility', 'visible');
+        } else {
+          goalLine.setAttribute('visibility', 'hidden');
+          goalText.setAttribute('visibility', 'hidden');
+        }
+      }
 
       document.getElementById('curve-points-count').textContent = String(ChargeCurveTracker.actualPoints.length);
       const deltaEl = document.getElementById('curve-delta-label');
@@ -2979,6 +3500,9 @@
             : (getGpsStatus() === 'live' && appState.liveGpsMph === 0);
           ChargeCurveTracker.recordSample(d.socDisplay, liveKw, isConfirmedParked);
         }
+
+        // Throttled live-only push to ABRP when enabled
+        ABRPManager.maybeAutoPush(d);
 
         updateConnectionPill();
         DashboardRenderer.render(appState.liveData, false);
@@ -3186,6 +3710,7 @@
         appState.gpsStartedTs = null;
         appState.lastGpsFixTs = null;
         appState.liveGpsMph = null;
+        appState.lastGpsCoords = null;
         LiveTripTracker.lastGpsFix = null;
         LiveTripTracker.lastPollTs = null;
         updateGpsBtnUI();
@@ -3196,12 +3721,14 @@
         appState.gpsStartedTs = Date.now();
         appState.lastGpsFixTs = null;
         appState.liveGpsMph = null;
+        appState.lastGpsCoords = null;
         updateGpsBtnUI();
         renderCurrent();
 
         gpsWatchId = navigator.geolocation.watchPosition(
           (pos) => {
             appState.lastGpsFixTs = Date.now();
+            appState.lastGpsCoords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
             const spd = pos.coords.speed;
             // Keep missing GPS speed strictly null (never coerce to 0)
             appState.liveGpsMph = (typeof spd === 'number' && Number.isFinite(spd) && spd >= 0)
@@ -3357,6 +3884,23 @@
         && !SafetyFilter.isAllowed('2E0101') && SafetyFilter.isAllowed('03') && SafetyFilter.isAllowed('220101');
       results.push({ name: '8. Read-Only SafetyFilter', pass: safetyOk });
 
+      // 9. Real-World Range Estimator math (50% SOC, 100% SOH, 4.0 mi/kWh -> ~77 mi total, ~61 mi safe)
+      const rangeTest = RangeEstimator.compute({ socDisplay: 50, soh: 100, tripEfficiency: 4.0 }, true);
+      results.push({
+        name: '9. Range Estimator Math',
+        pass: rangeTest.totalMi === 77 && rangeTest.safeMi === 61 && Math.abs(rangeTest.kwhLeft - 19.15) < 0.05
+      });
+
+      // 10. ABRP Telemetry payload builder (positive discharge / negative DCFC charge + UTC sec)
+      const abrpChg = ABRPManager.buildPayload({
+        socDisplay: 62.5, soh: 98.4, battVolts: 350, battCurrent: -100,
+        battTempMin: 24, motorRpm: 0, speedMph: 0
+      }, true);
+      results.push({
+        name: '10. ABRP Payload Format',
+        pass: abrpChg.soc === 62.5 && abrpChg.power === -35 && abrpChg.is_charging === 1 && abrpChg.is_dcfc === 1 && abrpChg.is_parked === 1 && abrpChg.utc < 1e11
+      });
+
       const passed = results.filter(r => r.pass).length;
       debugLog('SELF-TEST:', `${passed}/${results.length} passed -> ` + results.map(r => `${r.name}:${r.pass ? 'OK' : 'FAIL'}`).join(' | '));
       showToast(`Parser Self-Test: ${passed}/${results.length} passed!`);
@@ -3383,6 +3927,8 @@
 
     function initApp() {
       buildSegmentedBars();
+      RangeEstimator.load();
+      ABRPManager.loadConfig();
 
       // Restore saved preferences
       try {
@@ -3393,6 +3939,16 @@
         setLeftBarMode('rpm');
       }
 
+      // Populate ABRP inputs from localStorage
+      const tokIn = document.getElementById('input-abrp-token');
+      const keyIn = document.getElementById('input-abrp-apikey');
+      const modIn = document.getElementById('input-abrp-model');
+      const ivSel = document.getElementById('select-abrp-interval');
+      if (tokIn) tokIn.value = ABRPManager.token;
+      if (keyIn) keyIn.value = ABRPManager.apiKey;
+      if (modIn) modIn.value = ABRPManager.carModel;
+      if (ivSel) ivSel.value = String(ABRPManager.intervalSec);
+
       // Close modals & splash immediately inside Phone Orientation Checker iframes
       if (window.__SIM_VIEW__) {
         hideSplash();
@@ -3400,6 +3956,7 @@
         closeModal('modal-profiles');
         closeModal('modal-dtc');
         closeModal('modal-curve');
+        closeModal('modal-abrp');
         const simBtn = document.getElementById('btn-sim-views');
         if (simBtn) simBtn.classList.add('hidden');
       } else {
@@ -3490,6 +4047,47 @@
         showToast('Charge curve session cleared.');
       });
 
+      // Real-World Range & ABRP Modal controls
+      const openAbrpModal = () => {
+        closeModal('modal-profiles');
+        ABRPManager.renderModalUI();
+        openModal('modal-abrp');
+      };
+      document.getElementById('btn-range-abrp')?.addEventListener('click', openAbrpModal);
+      document.getElementById('btn-open-abrp-from-settings')?.addEventListener('click', openAbrpModal);
+
+      document.getElementById('btn-base-eff-down')?.addEventListener('click', () => {
+        RangeEstimator.setBaseline(RangeEstimator.baselineEff - 0.1);
+        ABRPManager.renderModalUI();
+      });
+      document.getElementById('btn-base-eff-up')?.addEventListener('click', () => {
+        RangeEstimator.setBaseline(RangeEstimator.baselineEff + 0.1);
+        ABRPManager.renderModalUI();
+      });
+
+      document.getElementById('btn-abrp-toggle')?.addEventListener('click', () => {
+        ABRPManager.enabled = !ABRPManager.enabled;
+        ABRPManager.lastStatus = 'idle';
+        ABRPManager.lastStatusText = ABRPManager.enabled
+          ? (ABRPManager.hasCredentials() ? 'Armed • Waiting for Live BLE' : 'Enabled • Add Token & API Key')
+          : 'Disabled • Not streaming';
+        ABRPManager.saveConfig();
+        showToast(`ABRP Live Telemetry: ${ABRPManager.enabled ? 'ON' : 'OFF'}`);
+      });
+
+      tokIn?.addEventListener('input', (e) => { ABRPManager.token = e.target.value; ABRPManager.saveConfig(); });
+      keyIn?.addEventListener('input', (e) => { ABRPManager.apiKey = e.target.value; ABRPManager.saveConfig(); });
+      modIn?.addEventListener('input', (e) => { ABRPManager.carModel = e.target.value; ABRPManager.saveConfig(); });
+      ivSel?.addEventListener('change', (e) => { ABRPManager.intervalSec = parseInt(e.target.value, 10) || 5; ABRPManager.saveConfig(); });
+
+      document.getElementById('btn-abrp-test-ping')?.addEventListener('click', () => {
+        const d = appState.mockMode ? appState.mockData : appState.liveData;
+        ABRPManager.pushTelemetry(d, { isManualTest: true });
+      });
+      document.getElementById('btn-abrp-check-goal')?.addEventListener('click', () => {
+        ABRPManager.fetchNextCharge({ notify: true });
+      });
+
       // DTC Modal controls
       const openDtcModal = () => {
         DTCScanner.renderModalUI();
@@ -3568,7 +4166,7 @@
       document.querySelectorAll('[data-close]').forEach(btn => {
         btn.addEventListener('click', () => closeModal(btn.dataset.close));
       });
-      ['modal-dtc', 'modal-curve', 'modal-profiles', 'modal-viewport-sim'].forEach(id => {
+      ['modal-dtc', 'modal-curve', 'modal-abrp', 'modal-profiles', 'modal-viewport-sim'].forEach(id => {
         document.getElementById(id)?.addEventListener('click', (e) => {
           if (e.target.id === id) closeModal(id);
         });
