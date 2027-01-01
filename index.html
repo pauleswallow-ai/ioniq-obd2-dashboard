@@ -2,155 +2,264 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
   <title>IONIQ EV // Read-Only OBD2 Cluster</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Dyslexia-Friendly Atkinson Hyperlegible Font (Wide-open 0, zero dot/slash ambiguity) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Atkinson Hyperlegible"', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['"Atkinson Hyperlegible"', 'system-ui', '-apple-system', 'sans-serif']
-          }
-        }
-      }
-    };
-  </script>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
   <style>
     :root {
-      --accent: #10b981;
+      --bg-base: #060a12;
+      --card-bg: rgba(13, 20, 35, 0.86);
+      --card-border: rgba(51, 65, 85, 0.65);
+      --accent-hex: #10b981;
+      --accent-rgb: 16, 185, 129;
       --accent-soft: rgba(16, 185, 129, 0.16);
       --accent-border: rgba(16, 185, 129, 0.45);
     }
-    html, body {
-      background: #020617;
-      color: #f8fafc;
-      font-family: "Atkinson Hyperlegible", system-ui, -apple-system, sans-serif;
-      overscroll-behavior: none;
+
+    * {
+      box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
-    .font-mono-num {
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(var(--accent-rgb), 0.10), transparent 55%),
+        radial-gradient(circle at 100% 100%, rgba(6, 182, 212, 0.08), transparent 45%);
+      color: #f8fafc;
+      font-family: 'Atkinson Hyperlegible', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      overscroll-behavior: none;
+    }
+
+    /* Zero-jitter, zero-dot tabular numbers */
+    .font-num {
+      font-family: 'Atkinson Hyperlegible', system-ui, -apple-system, sans-serif;
       font-variant-numeric: tabular-nums;
-      letter-spacing: 0.01em;
+      font-feature-settings: "tnum" 1, "zero" 0;
     }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
     .hud-glass {
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(2, 6, 23, 0.95) 100%);
-      border: 1px solid rgba(51, 65, 85, 0.65);
-      box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(10px);
     }
-    .seg-cell {
-      transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, opacity 220ms ease;
+
+    /* Hide scrollbar cleanly on horizontally swipeable header */
+    .no-scrollbar {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
     }
-    #hud-power-fill {
-      transition: height 380ms cubic-bezier(0.22, 1, 0.36, 1), background 280ms ease;
-      will-change: height;
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
     }
-    #bar-regen-live, #bar-consumption, #temp-marker {
-      transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1), left 320ms cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: width, left;
+
+    /* Segmented LED bars */
+    .led-seg {
+      width: 100%;
+      flex: 1 1 0%;
+      min-height: 3px;
+      border-radius: 3px;
+      background-color: rgba(30, 41, 59, 0.72);
+      transition: background-color 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
     }
+
+    /* Smooth thermal marker */
+    #temp-marker {
+      transition: left 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Smooth splash fade */
+    #splash-screen {
+      transition: opacity 380ms ease, visibility 380ms ease;
+    }
+    #splash-screen.splash-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Auto-scale 3-digit speeds (100+ MPH) so digits never crowd or clip */
+    #val-mph.mph-3digit {
+      font-size: 3.45rem !important;
+      letter-spacing: -0.04em;
+    }
+
+    /* Subtle pulse for REV mode */
     @keyframes revPulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.55; }
+      0%, 100% { box-shadow: 0 0 10px rgba(192, 132, 252, 0.55); }
+      50% { box-shadow: 0 0 18px rgba(192, 132, 252, 0.95); }
     }
-    .rev-pulse { animation: revPulse 1s ease-in-out infinite; }
+    .rev-glow {
+      animation: revPulse 0.9s ease-in-out infinite;
+    }
+
+    /* Landscape Phone Lock & Short-Height Tuning (Zero Scrolling & Zero Clipping down to 320px tall!) */
+    @media (min-width: 640px) {
+      html, body {
+        height: 100dvh;
+        overflow: hidden;
+      }
+      #val-mph.mph-3digit {
+        font-size: 3.7rem !important;
+      }
+    }
+    @media (min-width: 640px) and (max-height: 460px) {
+      #val-mph {
+        font-size: 3.85rem !important;
+      }
+      #val-mph.mph-3digit {
+        font-size: 3.1rem !important;
+      }
+      #val-range-mi, #val-eff {
+        font-size: 1.4rem !important;
+      }
+      #btn-range-abrp, #btn-efficiency {
+        padding-top: 0.25rem !important;
+        padding-bottom: 0.25rem !important;
+      }
+      #pack-top-strip > div {
+        padding-top: 0.25rem !important;
+        padding-bottom: 0.25rem !important;
+      }
+      #temp-readiness-card {
+        padding-top: 0.25rem !important;
+        padding-bottom: 0.25rem !important;
+      }
+      #footer-health-grid > * {
+        padding-top: 0.2rem !important;
+        padding-bottom: 0.2rem !important;
+      }
+    }
+
+    /* Custom subtle scrollbars for modals/logs */
+    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .thin-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); border-radius: 99px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(71, 85, 105, 0.8); border-radius: 99px; }
   </style>
 </head>
-<body class="min-h-screen w-full overflow-x-hidden flex flex-col select-none">
+<body class="min-h-[100dvh] sm:h-[100dvh] sm:overflow-hidden w-full overflow-x-hidden flex flex-col select-none">
 
-  <!-- Splash Screen -->
-  <div id="splash-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950 transition-opacity duration-500">
-    <div class="text-6xl mb-3">🐤</div>
-    <div class="text-lg font-bold tracking-widest text-emerald-400">FLUFFYDUCKY PRODUCTIONS</div>
-    <div class="text-xs tracking-wider text-slate-400 mt-1">IONIQ EV 38 kWh • READ-ONLY OBD2 CLUSTER</div>
-    <div class="mt-5 w-40 h-1.5 bg-slate-800 rounded-full overflow-hidden">
-      <div class="h-full bg-emerald-400 rounded-full w-full animate-pulse"></div>
+  <!-- FluffyDucky Productions Splash Screen (Auto-dismisses cleanly & tap-to-skip) -->
+  <div id="splash-screen" class="fixed inset-0 z-50 bg-[#050810] flex flex-col items-center justify-center p-6 text-center cursor-pointer">
+    <div class="w-20 h-20 rounded-3xl bg-amber-500/15 border-2 border-amber-400/50 flex items-center justify-center shadow-[0_0_40px_rgba(251,191,36,0.22)] mb-4">
+      <span class="text-4xl" role="img" aria-label="FluffyDucky">🐥</span>
     </div>
+    <h1 class="text-2xl font-bold tracking-wider text-white">IONIQ EV <span class="text-emerald-400">38 kWh</span></h1>
+    <p class="text-xs font-bold tracking-[0.22em] text-amber-300/90 uppercase mt-1">FluffyDucky Productions</p>
+    <p class="text-[11px] text-slate-400 mt-3 max-w-xs">Read-Only 7E4 BMS Telemetry • Stage 3 ABRP &amp; Real-World Range</p>
+    <p class="text-[10px] text-slate-500 mt-5 uppercase tracking-widest">Tap anywhere to enter</p>
   </div>
 
-  <!-- Toast Banner -->
-  <div id="toast" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900/95 border border-emerald-500/60 text-xs font-bold text-emerald-300 shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap"></div>
+  <!-- Toast Banner (Replaces alert()/confirm() completely) -->
+  <div id="toast-box" class="fixed top-14 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-200 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900/95 border border-emerald-500/50 text-white shadow-2xl max-w-[90vw] text-center"></div>
 
-  <!-- Top Header Bar -->
-  <header class="w-full px-2 py-1.5 bg-slate-950/95 border-b border-slate-800/80 flex items-center justify-between gap-1.5 no-scrollbar overflow-x-auto shrink-0">
-    <div class="flex items-center gap-1.5 shrink-0">
-      <div class="w-8 h-8 rounded-full bg-amber-500/15 border border-amber-400/50 flex items-center justify-center text-base">🐤</div>
-      <span id="status-pill" class="px-2 py-1 rounded-full text-[11px] font-bold border border-emerald-500/50 bg-emerald-500/10 text-emerald-300 flex items-center gap-1">
-        <span id="status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span id="status-text">Mock</span>
-      </span>
-    </div>
+  <!-- Top Header Control Bar (Horizontally Swipeable on Narrow Phones -> Zero Hidden/Squished Controls!) -->
+  <header class="w-full shrink-0 px-2 py-1.5 sm:py-1 border-b border-slate-800/80 bg-[#070c16]/90 backdrop-blur-md overflow-x-auto no-scrollbar">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-2 min-w-max sm:min-w-full">
+      <!-- Left: Duck Emblem + Status Pill + Mock Scenario Dropdown -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-duck" class="w-8 h-8 sm:w-7 sm:h-7 rounded-full bg-amber-500/15 border border-amber-400/50 flex items-center justify-center text-base sm:text-sm shrink-0 hover:bg-amber-500/25 transition" title="FluffyDucky IONIQ EV Cluster">🐥</button>
 
-    <div class="flex items-center gap-1 shrink-0">
-      <select id="mock-scenario" class="bg-slate-900 border border-slate-700 text-slate-100 text-[11px] font-bold rounded-lg px-2 py-1.5 outline-none">
-        <option value="city">City</option>
-        <option value="motorway">Motorway</option>
-        <option value="regen">Regen</option>
-        <option value="rapid">Rapid Chg</option>
-        <option value="winter">Winter 4°C</option>
-      </select>
-      <button id="btn-mock" class="px-2 py-1.5 rounded-lg text-[11px] font-bold border border-emerald-500/60 bg-emerald-500/15 text-emerald-300">Mock: ON</button>
-      <button id="btn-ble" class="px-2 py-1.5 rounded-lg text-[11px] font-bold border border-cyan-500/60 bg-cyan-500/15 text-cyan-300">⚡ BLE</button>
-      <button id="btn-dtc" class="px-2 py-1.5 rounded-lg text-[11px] font-bold border border-slate-600 bg-slate-900 text-slate-200">DTC</button>
-      <button id="btn-settings" class="px-2 py-1.5 rounded-lg text-[11px] font-bold border border-slate-600 bg-slate-900 text-slate-200" title="Settings">⚙</button>
-      <button id="btn-fullscreen" class="px-2 py-1.5 rounded-lg text-[11px] font-bold border border-slate-600 bg-slate-900 text-slate-200" title="Fullscreen">⛶</button>
+        <div id="status-pill" class="flex items-center gap-1.5 px-2.5 py-1 sm:py-0.5 rounded-full border border-emerald-500/45 bg-emerald-500/15 text-emerald-300 text-xs font-bold whitespace-nowrap shrink-0">
+          <span id="status-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+          <span id="status-text">Mock</span>
+        </div>
+
+        <!-- Scenario Selector (Never squished; auto-hidden in Live BLE mode) -->
+        <select id="mock-scenario" class="shrink-0 bg-slate-900/90 border border-slate-700/80 rounded-xl px-2.5 py-1 sm:py-0.5 text-xs font-bold text-slate-100 focus:outline-none focus:border-emerald-400" aria-label="Mock Driving Scenario">
+          <option value="city">City</option>
+          <option value="motorway">Motorway</option>
+          <option value="regen">Regen</option>
+          <option value="rapid">Rapid Chg</option>
+          <option value="winter">Winter 4°C</option>
+        </select>
+      </div>
+
+      <!-- Right: Mock Toggle, BLE Connect, DTC, Settings, Fullscreen -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-mock-toggle" class="shrink-0 px-2.5 py-1 sm:py-0.5 rounded-xl border border-emerald-500/50 bg-emerald-500/15 text-emerald-300 text-[11px] sm:text-xs font-bold whitespace-nowrap hover:bg-emerald-500/25 transition">Mock: ON</button>
+
+        <button id="btn-ble" class="shrink-0 px-2.5 py-1 sm:py-0.5 rounded-xl border border-cyan-500/50 bg-cyan-500/15 text-cyan-200 text-[11px] sm:text-xs font-bold whitespace-nowrap hover:bg-cyan-500/25 transition">⚡ <span class="hidden sm:inline">Connect </span>BLE</button>
+
+        <button id="btn-dtc" class="shrink-0 px-2.5 py-1 sm:py-0.5 rounded-xl border border-slate-700 bg-slate-800/80 text-slate-200 text-[11px] sm:text-xs font-bold whitespace-nowrap hover:border-slate-500 transition">DTC</button>
+
+        <button id="btn-settings" class="shrink-0 w-8 h-8 sm:w-7 sm:h-7 rounded-xl border border-slate-700 bg-slate-800/80 text-slate-200 flex items-center justify-center text-sm hover:border-slate-500 transition" title="Settings & CAN Tools" aria-label="Settings">⚙</button>
+
+        <button id="btn-fullscreen" class="shrink-0 w-8 h-8 sm:w-7 sm:h-7 rounded-xl border border-slate-700 bg-slate-800/80 text-slate-200 flex items-center justify-center text-sm hover:border-cyan-400 transition" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">⛶</button>
+      </div>
     </div>
   </header>
 
-  <!-- Main Responsive Cluster -->
-  <main class="flex-1 w-full p-2 flex flex-col gap-2 max-w-5xl mx-auto">
-    <div class="flex-1 grid grid-cols-[4.5rem_1fr_4.5rem] sm:grid-cols-[5.75rem_1fr_5.75rem] gap-2 min-h-[26rem]">
+  <!-- Main Responsive Cluster Shell -->
+  <main class="flex-1 min-h-0 w-full max-w-6xl mx-auto p-2 sm:p-1.5 flex flex-col gap-2 sm:gap-1">
 
-      <!-- Left Vertical Bar: Motor RPM / Power-Regen Toggle -->
-      <div id="left-bar-card" class="hud-glass rounded-2xl p-1.5 flex flex-col justify-between cursor-pointer" title="Tap to toggle RPM / PWR">
-        <div class="flex items-center justify-between text-[10px] font-bold px-0.5 whitespace-nowrap overflow-hidden">
-          <span id="left-bar-title" class="text-cyan-300">RPM</span>
-          <span id="left-bar-max" class="font-mono-num text-amber-300">10k</span>
+    <!-- Upper 3-Column Gauge Grid: Left RPM/PWR | Centre HUD | Right SOC -->
+    <div class="flex-1 min-h-0 grid grid-cols-[4.7rem_1fr_4.7rem] sm:grid-cols-[5.75rem_1fr_5.75rem] gap-2 sm:gap-1.5">
+
+      <!-- LEFT VERTICAL BAR: Motor RPM / Power-Regen Toggle (Locked footer height -> Zero Jumping!) -->
+      <div id="left-bar-card" class="hud-glass rounded-2xl p-1.5 flex flex-col justify-between cursor-pointer min-h-0" title="Tap to toggle RPM / Power-Regen bar">
+        <!-- Locked 1-line Header -->
+        <div class="flex items-center justify-between text-[10px] sm:text-[11px] font-bold leading-none h-4 shrink-0 whitespace-nowrap overflow-hidden">
+          <span id="left-bar-title" class="text-cyan-300 tracking-wide">RPM</span>
+          <span id="left-bar-topval" class="font-num text-cyan-200">10k</span>
         </div>
-        <div id="left-bar-segments" class="flex-1 my-1.5 flex flex-col-reverse gap-[2px] min-h-0"></div>
-        <!-- Locked footer height so switching IDLE <-> FWD/REV never bounces the bar -->
-        <div class="text-center border-t border-slate-800/80 pt-1 min-h-[2.6rem] flex flex-col justify-center">
-          <div class="flex items-center justify-between text-[9px] font-bold px-0.5 whitespace-nowrap overflow-hidden min-h-[14px]">
-            <span id="left-bar-mode" class="text-emerald-400">IDLE</span>
-            <span id="left-bar-peak" class="font-mono-num text-slate-400">0</span>
+
+        <!-- 24-Segment Vertical LED Stack -->
+        <div id="left-led-stack" class="flex-1 min-h-[12rem] sm:min-h-0 flex flex-col gap-[2px] sm:gap-[1.5px] my-1.5 sm:my-1"></div>
+
+        <!-- Locked Fixed-Height Footer (Strictly single-line rows so bar NEVER shifts!) -->
+        <div class="shrink-0 flex flex-col gap-0.5 pt-0.5 border-t border-slate-800/80">
+          <div class="flex items-center justify-between text-[10px] font-bold leading-none h-3.5 whitespace-nowrap overflow-hidden">
+            <span id="left-bar-state" class="text-emerald-400">IDLE</span>
+            <span id="left-bar-subval" class="font-num text-slate-400 text-[9px]">P0.0k</span>
           </div>
-          <div id="left-bar-value" class="font-mono-num text-sm font-bold text-white leading-tight whitespace-nowrap overflow-hidden">0</div>
-          <div id="left-bar-unit" class="text-[8px] font-bold tracking-wider text-slate-400 uppercase whitespace-nowrap">MOTOR RPM</div>
+          <div id="left-bar-bigval" class="font-num text-base sm:text-lg font-bold text-white text-center leading-none h-5 flex items-center justify-center whitespace-nowrap overflow-hidden">0</div>
+          <div id="left-bar-unit" class="text-[8px] sm:text-[9px] font-bold tracking-wider text-slate-400 text-center leading-none h-3 whitespace-nowrap overflow-hidden">MOTOR RPM</div>
         </div>
       </div>
 
-      <!-- Centre Column -->
-      <div class="flex flex-col gap-2 min-w-0">
+      <!-- CENTRE COLUMN: Pack Strip + Hero HUD (2-Col in Landscape!) + Thermal Readiness -->
+      <div class="flex flex-col gap-2 sm:gap-1 min-w-0 min-h-0">
 
-        <!-- Top Pack Row: Volts/Amps + Regen -->
-        <div id="top-pack-row" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <div class="hud-glass rounded-2xl px-2.5 py-2 flex items-center justify-between gap-2">
+        <!-- Top Pack Row: Volts/Amps + Regen Harvest -->
+        <div id="pack-top-strip" class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-1.5 shrink-0">
+          <!-- Volts & Amps -->
+          <div class="hud-glass rounded-2xl px-3 py-2 sm:py-1 flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <div class="text-[10px] font-bold tracking-wider text-slate-400">VOLTS</div>
-              <div class="font-mono-num text-lg sm:text-xl font-bold text-white leading-tight whitespace-nowrap"><span id="val-volts">—</span><span class="text-xs text-slate-400 ml-0.5">V</span></div>
+              <div class="text-[10px] font-bold tracking-wider text-slate-400 leading-none mb-0.5">VOLTS</div>
+              <div class="font-num text-lg sm:text-base font-bold text-white leading-none whitespace-nowrap"><span id="val-volts">—</span><span class="text-xs text-slate-400 ml-0.5">V</span></div>
             </div>
-            <div class="w-px h-7 bg-slate-700/80"></div>
+            <div class="w-px h-7 sm:h-5 bg-slate-700/80 shrink-0"></div>
             <div class="min-w-0 text-right">
-              <div class="text-[10px] font-bold tracking-wider text-slate-400">AMPS</div>
-              <div class="font-mono-num text-lg sm:text-xl font-bold text-cyan-300 leading-tight whitespace-nowrap"><span id="val-amps">—</span><span class="text-xs text-slate-400 ml-0.5">A</span></div>
+              <div class="text-[10px] font-bold tracking-wider text-slate-400 leading-none mb-0.5">AMPS</div>
+              <div class="font-num text-lg sm:text-base font-bold text-cyan-300 leading-none whitespace-nowrap"><span id="val-amps">—</span><span class="text-xs text-slate-400 ml-0.5">A</span></div>
             </div>
           </div>
 
-          <div class="hud-glass rounded-2xl px-2.5 py-2 flex flex-col justify-between gap-1">
-            <div class="flex items-center justify-between text-[10px] font-bold">
+          <!-- Regen Harvest -->
+          <div class="hud-glass rounded-2xl px-3 py-2 sm:py-1 flex flex-col justify-between gap-1 sm:gap-0.5">
+            <div class="flex items-center justify-between text-[10px] font-bold leading-none">
               <span class="text-emerald-400 tracking-wider">REGEN</span>
-              <span class="font-mono-num text-slate-200"><span id="val-regen-kwh">0.00</span> <span class="text-slate-400">kWh</span></span>
+              <span class="font-num text-slate-200"><span id="val-regen-kwh">0.00</span> <span class="text-slate-400">kWh</span></span>
             </div>
-            <div class="flex items-baseline justify-between">
-              <span id="val-regen-pct" class="font-mono-num text-lg font-bold text-emerald-300 leading-none">0%</span>
-              <span class="font-mono-num text-xs font-bold text-slate-300"><span id="val-regen-kw">0.0</span> kW</span>
+            <div class="flex items-baseline justify-between leading-none">
+              <span id="val-regen-pct" class="font-num text-lg sm:text-base font-bold text-emerald-300">0%</span>
+              <span class="font-num text-xs font-bold text-slate-300"><span id="val-regen-kw">0.0</span> kW</span>
             </div>
             <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
               <div id="bar-regen-live" class="h-full bg-emerald-400 rounded-full" style="width:0%"></div>
@@ -158,704 +267,2494 @@
           </div>
         </div>
 
-        <!-- Hero Speedometer HUD -->
-        <div id="hud-speedo-wrap" class="hud-glass rounded-2xl relative overflow-hidden flex-1 flex flex-col justify-between p-2.5 min-h-[13.5rem]">
-          <!-- Live Power/Regen Backdrop Wave -->
-          <div id="hud-power-fill" class="absolute bottom-0 left-0 right-0 pointer-events-none opacity-45 border-t-2 border-emerald-400/90" style="height:0%; background: linear-gradient(0deg, rgba(16,185,129,0.55) 0%, rgba(16,185,129,0.22) 65%, rgba(16,185,129,0.06) 100%); box-shadow: 0 -6px 20px rgba(16,185,129,0.35);"></div>
+        <!-- HERO HUD CARD: Vertical in Portrait, 2-Zone Side-by-Side in Landscape (Zero Scroll & Zero Clipping!) -->
+        <div id="hud-speedo-wrap" class="hud-glass rounded-2xl relative overflow-hidden flex-1 min-h-[15rem] sm:min-h-0 p-2.5 sm:p-1.5 flex flex-col sm:flex-row sm:items-stretch justify-between gap-2 sm:gap-2.5">
 
-          <!-- HUD Top Actions -->
-          <div class="relative z-10 flex items-center justify-end gap-1.5">
-            <button id="btn-gps" class="px-2 py-1 rounded-lg text-[10px] font-bold border border-slate-600 bg-slate-900/90 text-slate-300">GPS: OFF</button>
-            <button id="btn-curve" class="px-2 py-1 rounded-lg text-[10px] font-bold border border-cyan-500/50 bg-cyan-500/15 text-cyan-300">⚡ Curve</button>
-          </div>
+          <!-- Defined Glowing Live Power / Regen Backdrop Wave (Smooth 60fps rAF height!) -->
+          <div id="hud-power-fill" class="absolute bottom-0 left-0 right-0 pointer-events-none border-t-2 border-emerald-400" style="height:0%; background: linear-gradient(0deg, rgba(16,185,129,0.48) 0%, rgba(16,185,129,0.22) 68%, rgba(16,185,129,0.06) 100%); box-shadow: 0 -8px 24px rgba(16,185,129,0.40);"></div>
 
-          <!-- Speed Digits -->
-          <div id="hud-speed-main" class="relative z-10 flex flex-col items-center justify-center my-1 cursor-pointer" title="Tap MPH to cycle accent theme">
-            <div class="w-full flex items-center justify-between text-[10px] font-bold px-1 mb-0.5">
-              <span id="val-power-label" class="text-emerald-400">POWER • 0%</span>
-              <span id="val-gps-label" class="text-cyan-400">GPS (SIM)</span>
+          <!-- ZONE A: Speedometer (Top in Portrait, Left 44% in Landscape) -->
+          <div class="relative z-10 flex flex-col justify-between sm:w-[44%] sm:shrink-0 min-h-0">
+            <!-- Portrait-only top toolbar -->
+            <div class="flex sm:hidden items-center justify-end gap-1.5 mb-1">
+              <button class="btn-gps-action px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-600 bg-slate-900/90 text-slate-200">GPS: OFF</button>
+              <button class="btn-curve-action px-2.5 py-1 rounded-lg text-[11px] font-bold border border-cyan-500/50 bg-cyan-500/15 text-cyan-200">⚡ Curve</button>
             </div>
-            <div class="flex items-center justify-center gap-2.5">
-              <span id="val-mph" class="font-mono-num text-[5.5rem] sm:text-[6.75rem] font-bold text-white leading-[0.88] tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]">0</span>
-              <div id="hud-speed-unit-col" class="flex flex-col items-start">
-                <span class="text-base sm:text-lg font-bold tracking-widest text-slate-200 leading-none">MPH</span>
-                <span id="val-kw-centre" class="font-mono-num text-xs sm:text-sm font-bold px-2 py-0.5 rounded bg-slate-950/90 border border-slate-700/80 text-white mt-1.5 whitespace-nowrap">— kW</span>
+
+            <!-- Power % & GPS Status Strip -->
+            <div class="flex items-center justify-between text-[11px] sm:text-[10px] font-bold px-0.5 leading-none">
+              <span id="val-power-label" class="text-emerald-400 tracking-wide">POWER • 0%</span>
+              <span id="val-gps-label" class="text-cyan-300">GPS (SIM)</span>
+            </div>
+
+            <!-- Giant MPH Digits (Auto-scales smoothly at 100+ MPH; tap to cycle theme) -->
+            <div id="hud-speed-main" class="flex-1 flex items-center justify-center gap-2 py-1 sm:py-0 cursor-pointer min-w-0" title="Tap MPH to cycle accent theme">
+              <span id="val-mph" class="font-num text-[4.8rem] sm:text-[4.4rem] md:text-[5.2rem] font-bold text-white leading-[0.86] tracking-tight drop-shadow-[0_3px_14px_rgba(0,0,0,0.75)]">0</span>
+              <div class="flex flex-col items-start justify-center shrink-0">
+                <span class="text-base sm:text-sm font-bold tracking-widest text-slate-200 leading-none">MPH</span>
+                <span id="val-kw-centre" class="font-num text-xs sm:text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-slate-950/90 border border-slate-700/80 text-white mt-1.5 whitespace-nowrap">0.0 kW</span>
               </div>
             </div>
+
+            <div class="hidden sm:block text-[9px] font-bold tracking-wider text-slate-400/90 text-center uppercase leading-none">Tap MPH for Theme</div>
           </div>
 
-          <!-- Dedicated Full-Width Real-World Range Pill Row (Stacks cleanly in portrait, inline in landscape) -->
-          <button id="btn-range-abrp" class="relative z-10 w-full rounded-xl bg-emerald-500/10 border border-emerald-500/45 px-3 py-1.5 mb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 text-left hover:bg-emerald-500/15 transition">
-            <div class="flex items-center justify-between w-full sm:w-auto gap-2">
-              <span class="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-emerald-300 whitespace-nowrap">
-                <span id="abrp-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-                RANGE
-              </span>
-              <span id="val-range-kwh" class="font-mono-num text-[11px] font-bold text-slate-300 sm:hidden whitespace-nowrap">— kWh</span>
+          <!-- ZONE B: Hero Range + Hero Efficiency (Bottom in Portrait, Right 56% in Landscape) -->
+          <div class="relative z-10 flex flex-col justify-between gap-2 sm:gap-1 flex-1 min-w-0 min-h-0">
+            <!-- Landscape-only top toolbar -->
+            <div class="hidden sm:flex items-center justify-end gap-1.5 shrink-0">
+              <button class="btn-gps-action px-2 py-0.5 rounded-lg text-[10px] font-bold border border-slate-600 bg-slate-900/90 text-slate-200 hover:border-slate-400 transition leading-tight">GPS: OFF</button>
+              <button class="btn-curve-action px-2 py-0.5 rounded-lg text-[10px] font-bold border border-cyan-500/50 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25 transition leading-tight">⚡ Curve</button>
             </div>
-            <div class="flex items-baseline justify-between sm:justify-end gap-2 w-full sm:w-auto">
-              <span id="val-range-mi" class="font-mono-num text-2xl sm:text-xl font-bold text-white leading-none whitespace-nowrap">— mi</span>
-              <span id="val-range-kwh-lg" class="hidden sm:inline font-mono-num text-xs font-bold text-slate-300 whitespace-nowrap">• — kWh</span>
-            </div>
-          </button>
 
-          <!-- Efficiency Bar (Tap to toggle LIVE vs TRIP) -->
-          <button id="btn-efficiency" class="relative z-10 w-full rounded-xl bg-slate-950/80 border border-slate-700/70 px-2.5 py-2 flex flex-col gap-1.5 text-left">
-            <div class="flex items-center justify-between gap-2 w-full">
-              <span id="eff-mode-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 whitespace-nowrap">LIVE</span>
-              <div class="flex items-baseline gap-1 whitespace-nowrap">
-                <span id="val-eff" class="font-mono-num text-xl font-bold text-white leading-none">—</span>
-                <span class="text-[11px] font-bold text-slate-400">mi/kWh</span>
+            <!-- HERO REAL-WORLD RANGE CARD -->
+            <button id="btn-range-abrp" class="w-full shrink-0 rounded-xl bg-emerald-500/12 border border-emerald-500/50 px-3 sm:px-2.5 py-2 sm:py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-left hover:bg-emerald-500/20 transition shadow-sm">
+              <div class="flex items-center justify-between sm:justify-start gap-1.5 w-full sm:w-auto">
+                <div class="flex items-center gap-1.5">
+                  <span id="abrp-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0" title="ABRP Telemetry Status"></span>
+                  <span class="text-[11px] sm:text-[10px] font-bold tracking-wider text-slate-200 uppercase">RANGE</span>
+                </div>
+                <span id="val-range-kwh-mobile" class="sm:hidden font-num text-xs font-bold text-slate-300 whitespace-nowrap">— kWh</span>
               </div>
-            </div>
-            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
-              <div id="bar-consumption" class="h-full rounded-full" style="width:0%; background: linear-gradient(90deg, #eab308 0%, #10b981 55%, #06b6d4 100%);"></div>
-            </div>
-            <div class="flex items-center justify-between text-[9px] font-bold text-slate-400 font-mono-num">
-              <span>0</span><span>4</span><span>8 mi/kWh</span>
-            </div>
-          </button>
+
+              <div class="flex items-baseline justify-between sm:justify-end gap-1.5 w-full sm:w-auto">
+                <div class="flex items-baseline gap-1 whitespace-nowrap">
+                  <span id="val-range-mi" class="font-num text-[1.75rem] sm:text-[1.6rem] font-bold text-emerald-300 leading-none">—</span>
+                  <span class="text-sm sm:text-xs font-bold text-emerald-200/90">mi</span>
+                </div>
+                <div class="flex items-center gap-1 whitespace-nowrap">
+                  <span id="val-range-kwh-desk" class="hidden sm:inline font-num text-[11px] font-bold text-slate-300">• — kWh</span>
+                  <span id="val-range-src" class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-900/80 border border-slate-700 text-slate-300 leading-none">EST</span>
+                </div>
+              </div>
+            </button>
+
+            <!-- HERO EFFICIENCY CARD (Guaranteed unclipped in Portrait & Landscape!) -->
+            <button id="btn-efficiency" class="w-full shrink-0 rounded-xl bg-slate-950/85 border border-slate-700/80 px-3 sm:px-2.5 py-2 sm:py-1 flex flex-col gap-1.5 sm:gap-0.5 text-left hover:border-cyan-500/50 transition">
+              <div class="flex items-center justify-between gap-2 w-full">
+                <span id="eff-mode-badge" class="px-2 py-0.5 rounded-md text-[11px] sm:text-[10px] font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-500/45 whitespace-nowrap leading-tight">LIVE</span>
+                <div class="flex items-baseline gap-1 whitespace-nowrap">
+                  <span id="val-eff" class="font-num text-[1.75rem] sm:text-[1.6rem] font-bold text-white leading-none">—</span>
+                  <span class="text-xs font-bold text-slate-300">mi/kWh</span>
+                </div>
+              </div>
+              <div class="w-full h-2.5 sm:h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="bar-consumption" class="h-full rounded-full" style="width:0%; background: linear-gradient(90deg, #eab308 0%, #10b981 55%, #06b6d4 100%);"></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] sm:text-[9px] font-bold text-slate-400 font-num leading-none">
+                <span>0</span><span>4</span><span>8 mi/kWh</span>
+              </div>
+            </button>
+          </div>
         </div>
 
-        <!-- Battery Temperature Readiness Card -->
-        <div class="hud-glass rounded-2xl px-3 py-2 flex flex-col gap-1.5">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+        <!-- BATTERY TEMPERATURE READINESS CARD -->
+        <div id="temp-readiness-card" class="hud-glass rounded-2xl px-3 py-2 sm:py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 shrink-0">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 min-w-0">
             <div class="flex items-center gap-2 min-w-0">
-              <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-sm shrink-0">🌡️</div>
+              <div class="w-8 h-8 sm:w-6 sm:h-6 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-sm sm:text-xs shrink-0">🌡️</div>
               <div class="min-w-0">
-                <div class="text-[10px] font-bold text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">PACK <span id="val-temp-minmax">MIN — • MAX —</span></div>
-                <div class="font-mono-num text-lg sm:text-xl font-bold text-white leading-tight"><span id="val-temp-avg">—</span>°C</div>
+                <div class="text-[10px] sm:text-[9px] font-bold text-slate-400 leading-none whitespace-nowrap">PACK <span id="val-temp-minmax">— / —</span></div>
+                <div class="font-num text-xl sm:text-base font-bold text-white leading-tight"><span id="val-temp-avg">—</span>°C</div>
               </div>
             </div>
-            <div id="temp-badge" class="px-2 py-1 rounded-lg text-[10px] font-bold border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 text-center sm:text-right leading-tight whitespace-nowrap self-start sm:self-center">WAITING</div>
+            <div id="temp-badge" class="px-2.5 py-1 sm:py-0.5 rounded-lg text-[10px] font-bold border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 leading-tight whitespace-nowrap self-start sm:self-center">WAITING</div>
           </div>
-          <div class="relative w-full h-2.5 rounded-full overflow-visible mt-1" style="background: linear-gradient(90deg, #ef4444 0%, #f59e0b 28%, #10b981 55%, #10b981 75%, #f59e0b 88%, #ef4444 100%);">
-            <div id="temp-marker" class="w-3.5 h-3.5 rounded-full bg-white border-2 border-slate-950 shadow-md absolute top-1/2 -translate-y-1/2 -translate-x-1/2" style="left:50%"></div>
-          </div>
-          <div class="flex items-center justify-between text-[9px] font-bold text-slate-400 font-mono-num">
-            <span>0°</span><span>10°</span><span>25°</span><span>35°</span><span>45°C</span>
+
+          <div class="flex flex-col gap-1 sm:gap-0.5 sm:flex-1 sm:max-w-[14rem] min-w-0">
+            <div class="relative w-full h-2.5 sm:h-2 rounded-full overflow-visible" style="background: linear-gradient(90deg, #ef4444 0%, #f59e0b 28%, #10b981 55%, #10b981 75%, #f59e0b 88%, #ef4444 100%);">
+              <div id="temp-marker" class="w-3.5 h-3.5 sm:w-3 sm:h-3 rounded-full bg-white border-2 border-slate-950 shadow-md absolute top-1/2 -translate-y-1/2 -translate-x-1/2" style="left:50%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[9px] font-bold text-slate-400 font-num leading-none">
+              <span>0°</span><span>10°</span><span>25°</span><span>35°</span><span>45°C</span>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Right Vertical Bar: SOC -->
-      <div class="hud-glass rounded-2xl p-1.5 flex flex-col justify-between">
-        <div class="flex items-center justify-between text-[10px] font-bold px-0.5 whitespace-nowrap">
-          <span class="text-slate-200">SOC</span>
-          <span class="font-mono-num text-cyan-300">1</span>
+      <!-- RIGHT VERTICAL BAR: Display SOC + BMS/SOH -->
+      <div class="hud-glass rounded-2xl p-1.5 flex flex-col justify-between min-h-0">
+        <div class="flex items-center justify-between text-[10px] sm:text-[11px] font-bold leading-none h-4 shrink-0 whitespace-nowrap">
+          <span class="text-slate-200 tracking-wide">SOC</span>
+          <span class="font-num text-cyan-300">1</span>
         </div>
-        <div id="soc-bar-segments" class="flex-1 my-1.5 flex flex-col-reverse gap-[2px] min-h-0"></div>
-        <div class="text-center border-t border-slate-800/80 pt-1">
-          <div class="flex items-center justify-between text-[9px] font-bold px-0.5">
+
+        <div id="soc-led-stack" class="flex-1 min-h-[12rem] sm:min-h-0 flex flex-col gap-[2px] sm:gap-[1.5px] my-1.5 sm:my-1"></div>
+
+        <div class="shrink-0 flex flex-col gap-0.5 pt-0.5 border-t border-slate-800/80">
+          <div class="flex items-center justify-between text-[9px] font-bold leading-none">
             <span class="text-rose-400">LOW</span>
-            <span class="font-mono-num text-slate-400">0</span>
+            <span class="font-num text-slate-400">0</span>
           </div>
-          <div class="font-mono-num text-base font-bold text-white leading-tight"><span id="val-soc-disp">—</span><span class="text-[10px] text-slate-400">%</span></div>
-          <div class="flex flex-col gap-0.5 mt-0.5 text-[9px] font-bold px-0.5">
-            <div class="flex justify-between"><span class="text-slate-400">BMS</span><span id="val-soc-bms" class="font-mono-num text-slate-200">—</span></div>
-            <div class="flex justify-between"><span class="text-slate-400">SOH</span><span id="val-soh" class="font-mono-num text-emerald-300">—</span></div>
+          <div id="val-soc-disp" class="font-num text-base sm:text-lg font-bold text-white text-center leading-tight whitespace-nowrap">—%</div>
+          <div class="flex flex-col gap-0.5 text-[9px] sm:text-[10px] font-bold leading-none pt-0.5">
+            <div class="flex items-center justify-between whitespace-nowrap">
+              <span class="text-slate-400">BMS</span>
+              <span id="val-soc-bms" class="font-num text-slate-200">—%</span>
+            </div>
+            <div class="flex items-center justify-between whitespace-nowrap">
+              <span class="text-slate-400">SOH</span>
+              <span id="val-soh" class="font-num text-emerald-400">—%</span>
+            </div>
           </div>
         </div>
       </div>
+
     </div>
 
-    <!-- Bottom 6-Card Pack Health Footer -->
-    <section class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-      <div class="hud-glass rounded-xl px-2 py-1.5">
-        <div class="text-[9px] font-bold text-slate-400">MAX CELL</div>
-        <div class="flex items-center justify-between">
-          <span id="val-cell-max" class="font-mono-num text-sm font-bold text-white">— V</span>
-          <span id="val-cell-max-no" class="font-mono-num text-[9px] px-1 rounded bg-slate-800 text-slate-300">#—</span>
-        </div>
-      </div>
-      <div class="hud-glass rounded-xl px-2 py-1.5">
-        <div class="text-[9px] font-bold text-slate-400">MIN CELL</div>
-        <div class="flex items-center justify-between">
-          <span id="val-cell-min" class="font-mono-num text-sm font-bold text-white">— V</span>
-          <span id="val-cell-min-no" class="font-mono-num text-[9px] px-1 rounded bg-slate-800 text-slate-300">#—</span>
-        </div>
-      </div>
-      <div class="hud-glass rounded-xl px-2 py-1.5">
-        <div class="text-[9px] font-bold text-slate-400">CELL DEV</div>
-        <div id="val-cell-dev" class="font-mono-num text-sm font-bold text-emerald-300">— V</div>
-      </div>
-      <div class="hud-glass rounded-xl px-2 py-1.5">
-        <div class="text-[9px] font-bold text-slate-400">AUX 12V</div>
-        <div id="val-aux-12v" class="font-mono-num text-sm font-bold text-white">— V</div>
-      </div>
-      <div class="hud-glass rounded-xl px-2 py-1.5">
-        <div class="text-[9px] font-bold text-slate-400">CEC / CED</div>
-        <div id="val-cec-ced" class="font-mono-num text-xs font-bold text-slate-200 truncate">— / —</div>
-      </div>
-      <button id="card-dtc" class="hud-glass rounded-xl px-2 py-1.5 text-left flex items-center justify-between hover:border-emerald-500/50 transition">
+    <!-- Bottom 6-Card Pack Health Footer (3x2 in Portrait, sleek 1x6 in Landscape) -->
+    <section id="footer-health-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-1 shrink-0">
+      <div class="hud-glass rounded-xl px-2 py-1.5 sm:py-1 flex items-center justify-between gap-1">
         <div class="min-w-0">
-          <div class="text-[9px] font-bold text-slate-400">DTC</div>
-          <div id="val-dtc-badge" class="text-xs font-bold text-slate-300 truncate">NOT READ</div>
+          <div class="text-[9px] font-bold text-slate-400 leading-none">MAX CELL</div>
+          <div class="font-num text-sm sm:text-xs font-bold text-white mt-0.5 whitespace-nowrap"><span id="val-max-cell">—</span> V</div>
         </div>
-        <span id="val-dtc-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0"></span>
+        <span id="val-max-cell-no" class="font-num text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 shrink-0">#—</span>
+      </div>
+
+      <div class="hud-glass rounded-xl px-2 py-1.5 sm:py-1 flex items-center justify-between gap-1">
+        <div class="min-w-0">
+          <div class="text-[9px] font-bold text-slate-400 leading-none">MIN CELL</div>
+          <div class="font-num text-sm sm:text-xs font-bold text-white mt-0.5 whitespace-nowrap"><span id="val-min-cell">—</span> V</div>
+        </div>
+        <span id="val-min-cell-no" class="font-num text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 shrink-0">#—</span>
+      </div>
+
+      <div class="hud-glass rounded-xl px-2 py-1.5 sm:py-1">
+        <div class="text-[9px] font-bold text-slate-400 leading-none">CELL DEV</div>
+        <div class="font-num text-sm sm:text-xs font-bold text-white mt-0.5 whitespace-nowrap"><span id="val-cell-dev">—</span> V</div>
+      </div>
+
+      <div class="hud-glass rounded-xl px-2 py-1.5 sm:py-1">
+        <div class="text-[9px] font-bold text-slate-400 leading-none">AUX 12V</div>
+        <div class="font-num text-sm sm:text-xs font-bold text-white mt-0.5 whitespace-nowrap"><span id="val-aux-12v">—</span> V</div>
+      </div>
+
+      <div class="hud-glass rounded-xl px-2 py-1.5 sm:py-1">
+        <div class="text-[9px] font-bold text-slate-400 leading-none">CEC / CED</div>
+        <div id="val-cec-ced" class="font-num text-xs font-bold text-slate-200 mt-0.5 whitespace-nowrap overflow-hidden text-ellipsis">— / —</div>
+      </div>
+
+      <button id="card-dtc" class="hud-glass rounded-xl px-2 py-1.5 sm:py-1 text-left flex items-center justify-between hover:border-emerald-500/50 transition">
+        <div class="min-w-0">
+          <div class="text-[9px] font-bold text-slate-400 leading-none">DTC</div>
+          <div id="val-dtc-status" class="font-num text-xs font-bold text-slate-200 mt-0.5 whitespace-nowrap">NOT READ</div>
+        </div>
+        <span id="dtc-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0"></span>
       </button>
     </section>
+
   </main>
 
-  <!-- Modal: Range & ABRP Live Telemetry -->
-  <div id="modal-range" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/75 p-3">
-    <div class="hud-glass rounded-2xl w-full max-w-md p-4 flex flex-col gap-3 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold text-white">📡 Real-World Range & ABRP</h2>
-        <button data-close="modal-range" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
+  <!-- ==================== MODAL 1: REAL-WORLD RANGE & ABRP TELEMETRY ==================== -->
+  <div id="modal-range-abrp" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="hud-glass rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto thin-scroll p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <div>
+          <h2 class="text-base font-bold text-white">Real-World Range &amp; ABRP Live Sync</h2>
+          <p class="text-[11px] text-slate-400">SOH-Adjusted 38.3 kWh Pack • Live-Only Telemetry Push</p>
+        </div>
+        <button data-close-modal="modal-range-abrp" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 hover:text-white font-bold">✕</button>
       </div>
-      <div class="grid grid-cols-2 gap-2 text-center">
-        <div class="rounded-xl bg-slate-900/90 border border-slate-700 p-2">
-          <div class="text-[10px] text-slate-400 font-bold">EST. TO 0%</div>
-          <div id="modal-range-0" class="font-mono-num text-2xl font-bold text-white">— mi</div>
-        </div>
-        <div class="rounded-xl bg-slate-900/90 border border-slate-700 p-2">
-          <div class="text-[10px] text-slate-400 font-bold">SAFE TO 10%</div>
-          <div id="modal-range-10" class="font-mono-num text-2xl font-bold text-emerald-300">— mi</div>
-        </div>
-      </div>
-      <label class="flex flex-col gap-1 text-xs font-bold text-slate-300">
-        Baseline Efficiency (mi/kWh before 0.5 mi GPS trip)
-        <input id="input-base-eff" type="number" step="0.1" min="2.0" max="7.5" value="4.2" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono-num" />
-      </label>
-      <div class="border-t border-slate-800 pt-2 flex flex-col gap-2">
-        <label class="flex flex-col gap-1 text-xs font-bold text-slate-300">
-          ABRP Generic User Token
-          <input id="input-abrp-token" type="text" placeholder="Paste ABRP user token" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs" />
-        </label>
-        <label class="flex flex-col gap-1 text-xs font-bold text-slate-300">
-          ABRP Telemetry API Key
-          <input id="input-abrp-key" type="password" placeholder="Paste free Telemetry API key" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs" />
-        </label>
-        <div class="flex items-center justify-between gap-2">
-          <button id="btn-abrp-toggle" class="flex-1 py-2 rounded-xl text-xs font-bold border border-slate-600 bg-slate-900 text-slate-300">ABRP: OFF</button>
-          <button id="btn-abrp-ping" class="flex-1 py-2 rounded-xl text-xs font-bold border border-cyan-500/60 bg-cyan-500/15 text-cyan-300">Send Test Ping</button>
-        </div>
-        <div id="abrp-status" class="text-[11px] font-bold text-slate-400">Status: Idle (auto-push runs strictly in Live BLE mode)</div>
-        <div class="flex gap-2">
-          <a href="https://abetterrouteplanner.com/" target="_blank" rel="noopener" class="flex-1 py-2 rounded-xl text-center text-xs font-bold bg-slate-800 text-slate-200">Open ABRP</a>
-          <a href="https://waze.com/ul?q=EV%20CCS%20Rapid%20Charger&navigate=yes" target="_blank" rel="noopener" class="flex-1 py-2 rounded-xl text-center text-xs font-bold bg-sky-500/20 border border-sky-500/50 text-sky-300">Rapid in Waze</a>
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <!-- Modal: Read-Only DTC Scanner -->
-  <div id="modal-dtc" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/75 p-3">
-    <div class="hud-glass rounded-2xl w-full max-w-md p-4 flex flex-col gap-3 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold text-white">🔍 Read-Only DTC Scanner (03/07/0A)</h2>
-        <button data-close="modal-dtc" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
-      </div>
-      <div class="text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-2">
-        Read-only safety locked. Modes <strong>04 / 14 / 2E / 2F / 31</strong> are permanently blocked.
-      </div>
-      <div class="flex gap-2">
-        <button id="btn-dtc-sim-ok" class="flex-1 py-2 rounded-xl text-xs font-bold bg-slate-800 text-emerald-300">Sim 0 Codes</button>
-        <button id="btn-dtc-sim-fault" class="flex-1 py-2 rounded-xl text-xs font-bold bg-slate-800 text-amber-300">Sim 2 Faults</button>
-      </div>
-      <div class="flex gap-2">
-        <button id="btn-dtc-scan-live" class="flex-1 py-2 rounded-xl text-xs font-bold border border-cyan-500/60 bg-cyan-500/15 text-cyan-300">Scan Live Car (7DF)</button>
-        <button id="btn-dtc-copy" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200">Copy Report</button>
-      </div>
-      <pre id="dtc-output" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-300 whitespace-pre-wrap font-mono-num">Status: NOT READ</pre>
-    </div>
-  </div>
-
-  <!-- Modal: DC Charge Curve -->
-  <div id="modal-curve" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/75 p-3">
-    <div class="hud-glass rounded-2xl w-full max-w-md p-4 flex flex-col gap-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold text-white">⚡ 38 kWh DC Charge Curve</h2>
-        <button data-close="modal-curve" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
-      </div>
-      <svg id="curve-svg" viewBox="0 0 320 150" class="w-full h-40 bg-slate-950 border border-slate-800 rounded-xl"></svg>
-      <div class="flex items-center justify-between text-xs font-bold">
-        <span class="text-slate-400">Dashed: Predicted (temp-adj)</span>
-        <span class="text-cyan-300">Solid: Live Session</span>
-      </div>
-      <button id="btn-curve-clear" class="py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200">Clear Session</button>
-    </div>
-  </div>
-
-  <!-- Modal: Settings & Developer Tools -->
-  <div id="modal-settings" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/75 p-3">
-    <div class="hud-glass rounded-2xl w-full max-w-md p-4 flex flex-col gap-3 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold text-white">⚙ Settings & Debug</h2>
-        <button data-close="modal-settings" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
-      </div>
+      <!-- Range Breakdown -->
       <div class="grid grid-cols-2 gap-2">
-        <button id="btn-test-parser" class="py-2 rounded-xl text-xs font-bold bg-emerald-500/15 border border-emerald-500/50 text-emerald-300">Test 7EC Parser</button>
-        <button id="btn-open-range-from-set" class="py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200">📡 Range & ABRP</button>
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3">
+          <div class="text-[10px] font-bold text-slate-400 uppercase">Total Range (to 0%)</div>
+          <div class="font-num text-2xl font-bold text-emerald-300 mt-0.5"><span id="modal-range-total">—</span> <span class="text-xs text-slate-300">mi</span></div>
+          <div class="text-[11px] text-slate-400 font-num mt-0.5"><span id="modal-range-kwh">—</span> kWh usable</div>
+        </div>
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3">
+          <div class="text-[10px] font-bold text-slate-400 uppercase">Safe Buffer (to 10%)</div>
+          <div class="font-num text-2xl font-bold text-cyan-300 mt-0.5"><span id="modal-range-safe">—</span> <span class="text-xs text-slate-300">mi</span></div>
+          <div class="text-[11px] text-slate-400 font-num mt-0.5">Using <span id="modal-range-eff">—</span> mi/kWh</div>
+        </div>
       </div>
-      <pre id="debug-log" class="bg-slate-950 border border-slate-800 rounded-xl p-2 text-[10px] text-slate-300 h-44 overflow-y-auto whitespace-pre-wrap font-mono-num">Ready.</pre>
-      <button id="btn-copy-log" class="py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200">Copy CAN Log</button>
+
+      <!-- Baseline Efficiency Slider -->
+      <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3">
+        <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+          <span class="text-slate-300">Baseline Efficiency (Before 0.5 mi GPS Trip)</span>
+          <span id="val-baseline-eff" class="font-num text-emerald-300">4.2 mi/kWh</span>
+        </div>
+        <input id="input-baseline-eff" type="range" min="2.5" max="6.0" step="0.1" value="4.2" class="w-full accent-emerald-400" />
+        <div class="flex justify-between text-[10px] text-slate-500 font-num mt-0.5">
+          <span>2.5 (Winter M-way)</span><span>4.2 (Mixed)</span><span>6.0 (Summer City)</span>
+        </div>
+      </div>
+
+      <!-- ABRP Credentials & Controls -->
+      <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-white">ABRP Live Telemetry (`tlm/send`)</div>
+            <div id="abrp-status-line" class="text-[11px] text-slate-400">Idle — Live BLE sessions only</div>
+          </div>
+          <button id="btn-abrp-toggle" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-600 bg-slate-800 text-slate-300">ABRP: OFF</button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2">
+          <div>
+            <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">ABRP User Token (Generic Connection)</label>
+            <input id="input-abrp-token" type="password" autocomplete="off" placeholder="Paste Generic User Token..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" />
+          </div>
+          <div>
+            <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">ABRP Telemetry API Key</label>
+            <input id="input-abrp-apikey" type="password" autocomplete="off" placeholder="Paste Iternio Telemetry API Key..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Push Interval</label>
+              <select id="input-abrp-interval" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white">
+                <option value="5">Every 5 seconds</option>
+                <option value="10">Every 10 seconds</option>
+                <option value="15">Every 15 seconds</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Next Charge Goal</label>
+              <div id="abrp-goal-display" class="rounded-xl bg-slate-950 border border-slate-800 px-2.5 py-2 text-xs font-num font-bold text-purple-300">No active goal</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button id="btn-abrp-save" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/30">Save Keys</button>
+          <button id="btn-abrp-ping" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/20 border border-cyan-500/50 text-cyan-200 hover:bg-cyan-500/30">Send Test Ping</button>
+          <button id="btn-abrp-goal" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-purple-500/20 border border-purple-500/50 text-purple-200 hover:bg-purple-500/30">Check Goal</button>
+        </div>
+      </div>
+
+      <!-- Companion Launchers -->
+      <div class="grid grid-cols-2 gap-2">
+        <a id="link-open-abrp" href="https://abetterrouteplanner.com/" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl text-xs font-bold text-center bg-slate-800 border border-slate-700 text-slate-100 hover:border-emerald-400 transition">🗺️ Open ABRP</a>
+        <a id="link-open-waze" href="https://waze.com/ul?q=EV%20rapid%20charger&navigate=yes" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl text-xs font-bold text-center bg-slate-800 border border-slate-700 text-cyan-200 hover:border-cyan-400 transition">⚡ Rapid in Waze</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: 38 kWh DC CHARGE CURVE ==================== -->
+  <div id="modal-curve" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="hud-glass rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto thin-scroll p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <div>
+          <h2 class="text-base font-bold text-white">38 kWh DC Charge Curve</h2>
+          <p id="curve-subtitle" class="text-[11px] text-slate-400">Temp-Adjusted Predicted vs Actual Live Session</p>
+        </div>
+        <button data-close-modal="modal-curve" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 hover:text-white font-bold">✕</button>
+      </div>
+
+      <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-2">
+        <svg id="curve-svg" viewBox="0 0 420 200" class="w-full h-auto block"></svg>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2">
+          <div class="text-[10px] font-bold text-slate-400">EST. PEAK</div>
+          <div id="curve-est-peak" class="font-num text-base font-bold text-emerald-300">— kW</div>
+        </div>
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2">
+          <div class="text-[10px] font-bold text-slate-400">TO 80% EST</div>
+          <div id="curve-time-80" class="font-num text-base font-bold text-cyan-300">— min</div>
+        </div>
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2">
+          <div class="text-[10px] font-bold text-slate-400">LIVE LOG PTS</div>
+          <div id="curve-pts-count" class="font-num text-base font-bold text-white">0</div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-[11px] text-slate-400">
+        <span>Auto-records when stationary (0 RPM) &amp; DC charging ≥ 8 kW.</span>
+        <button id="btn-curve-clear" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-bold hover:border-rose-400">Clear Plot</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: READ-ONLY DTC SCANNER ==================== -->
+  <div id="modal-dtc" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="hud-glass rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto thin-scroll p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <div>
+          <h2 class="text-base font-bold text-white">Read-Only DTC Scanner</h2>
+          <p class="text-[11px] text-emerald-400 font-bold">Strict SafetyFilter Active • Modes 03 / 07 / 0A Only (04 &amp; 14 Blocked)</p>
+        </div>
+        <button data-close-modal="modal-dtc" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 hover:text-white font-bold">✕</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="dtc-scope" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs font-bold text-white">
+          <option value="7DF">All ECUs (7DF Broadcast)</option>
+          <option value="7E4">BMS Only (7E4)</option>
+        </select>
+        <button id="btn-dtc-scan" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/30">🔍 Scan Now</button>
+        <button id="btn-dtc-copy" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 text-slate-200 hover:border-cyan-400">📋 Copy Report</button>
+      </div>
+
+      <div id="dtc-summary-bar" class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2 text-xs text-slate-300 font-num">
+        Status: NOT READ — Tap Scan Now when parked.
+      </div>
+
+      <div id="dtc-results-list" class="flex flex-col gap-2 max-h-60 overflow-y-auto thin-scroll"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: SETTINGS, THEMES, VIEWS & CAN TERMINAL ==================== -->
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="hud-glass rounded-2xl w-full max-w-xl max-h-[90dvh] overflow-y-auto thin-scroll p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <div>
+          <h2 class="text-base font-bold text-white">Cluster Settings &amp; CAN Diagnostics</h2>
+          <p class="text-[11px] text-slate-400">Vgate iCar Pro BLE 4.0 • 7E4 Read-Only Profile</p>
+        </div>
+        <button data-close-modal="modal-settings" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 hover:text-white font-bold">✕</button>
+      </div>
+
+      <!-- Accent Theme & Quick Tools -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3">
+          <div class="text-[11px] font-bold text-slate-400 uppercase mb-2">HUD Accent Theme</div>
+          <div class="grid grid-cols-4 gap-1.5" id="theme-buttons">
+            <button data-theme="0" class="py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/20 border border-emerald-500/60 text-emerald-300">Eco</button>
+            <button data-theme="1" class="py-1.5 rounded-lg text-[11px] font-bold bg-cyan-500/20 border border-cyan-500/60 text-cyan-300">Cyan</button>
+            <button data-theme="2" class="py-1.5 rounded-lg text-[11px] font-bold bg-blue-500/20 border border-blue-500/60 text-blue-300">Blue</button>
+            <button data-theme="3" class="py-1.5 rounded-lg text-[11px] font-bold bg-rose-500/20 border border-rose-500/60 text-rose-300">Sport</button>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3 flex flex-col justify-between gap-2">
+          <div class="text-[11px] font-bold text-slate-400 uppercase">Quick Tools</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="btn-settings-abrp" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/20 border border-emerald-500/50 text-emerald-200">📡 Range &amp; ABRP</button>
+            <button id="btn-settings-leftbar" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 border border-slate-700 text-slate-200">Swap Left Bar</button>
+            <button id="btn-settings-views" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/20 border border-cyan-500/50 text-cyan-200">📱 Views</button>
+            <button id="btn-run-selftest" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500/20 border border-amber-500/50 text-amber-200">🧪 Test 7EC Parser</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trip Controls -->
+      <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2 flex items-center justify-between text-xs">
+        <div>
+          <span class="text-slate-400 font-bold">Trip Distance:</span>
+          <span id="settings-trip-dist" class="font-num font-bold text-white ml-1">0.00 mi</span>
+        </div>
+        <button id="btn-reset-trip" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-bold hover:border-amber-400">Reset Trip</button>
+      </div>
+
+      <!-- Raw CAN Debug Terminal -->
+      <div class="rounded-xl bg-slate-950 border border-slate-800 p-2.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold text-slate-300 uppercase">Raw CAN &amp; ABRP Debug Log</span>
+          <div class="flex gap-1.5">
+            <button id="btn-copy-log" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 border border-slate-700 text-cyan-200">📋 Copy Log</button>
+            <button id="btn-clear-log" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 border border-slate-700 text-slate-300">Clear</button>
+          </div>
+        </div>
+        <pre id="can-log-output" class="font-mono text-[10px] leading-relaxed text-emerald-300/90 h-44 overflow-y-auto thin-scroll whitespace-pre-wrap break-all bg-black/50 rounded-lg p-2"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: SIDE-BY-SIDE PORTRAIT & LANDSCAPE PREVIEWER ==================== -->
+  <div id="modal-views" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-md flex flex-col p-3">
+    <div class="flex items-center justify-between pb-2 border-b border-slate-800 mb-3">
+      <div>
+        <h2 class="text-base font-bold text-white">📱 Dual Orientation Preview (Portrait 390×780 &amp; Landscape 844×390)</h2>
+        <p class="text-[11px] text-slate-400">Verify zero scrolling and zero overlap in both phone orientations simultaneously.</p>
+      </div>
+      <button data-close-modal="modal-views" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white font-bold text-xs">Close ✕</button>
+    </div>
+    <div class="flex-1 overflow-auto flex flex-wrap items-start justify-center gap-6 p-2">
+      <div class="flex flex-col items-center gap-1.5">
+        <span class="text-xs font-bold text-cyan-300">Portrait (390 × 780)</span>
+        <iframe id="iframe-portrait" class="rounded-3xl border-4 border-slate-700 shadow-2xl bg-black" style="width:390px; height:780px;"></iframe>
+      </div>
+      <div class="flex flex-col items-center gap-1.5">
+        <span class="text-xs font-bold text-emerald-300">Landscape Dash Mount (844 × 390)</span>
+        <iframe id="iframe-landscape" class="rounded-3xl border-4 border-slate-700 shadow-2xl bg-black" style="width:844px; height:390px;"></iframe>
+      </div>
     </div>
   </div>
 
   <script>
-    // =========================================================================
-    // 1. STRICT READ-ONLY SAFETY FILTER (Permanent)
-    // =========================================================================
-    const SafetyFilter = {
-      ALLOWED_SERVICES: new Set(['01', '21', '22', '03', '07', '0A']),
-      BLOCKED_SERVICES: new Set(['04', '14', '2E', '2F', '31']),
-      ALLOWED_AT: /^AT(Z|E0|L0|S0|H1|SP6|CAF1|SH[0-9A-F]{3}|FCSH[0-9A-F]{3}|FCSD[0-9A-F]+|FCSM[0-9A-F])$/i,
-      validate(cmd) {
-        const clean = String(cmd || '').trim().toUpperCase().replace(/\s+/g, '');
-        if (!clean) return false;
-        if (clean.startsWith('AT')) return this.ALLOWED_AT.test(clean);
-        const svc = clean.slice(0, 2);
-        if (this.BLOCKED_SERVICES.has(svc)) return false;
-        return this.ALLOWED_SERVICES.has(svc);
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+     * 1. UTILITIES: SAFE STORAGE, TOASTS, CLIPBOARD, LOGGING
+     * ========================================================================= */
+    const LogBuffer = {
+      lines: [],
+      max: 240,
+      add(msg) {
+        const now = new Date();
+        const ts = now.toTimeString().slice(0, 8);
+        const line = `[${ts}] ${msg}`;
+        this.lines.push(line);
+        if (this.lines.length > this.max) this.lines.shift();
+        const el = document.getElementById('can-log-output');
+        if (el) {
+          el.textContent = this.lines.join('\n');
+          el.scrollTop = el.scrollHeight;
+        }
+      },
+      clear() {
+        this.lines = [];
+        const el = document.getElementById('can-log-output');
+        if (el) el.textContent = '';
+      },
+      text() {
+        return this.lines.join('\n');
       }
     };
 
-    // =========================================================================
-    // 2. ISO-TP MULTI-FRAME PARSER (with stray leading frame skip)
-    // =========================================================================
+    let toastTimer = null;
+    function showToast(message, tone = 'ok') {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      box.textContent = message;
+      box.className = 'fixed top-14 left-1/2 -translate-x-1/2 z-[60] pointer-events-none transition-all duration-200 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900/95 shadow-2xl max-w-[90vw] text-center border ' + (
+        tone === 'err' ? 'border-rose-500/70 text-rose-200' :
+        tone === 'warn' ? 'border-amber-500/70 text-amber-200' :
+        'border-emerald-500/60 text-white'
+      );
+      box.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { box.style.opacity = '0'; }, 2800);
+    }
+
+    function copyText(text, label = 'Copied') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          showToast(`${label} to clipboard!`);
+          return true;
+        }
+      } catch (_) {}
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(`${label} to clipboard!`)).catch(() => showToast('Copy failed', 'err'));
+        return true;
+      }
+      showToast('Copy unavailable in this browser', 'warn');
+      return false;
+    }
+
+    function safeGetStorage(key, fallback = null) {
+      try {
+        const v = localStorage.getItem(key);
+        return v !== null ? v : fallback;
+      } catch (_) { return fallback; }
+    }
+    function safeSetStorage(key, value) {
+      try { localStorage.setItem(key, value); } catch (_) {}
+    }
+
+    /* =========================================================================
+     * 2. STRICT READ-ONLY SAFETY FILTER (NEVER ALLOWS WRITE / CLEAR SERVICES)
+     * ========================================================================= */
+    const SafetyFilter = {
+      ALLOWED_AT: [
+        /^ATZ$/, /^ATE0$/, /^ATL0$/, /^ATS0$/, /^ATH1$/, /^ATSP6$/, /^ATCAF1$/,
+        /^ATSH[0-9A-F]{3}$/, /^ATFCSH[0-9A-F]{3}$/, /^ATFCSD[0-9A-F]{6}$/, /^ATFCSM[0-9A-F]$/
+      ],
+      ALLOWED_OBD_PREFIXES: ['01', '21', '22', '03', '07', '0A'],
+      BLOCKED_OBD_PREFIXES: ['04', '14', '2E', '2F', '31', '10', '11', '27', '3D'],
+
+      validate(rawCmd) {
+        const cmd = String(rawCmd || '').replace(/\s+/g, '').toUpperCase();
+        if (!cmd) throw new Error('SafetyFilter: Empty command blocked');
+        if (cmd.startsWith('AT')) {
+          const ok = this.ALLOWED_AT.some(rx => rx.test(cmd));
+          if (!ok) throw new Error(`SafetyFilter: Unapproved AT command blocked (${cmd})`);
+          return cmd;
+        }
+        const service = cmd.slice(0, 2);
+        if (this.BLOCKED_OBD_PREFIXES.includes(service)) {
+          throw new Error(`SafetyFilter: Write/Clear service ${service} permanently blocked`);
+        }
+        if (!this.ALLOWED_OBD_PREFIXES.includes(service) || !/^[0-9A-F]+$/.test(cmd)) {
+          throw new Error(`SafetyFilter: Non-whitelisted OBD command blocked (${cmd})`);
+        }
+        return cmd;
+      }
+    };
+
+    /* =========================================================================
+     * 3. TORQUE MATH ENGINE (SAFE RECURSIVE PARSER, NO eval())
+     * ========================================================================= */
+    const TorqueMathEngine = {
+      colToIdx(name) {
+        const s = name.toLowerCase();
+        let idx = 0;
+        for (let i = 0; i < s.length; i++) {
+          idx = idx * 26 + (s.charCodeAt(i) - 96);
+        }
+        return idx - 1;
+      },
+
+      tokenize(expr) {
+        const tokens = [];
+        let i = 0;
+        while (i < expr.length) {
+          const ch = expr[i];
+          if (/\s/.test(ch)) { i++; continue; }
+          if (/[0-9.]/.test(ch)) {
+            let num = '';
+            while (i < expr.length && /[0-9.]/.test(expr[i])) num += expr[i++];
+            tokens.push({ t: 'num', v: parseFloat(num) });
+            continue;
+          }
+          if (/[A-Za-z]/.test(ch)) {
+            let id = '';
+            while (i < expr.length && /[A-Za-z]/.test(expr[i])) id += expr[i++];
+            tokens.push({ t: 'id', v: id });
+            continue;
+          }
+          if (ch === '<' && expr[i + 1] === '<') { tokens.push({ t: 'op', v: '<<' }); i += 2; continue; }
+          if (ch === '<') { tokens.push({ t: 'op', v: '<<' }); i++; continue; }
+          if ('+-*/()'.includes(ch)) { tokens.push({ t: ch === '(' || ch === ')' ? ch : 'op', v: ch }); i++; continue; }
+          throw new Error(`Unexpected token "${ch}" in equation`);
+        }
+        return tokens;
+      },
+
+      evaluate(expr, bytes) {
+        const tokens = this.tokenize(expr);
+        let pos = 0;
+        const peek = () => tokens[pos];
+        const next = () => tokens[pos++];
+
+        const parseExpr = () => {
+          let left = parseShift();
+          while (peek() && peek().t === 'op' && (peek().v === '+' || peek().v === '-')) {
+            const op = next().v;
+            const right = parseShift();
+            left = op === '+' ? left + right : left - right;
+          }
+          return left;
+        };
+
+        const parseShift = () => {
+          let left = parseTerm();
+          while (peek() && peek().t === 'op' && peek().v === '<<') {
+            next();
+            const right = parseTerm();
+            left = left * Math.pow(2, right);
+          }
+          return left;
+        };
+
+        const parseTerm = () => {
+          let left = parseFactor();
+          while (peek() && peek().t === 'op' && (peek().v === '*' || peek().v === '/')) {
+            const op = next().v;
+            const right = parseFactor();
+            left = op === '*' ? left * right : left / right;
+          }
+          return left;
+        };
+
+        const parseFactor = () => {
+          const tok = peek();
+          if (!tok) throw new Error('Unexpected end of equation');
+          if (tok.t === 'op' && (tok.v === '-' || tok.v === '+')) {
+            next();
+            return tok.v === '-' ? -parseFactor() : parseFactor();
+          }
+          if (tok.t === '(') {
+            next();
+            const val = parseExpr();
+            if (!peek() || peek().t !== ')') throw new Error('Missing closing )');
+            next();
+            return val;
+          }
+          if (tok.t === 'num') {
+            next();
+            return tok.v;
+          }
+          if (tok.t === 'id') {
+            next();
+            if (tok.v.toLowerCase() === 'signed' && peek() && peek().t === '(') {
+              next();
+              const raw = parseExpr();
+              if (!peek() || peek().t !== ')') throw new Error('Missing ) in Signed()');
+              next();
+              return raw > 127 ? raw - 256 : raw;
+            }
+            const idx = this.colToIdx(tok.v);
+            if (idx < 0 || idx >= bytes.length) return NaN;
+            return bytes[idx];
+          }
+          throw new Error(`Invalid factor: ${JSON.stringify(tok)}`);
+        };
+
+        return parseExpr();
+      }
+    };
+
+    /* =========================================================================
+     * 4. STRICT ISO-TP MULTI-FRAME PARSER (7EC & GENERIC 7E8-7EF)
+     * ========================================================================= */
     const ISOTPParser = {
-      assemble(rawLines) {
-        const frames = rawLines.map(l => l.trim().toUpperCase().replace(/\s+/g, '')).filter(Boolean);
-        let started = false;
+      parseLines(rawText, expectedHeader = '7EC') {
+        const cleaned = String(rawText || '').replace(/>/g, '').replace(/\r/g, '\n');
+        const chunks = cleaned.split(/[\n|]+/).map(s => s.replace(/\s+/g, '').toUpperCase()).filter(Boolean);
+        const byHeader = {};
+
+        for (const line of chunks) {
+          if (/^(NO\s*DATA|STOPPED|SEARCHING|ERROR|UNABLE|OK|\?)/.test(line)) continue;
+          const m = line.match(/^(7E[8-F])([0-9A-F]{4,})$/);
+          if (!m) continue;
+          const hdr = m[1];
+          if (expectedHeader && hdr !== expectedHeader) continue;
+          const dataHex = m[2];
+          if (!byHeader[hdr]) byHeader[hdr] = [];
+          byHeader[hdr].push(dataHex);
+        }
+
+        const results = {};
+        for (const [hdr, frames] of Object.entries(byHeader)) {
+          const payload = this.reassemble(frames);
+          if (payload && payload.length > 0) results[hdr] = payload;
+        }
+        return expectedHeader ? (results[expectedHeader] || null) : results;
+      },
+
+      reassemble(frames) {
         let expectedLen = 0;
         let expectedSeq = 1;
-        let hexData = '';
-        for (const f of frames) {
-          if (f.startsWith('7EC') && f.length >= 5) {
-            const pci = f.slice(3, 5);
-            const pciType = pci[0];
-            if (!started) {
-              if (pciType === '1') {
-                expectedLen = parseInt(f.slice(4, 7), 16);
-                hexData = f.slice(7);
-                expectedSeq = 1;
-                started = true;
-              } else if (pciType === '2') {
-                continue; // skip stray leading consecutive frame post-reconnect
-              } else if (pciType === '0') {
-                expectedLen = parseInt(pci, 16);
-                return f.slice(5, 5 + expectedLen * 2);
-              }
-            } else if (pciType === '2') {
-              const seq = parseInt(pci[1], 16);
-              if (seq !== expectedSeq) return null;
-              hexData += f.slice(5);
-              expectedSeq = (expectedSeq + 1) & 0x0F;
+        let bytes = [];
+        let inMulti = false;
+
+        for (const hex of frames) {
+          if (hex.length < 4 || hex.length % 2 !== 0) continue;
+          const b = [];
+          for (let i = 0; i < hex.length; i += 2) b.push(parseInt(hex.slice(i, i + 2), 16));
+          const pciType = (b[0] & 0xF0) >> 4;
+
+          if (pciType === 0) {
+            const sfLen = b[0] & 0x0F;
+            const sfData = b.slice(1, 1 + sfLen);
+            if (sfData[0] === 0x7F && sfData[2] === 0x78) continue;
+            return sfData;
+          } else if (pciType === 1) {
+            expectedLen = ((b[0] & 0x0F) << 8) | b[1];
+            bytes = b.slice(2);
+            expectedSeq = 1;
+            inMulti = true;
+          } else if (pciType === 2 && inMulti) {
+            const seq = b[0] & 0x0F;
+            if (seq !== expectedSeq) return null;
+            bytes.push(...b.slice(1));
+            expectedSeq = (expectedSeq + 1) & 0x0F;
+            if (bytes.length >= expectedLen) {
+              return bytes.slice(0, expectedLen);
             }
           }
         }
-        if (!started || hexData.length < expectedLen * 2) return null;
-        return hexData.slice(0, expectedLen * 2);
+        return (inMulti && bytes.length >= expectedLen) ? bytes.slice(0, expectedLen) : null;
+      },
+
+      decodeUDS22(rawText, expectedPidHex) {
+        const payload = this.parseLines(rawText, '7EC');
+        if (!payload || payload.length < 4) return null;
+        const pidHi = parseInt(expectedPidHex.slice(2, 4), 16);
+        const pidLo = parseInt(expectedPidHex.slice(4, 6), 16);
+        if (payload[0] !== 0x62 || payload[1] !== pidHi || payload[2] !== pidLo) return null;
+        return payload.slice(3);
       }
     };
 
-    // =========================================================================
-    // 3. DTC DICTIONARY (incl. Hyundai P0C17 & 7EB MCU)
-    // =========================================================================
+    /* =========================================================================
+     * 5. HYUNDAI IONIQ 38 kWh VERIFIED 7E4 PID PROFILE
+     * ========================================================================= */
+    const IONIQ_PIDS = {
+      '220101': [
+        { key: 'socBms',      eq: 'e/2' },
+        { key: 'volts',       eq: '((m<8)+n)/10' },
+        { key: 'amps',        eq: '((Signed(k)*256)+l)/10' },
+        { key: 'tempMax',     eq: 'Signed(o)' },
+        { key: 'tempMin',     eq: 'Signed(p)' },
+        { key: 'maxCellV',    eq: 'x/50' },
+        { key: 'maxCellNo',   eq: 'y' },
+        { key: 'minCellV',    eq: 'z/50' },
+        { key: 'minCellNo',   eq: 'aa' },
+        { key: 'aux12v',      eq: 'ad*0.1' },
+        { key: 'cec',         eq: '((am<24)+(an<16)+(ao<8)+ap)/10' },
+        { key: 'ced',         eq: '((aq<24)+(ar<16)+(as<8)+at)/10' },
+        { key: 'motorRpm',    eq: '(Signed(bb)*256)+bc' }
+      ],
+      '220105': [
+        { key: 'maxRegenKw',  eq: '((q<8)+r)/100' },
+        { key: 'maxPowerKw',  eq: '((s<8)+t)/100' },
+        { key: 'cellDev',     eq: 'u/50' },
+        { key: 'heaterTemp',  eq: 'Signed(x)' },
+        { key: 'soh',         eq: '((z<8)+aa)/10' },
+        { key: 'socDisp',     eq: 'af/2' }
+      ]
+    };
+
+    function decodePidData(pid, dataBytes) {
+      const defs = IONIQ_PIDS[pid];
+      if (!defs || !dataBytes) return null;
+      const out = {};
+      for (const d of defs) {
+        const val = TorqueMathEngine.evaluate(d.eq, dataBytes);
+        if (Number.isFinite(val)) out[d.key] = val;
+      }
+      return out;
+    }
+
+    /* =========================================================================
+     * 6. STAGE 2 READ-ONLY DTC SCANNER (03 / 07 / 0A + HYUNDAI EV DICTIONARY)
+     * ========================================================================= */
     const DTCScanner = {
-      KNOWN_DTCS: {
-        P0C17: 'Drive Motor "A" Position Sensor Not Learned (common harmless Hyundai/Kia EV archived flag)',
-        P1A80: 'BMS High Voltage Battery Cell Imbalance',
-        P1B70: 'High Voltage Battery Low Voltage',
-        U0100: 'Lost Communication with VCU / ECM'
-      },
-      ECU_NAMES: {
-        '7EA': 'VCU / Hybrid Control',
+      ECU_LABELS: {
+        '7E8': 'VCU / Powertrain',
+        '7EA': 'EPCU / Inverter',
         '7EB': 'MCU / Drive Motor',
-        '7EC': 'BMS (Battery Management)',
+        '7EC': 'BMS (HV Battery)',
         '7ED': 'OBC / On-Board Charger'
       },
-      lastReport: 'Status: NOT READ',
-      formatReport(scope, codes, modeLabel) {
-        if (!codes.length) {
-          this.lastReport = `IONIQ EV Read-Only DTC Report (${modeLabel})\nStatus: 0 OK | Scope: ${scope}\nNo Stored, Pending, or Permanent codes found.`;
-          return this.lastReport;
-        }
-        const lines = codes.map(c => `${c.code} [${c.mode}] (${c.ecu} ${this.ECU_NAMES[c.ecu] || 'ECU'}) — ${this.KNOWN_DTCS[c.code] || 'Generic EV / Powertrain Diagnostic Code'}`);
-        this.lastReport = `IONIQ EV Read-Only DTC Report (${modeLabel})\nStatus: FAULTS (${codes.length}) | Scope: ${scope}\n--- Codes ---\n${lines.join('\n')}`;
-        return this.lastReport;
-      }
-    };
-
-    // =========================================================================
-    // 4. STATE & PREFERENCES
-    // =========================================================================
-    const state = {
-      mock: true,
-      scenario: 'city',
-      leftBarMode: 'rpm',
-      effMode: 'live',
-      gpsOn: false,
-      themeIdx: 0,
-      abrpOn: false,
-      baseEff: parseFloat(localStorage.getItem('ioniq_base_eff') || '4.2'),
-      abrpToken: localStorage.getItem('ioniq_abrp_token') || '',
-      abrpKey: localStorage.getItem('ioniq_abrp_key') || '',
-      abrpNextGoal: null,
-      live: {
-        mph: 0, rpm: 0, kw: 0, volts: null, amps: null,
-        socDisp: null, socBms: null, soh: null,
-        tempMin: null, tempMax: null, tempAvg: null,
-        maxCellV: null, maxCellNo: null, minCellV: null, minCellNo: null,
-        cellDev: null, aux12v: null, cec: null, ced: null,
-        maxPower: 107, maxRegen: 104, eff: null, regenKwh: 0
+      KNOWN_DTCS: {
+        'P0C17': 'Drive Motor "A" Position Sensor Not Learned (Benign Hyundai/Kia EV archived calibration flag — harmless if 0 Stored / 0 Pending)',
+        'P1B77': 'HV Battery Main Relay / PRA Stuck or Malfunction',
+        'P1AA6': 'HV Battery Isolation Resistance Fault',
+        'P0A0F': 'EV Powertrain Failed to Start',
+        'P0A1F': 'Battery Energy Control Module (BMS) Internal Fault',
+        'P0A80': 'HV Battery Pack Deterioration / Replace Pack Warning',
+        'P0A7F': 'HV Battery Pack State of Health Low',
+        'P1B70': 'HV Battery Pack Low Voltage Warning',
+        'P1B74': 'HV Battery Voltage Sensor Fault',
+        'P1C2D': 'Drive Motor Inverter Over-Temperature',
+        'U0100': 'Lost Communication with ECM / VCU',
+        'U0111': 'Lost Communication with Battery Energy Control Module (BMS)',
+        'U1112': 'CAN Communication Timeout (EV Sub-System)'
       },
-      smooth: { kw: 0, rpm: 0, eff: 0, regenPct: 0 },
-      chargeSession: []
+      lastReport: null,
+
+      decodeDTCBytes(payload, modeByte) {
+        if (!payload || payload.length < 2) return [];
+        const expectedResp = modeByte + 0x40;
+        if (payload[0] !== expectedResp) return [];
+        const codes = [];
+        const startIdx = (payload.length % 2 === 0) ? 2 : 1;
+        const prefixMap = ['P', 'C', 'B', 'U'];
+        for (let i = startIdx; i + 1 < payload.length; i += 2) {
+          const b1 = payload[i], b2 = payload[i + 1];
+          if (b1 === 0 && b2 === 0) continue;
+          const letter = prefixMap[(b1 & 0xC0) >> 6];
+          const d1 = (b1 & 0x30) >> 4;
+          const d2 = (b1 & 0x0F).toString(16).toUpperCase();
+          const d3 = ((b2 & 0xF0) >> 4).toString(16).toUpperCase();
+          const d4 = (b2 & 0x0F).toString(16).toUpperCase();
+          codes.push(`${letter}${d1}${d2}${d3}${d4}`);
+        }
+        return codes;
+      },
+
+      describe(code) {
+        return this.KNOWN_DTCS[code] || 'Generic EV / Powertrain Diagnostic Code';
+      },
+
+      buildReportText(res) {
+        const lines = [
+          `IONIQ EV Read-Only DTC Report (${res.source})`,
+          `Status: ${res.status} | Time: ${res.time}`,
+          `Scope: ${res.scope} | ECUs: ${res.ecus.length ? res.ecus.join(', ') : 'None'}`,
+          `Modes — 03(Stored): ${res.counts['03']} | 07(Pending): ${res.counts['07']} | 0A(Perm): ${res.counts['0A']}`,
+          `--- Codes ---`
+        ];
+        if (!res.findings.length) {
+          lines.push('None detected.');
+        } else {
+          for (const f of res.findings) {
+            const ecuName = this.ECU_LABELS[f.ecu] || 'EV Sub-Controller';
+            lines.push(`${f.code} [${f.modeLabel}] (${f.ecu} ${ecuName}) — ${this.describe(f.code)}`);
+          }
+        }
+        return lines.join('\n');
+      }
     };
 
-    const THEMES = ['#10b981', '#06b6d4', '#3b82f6', '#ef4444'];
-    const $ = id => document.getElementById(id);
+    /* =========================================================================
+     * 7. LIVE TRIP TRACKER (GPS WATCHDOG + REAL EFFICIENCY + REGEN HARVEST)
+     * ========================================================================= */
+    const LiveTripTracker = {
+      gpsEnabled: false,
+      watchId: null,
+      lastFixTs: 0,
+      lastLat: null,
+      lastLon: null,
+      gpsSpeedMph: 0,
+      gpsLost: false,
 
-    function showToast(msg) {
-      const t = $('toast');
-      if (!t) return;
-      t.textContent = msg;
-      t.style.opacity = '1';
-      clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => { t.style.opacity = '0'; }, 2600);
-    }
+      tripMiles: 0,
+      tripDriveKwh: 0,
+      tripRegenKwh: 0,
+      lastSampleTs: 0,
+      smoothedLiveEff: null,
+      mode: 'LIVE',
 
-    function appendLog(line) {
-      const el = $('debug-log');
-      if (!el) return;
-      const ts = new Date().toTimeString().slice(0, 8);
-      el.textContent += `\n[${ts}] ${line}`;
-      el.scrollTop = el.scrollHeight;
-    }
+      haversineMiles(lat1, lon1, lat2, lon2) {
+        const R = 3958.7613;
+        const toRad = d => d * Math.PI / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      },
 
-    // Build segmented bars once
-    function buildSegments(containerId, count) {
-      const el = $(containerId);
-      if (!el) return;
-      el.innerHTML = '';
-      for (let i = 0; i < count; i++) {
-        const d = document.createElement('div');
-        d.className = 'seg-cell flex-1 rounded-[3px] bg-slate-800/70';
-        el.appendChild(d);
-      }
-    }
+      reset() {
+        this.tripMiles = 0;
+        this.tripDriveKwh = 0;
+        this.tripRegenKwh = 0;
+        this.smoothedLiveEff = null;
+        this.lastSampleTs = 0;
+        const el = document.getElementById('settings-trip-dist');
+        if (el) el.textContent = '0.00 mi';
+      },
 
-    // =========================================================================
-    // 5. MOCK SIMULATOR & RANGE MATH
-    // =========================================================================
-    let simTick = 0;
-    function stepMock() {
-      simTick += 1;
-      const sc = state.scenario;
-      let mph = 0, rpm = 0, kw = 0, soc = 72.5, temp = 26, eff = 5.0;
-      if (sc === 'city') {
-        mph = Math.round(28 + 16 * Math.sin(simTick * 0.25));
-        rpm = Math.round(mph * 102);
-        kw = +(4 + 14 * Math.max(0, Math.sin(simTick * 0.25))).toFixed(1);
-        eff = +(4.6 + 0.6 * Math.cos(simTick * 0.2)).toFixed(1);
-      } else if (sc === 'motorway') {
-        mph = Math.round(64 + 4 * Math.sin(simTick * 0.15));
-        rpm = Math.round(mph * 102);
-        kw = +(18 + 6 * Math.sin(simTick * 0.2)).toFixed(1);
-        eff = +(3.8 + 0.3 * Math.cos(simTick * 0.2)).toFixed(1);
-      } else if (sc === 'regen') {
-        mph = Math.round(32 + 6 * Math.sin(simTick * 0.2));
-        rpm = Math.round(mph * 102);
-        kw = +(-14 - 8 * Math.abs(Math.sin(simTick * 0.2))).toFixed(1);
-        eff = 6.9;
-      } else if (sc === 'rapid') {
-        mph = 0; rpm = 0; kw = -38.4; soc = 54.0; temp = 29; eff = 0;
-        if (!state.chargeSession.length) {
-          state.chargeSession = [{ soc: 20, kw: 43 }, { soc: 35, kw: 44 }, { soc: 50, kw: 41 }, { soc: 54, kw: 38.4 }];
+      startGPS() {
+        if (!navigator.geolocation) {
+          showToast('GPS not supported in this browser', 'err');
+          return;
         }
-      } else if (sc === 'winter') {
-        mph = 35; rpm = 3570; kw = 14.5; soc = 42.0; temp = 4; eff = 3.2;
-      }
-      const volts = +(338 - kw * 0.25).toFixed(1);
-      const amps = +(kw * 1000 / volts).toFixed(1);
-      state.live = {
-        mph, rpm, kw, volts, amps,
-        socDisp: soc, socBms: +(soc - 2.5).toFixed(1), soh: 98.4,
-        tempMin: temp, tempMax: temp + 3, tempAvg: temp + 1,
-        maxCellV: 3.84, maxCellNo: 42, minCellV: 3.82, minCellNo: 17,
-        cellDev: 0.02, aux12v: 14.1, cec: 4128, ced: 3992,
-        maxPower: 107, maxRegen: 104, eff: state.effMode === 'live' ? eff : Math.max(2.5, +(eff - 0.3).toFixed(1)),
-        regenKwh: 1.89
-      };
-    }
+        try {
+          this.gpsEnabled = true;
+          this.gpsLost = false;
+          this.lastFixTs = Date.now();
+          this.watchId = navigator.geolocation.watchPosition(
+            pos => {
+              const now = Date.now();
+              const { latitude, longitude, speed, accuracy } = pos.coords;
+              this.lastFixTs = now;
+              this.gpsLost = false;
 
-    function calcRangeMiles(socPct, sohPct, effMiKwh) {
-      if (socPct == null || sohPct == null || !effMiKwh) return null;
-      const usableKwh = 38.3 * (sohPct / 100) * (socPct / 100);
-      return { kwh: usableKwh, mi0: usableKwh * effMiKwh, mi10: Math.max(0, 38.3 * (sohPct / 100) * ((socPct - 10) / 100) * effMiKwh) };
-    }
-
-    // =========================================================================
-    // 6. UI RENDERER + 60FPS SMOOTHING
-    // =========================================================================
-    function renderUI() {
-      const d = state.live;
-      if ($('val-volts')) $('val-volts').textContent = d.volts != null ? d.volts.toFixed(1) : '—';
-      if ($('val-amps')) $('val-amps').textContent = d.amps != null ? d.amps.toFixed(1) : '—';
-      if ($('val-mph')) $('val-mph').textContent = String(d.mph ?? 0);
-      if ($('val-kw-centre')) $('val-kw-centre').textContent = d.kw != null ? `${d.kw >= 0 ? '+' : ''}${d.kw.toFixed(1)} kW` : '— kW';
-      if ($('val-soc-disp')) $('val-soc-disp').textContent = d.socDisp != null ? d.socDisp.toFixed(1) : '—';
-      if ($('val-soc-bms')) $('val-soc-bms').textContent = d.socBms != null ? `${d.socBms.toFixed(1)}%` : '—';
-      if ($('val-soh')) $('val-soh').textContent = d.soh != null ? `${d.soh.toFixed(1)}%` : '—';
-      if ($('val-regen-kwh')) $('val-regen-kwh').textContent = d.regenKwh.toFixed(2);
-      if ($('val-cell-max')) $('val-cell-max').textContent = d.maxCellV != null ? `${d.maxCellV.toFixed(2)} V` : '— V';
-      if ($('val-cell-max-no')) $('val-cell-max-no').textContent = `#${d.maxCellNo ?? '—'}`;
-      if ($('val-cell-min')) $('val-cell-min').textContent = d.minCellV != null ? `${d.minCellV.toFixed(2)} V` : '— V';
-      if ($('val-cell-min-no')) $('val-cell-min-no').textContent = `#${d.minCellNo ?? '—'}`;
-      if ($('val-cell-dev')) $('val-cell-dev').textContent = d.cellDev != null ? `${d.cellDev.toFixed(2)} V` : '— V';
-      if ($('val-aux-12v')) $('val-aux-12v').textContent = d.aux12v != null ? `${d.aux12v.toFixed(1)} V` : '— V';
-      if ($('val-cec-ced')) $('val-cec-ced').textContent = d.cec != null ? `${d.cec} / ${d.ced}` : '— / —';
-
-      // Power label
-      const pwrPct = d.kw >= 0 ? Math.min(100, Math.round((d.kw / (d.maxPower || 107)) * 100)) : 0;
-      const regPct = d.kw < 0 ? Math.min(100, Math.round((Math.abs(d.kw) / (d.maxRegen || 104)) * 100)) : 0;
-      if ($('val-power-label')) {
-        $('val-power-label').textContent = d.kw < 0 ? `REGEN • ${regPct}%` : `POWER • ${pwrPct}%`;
-        $('val-power-label').className = d.kw < 0 ? 'text-cyan-300' : 'text-emerald-400';
-      }
-      if ($('val-regen-pct')) $('val-regen-pct').textContent = `${regPct}%`;
-      if ($('val-regen-kw')) $('val-regen-kw').textContent = d.kw < 0 ? Math.abs(d.kw).toFixed(1) : '0.0';
-
-      // Range pill
-      const effForRange = d.eff && d.eff > 0.5 ? d.eff : state.baseEff;
-      const r = calcRangeMiles(d.socDisp, d.soh, effForRange);
-      if (r) {
-        if ($('val-range-mi')) $('val-range-mi').textContent = `${Math.round(r.mi0)} mi`;
-        if ($('val-range-kwh')) $('val-range-kwh').textContent = `${r.kwh.toFixed(1)} kWh`;
-        if ($('val-range-kwh-lg')) $('val-range-kwh-lg').textContent = `• ${r.kwh.toFixed(1)} kWh`;
-        if ($('modal-range-0')) $('modal-range-0').textContent = `${Math.round(r.mi0)} mi`;
-        if ($('modal-range-10')) $('modal-range-10').textContent = `${Math.round(r.mi10)} mi`;
-      }
-
-      // Efficiency bar
-      if ($('eff-mode-badge')) {
-        $('eff-mode-badge').textContent = state.effMode === 'live' ? 'LIVE' : 'TRIP';
-        $('eff-mode-badge').className = state.effMode === 'live'
-          ? 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 whitespace-nowrap'
-          : 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap';
-      }
-      if ($('val-eff')) $('val-eff').textContent = d.eff != null && d.eff > 0 ? d.eff.toFixed(1) : '—';
-      if ($('bar-consumption')) $('bar-consumption').style.width = `${Math.min(100, ((d.eff || 0) / 8) * 100)}%`;
-
-      // Temp card
-      if (d.tempAvg != null) {
-        $('val-temp-avg').textContent = d.tempAvg;
-        $('val-temp-minmax').textContent = `MIN ${d.tempMin}°C • MAX ${d.tempMax}°C`;
-        $('temp-marker').style.left = `${Math.max(0, Math.min(100, (d.tempAvg / 45) * 100))}%`;
-        let txt = 'OPTIMAL • ~44 kW', cls = 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300';
-        if (d.tempMin < 10) { txt = 'COLD-GATED • ~22 kW'; cls = 'border-amber-500/40 bg-amber-500/15 text-amber-300'; }
-        else if (d.tempMax > 38) { txt = 'HOT • REDUCED'; cls = 'border-rose-500/40 bg-rose-500/15 text-rose-300'; }
-        $('temp-badge').textContent = txt;
-        $('temp-badge').className = `px-2 py-1 rounded-lg text-[10px] font-bold border text-right leading-tight whitespace-nowrap ${cls}`;
-      }
-
-      // Right SOC segments
-      const socSegs = $('soc-bar-segments')?.children || [];
-      const litSoc = Math.round(((d.socDisp || 0) / 100) * socSegs.length);
-      for (let i = 0; i < socSegs.length; i++) {
-        if (i < litSoc) socSegs[i].style.backgroundColor = i < 4 ? '#ef4444' : '#f8fafc';
-        else socSegs[i].style.backgroundColor = 'rgba(30,41,59,0.75)';
-      }
-
-      // Left Bar (RPM vs PWR)
-      const leftSegs = $('left-bar-segments')?.children || [];
-      if (state.leftBarMode === 'rpm') {
-        $('left-bar-title').textContent = 'RPM';
-        $('left-bar-max').textContent = '10k';
-        $('left-bar-unit').textContent = 'MOTOR RPM';
-        const lit = Math.min(leftSegs.length, Math.round((Math.abs(d.rpm || 0) / 10000) * leftSegs.length));
-        for (let i = 0; i < leftSegs.length; i++) {
-          if (i < lit) leftSegs[i].style.backgroundColor = i > 18 ? '#ef4444' : i > 13 ? '#f59e0b' : '#22d3ee';
-          else leftSegs[i].style.backgroundColor = 'rgba(30,41,59,0.75)';
+              if (speed !== null && Number.isFinite(speed) && speed >= 0) {
+                this.gpsSpeedMph = speed * 2.236936;
+              }
+              if (this.lastLat !== null && accuracy <= 50) {
+                const dMi = this.haversineMiles(this.lastLat, this.lastLon, latitude, longitude);
+                if (dMi > 0.002 && dMi < 1.5) {
+                  this.tripMiles += dMi;
+                  const el = document.getElementById('settings-trip-dist');
+                  if (el) el.textContent = `${this.tripMiles.toFixed(2)} mi`;
+                }
+              }
+              this.lastLat = latitude;
+              this.lastLon = longitude;
+              updateGPSButtons();
+            },
+            err => {
+              LogBuffer.add(`GPS ERR: ${err.message}`);
+              this.gpsLost = true;
+              updateGPSButtons();
+            },
+            { enableHighAccuracy: true, maximumAge: 1000, timeout: 5000 }
+          );
+          updateGPSButtons();
+          showToast('Live GPS Enabled');
+        } catch (e) {
+          showToast(`GPS Error: ${e.message}`, 'err');
         }
-        $('left-bar-mode').textContent = d.rpm < 0 ? 'REV' : d.rpm > 0 ? 'FWD' : 'IDLE';
-        $('left-bar-mode').className = d.rpm < 0 ? 'text-purple-400 rev-pulse' : d.rpm > 0 ? 'text-cyan-300' : 'text-emerald-400';
-        $('left-bar-peak').textContent = d.rpm ? `${(Math.abs(d.rpm) / 1000).toFixed(1)}k` : '0';
-        $('left-bar-value').textContent = Math.abs(d.rpm || 0).toLocaleString();
-      } else {
-        $('left-bar-title').textContent = 'PWR';
-        $('left-bar-max').textContent = `${d.maxPower}`;
-        $('left-bar-unit').textContent = 'LIVE KW';
-        const mid = Math.floor(leftSegs.length / 2);
-        const pct = Math.max(-1, Math.min(1, (d.kw || 0) / 100));
-        const delta = Math.round(pct * mid);
-        for (let i = 0; i < leftSegs.length; i++) {
-          if (delta >= 0 && i >= mid && i <= mid + delta) leftSegs[i].style.backgroundColor = '#10b981';
-          else if (delta < 0 && i <= mid && i >= mid + delta) leftSegs[i].style.backgroundColor = '#06b6d4';
-          else leftSegs[i].style.backgroundColor = 'rgba(30,41,59,0.75)';
+      },
+
+      stopGPS() {
+        if (this.watchId !== null && navigator.geolocation) {
+          try { navigator.geolocation.clearWatch(this.watchId); } catch (_) {}
         }
-        $('left-bar-mode').textContent = d.kw < 0 ? 'CHG' : 'DRV';
-        $('left-bar-peak').textContent = `-${d.maxRegen}`;
-        $('left-bar-value').textContent = Math.abs(d.kw || 0).toFixed(1);
+        this.watchId = null;
+        this.gpsEnabled = false;
+        this.gpsLost = false;
+        this.gpsSpeedMph = 0;
+        this.lastLat = null;
+        this.lastLon = null;
+        updateGPSButtons();
+      },
+
+      updateFromTelemetry(kw, rpm, speedMph) {
+        const now = Date.now();
+        if (this.gpsEnabled && (now - this.lastFixTs) > 5500) {
+          this.gpsLost = true;
+        }
+        if (this.lastSampleTs > 0 && Number.isFinite(kw)) {
+          const dtHrs = Math.min((now - this.lastSampleTs) / 3600000, 5 / 3600);
+          const isMoving = Math.abs(rpm || 0) >= 15 || speedMph >= 1.5;
+          if (kw > 0) {
+            this.tripDriveKwh += kw * dtHrs;
+          } else if (kw < -0.2 && isMoving) {
+            this.tripRegenKwh += Math.abs(kw) * dtHrs;
+          }
+          if (speedMph >= 4 && kw > 0.4) {
+            const inst = Math.min(12, Math.max(0.5, speedMph / kw));
+            this.smoothedLiveEff = this.smoothedLiveEff === null ? inst : (this.smoothedLiveEff * 0.78 + inst * 0.22);
+          } else if (speedMph >= 4 && kw <= 0.4) {
+            this.smoothedLiveEff = this.smoothedLiveEff === null ? 8.0 : (this.smoothedLiveEff * 0.85 + 8.0 * 0.15);
+          }
+        }
+        this.lastSampleTs = now;
+      },
+
+      getTripAvgEff() {
+        const netKwh = Math.max(0.05, this.tripDriveKwh - this.tripRegenKwh);
+        if (this.tripMiles < 0.2) return null;
+        return Math.min(10, Math.max(0.8, this.tripMiles / netKwh));
       }
-    }
+    };
 
-    function animateSmooth() {
-      const d = state.live;
-      state.smooth.kw += ((d.kw || 0) - state.smooth.kw) * 0.12;
-      const absPct = Math.min(100, Math.abs(state.smooth.kw));
-      if ($('hud-power-fill')) {
-        const isRegen = state.smooth.kw < 0;
-        const accent = THEMES[state.themeIdx] || '#10b981';
-        $('hud-power-fill').style.height = `${Math.round(absPct * 0.9)}%`;
-        $('hud-power-fill').style.borderTopColor = isRegen ? '#22d3ee' : accent;
-        $('hud-power-fill').style.boxShadow = isRegen ? '0 -6px 20px rgba(34,211,238,0.4)' : `0 -6px 20px ${accent}55`;
-        $('hud-power-fill').style.background = isRegen
-          ? 'linear-gradient(0deg, rgba(6,182,212,0.58) 0%, rgba(6,182,212,0.22) 65%, rgba(6,182,212,0.06) 100%)'
-          : `linear-gradient(0deg, ${accent}8c 0%, ${accent}38 65%, ${accent}10 100%)`;
+    /* =========================================================================
+     * 8. 38 kWh DC CHARGE CURVE TRACKER + SVG RENDERER
+     * ========================================================================= */
+    const ChargeCurveTracker = {
+      actualPoints: [],
+      BASE_CURVE: [
+        [0, 44], [20, 44], [40, 44], [55, 44], [60, 43],
+        [65, 38], [68, 36], [70, 26], [75, 22], [80, 13], [85, 10], [90, 7], [95, 4], [100, 1]
+      ],
+
+      tempScaleFactor(minTemp) {
+        if (!Number.isFinite(minTemp)) return 1.0;
+        if (minTemp >= 22 && minTemp <= 38) return 1.0;
+        if (minTemp >= 15 && minTemp < 22) return 0.82;
+        if (minTemp >= 8 && minTemp < 15) return 0.64;
+        if (minTemp < 8) return 0.48;
+        return 0.80;
+      },
+
+      predictedCurve(minTemp) {
+        const f = this.tempScaleFactor(minTemp);
+        return this.BASE_CURVE.map(([soc, kw]) => [soc, Math.round(kw * f * 10) / 10]);
+      },
+
+      recordIfDCCharging(soc, kw, rpm) {
+        const isStationary = Math.abs(rpm || 0) < 15;
+        if (isStationary && Number.isFinite(soc) && Number.isFinite(kw) && kw <= -8.0) {
+          const chgKw = Math.abs(kw);
+          const last = this.actualPoints[this.actualPoints.length - 1];
+          if (!last || Math.abs(last.soc - soc) >= 0.5 || Math.abs(last.kw - chgKw) >= 1.5) {
+            this.actualPoints.push({ soc, kw: chgKw });
+            if (this.actualPoints.length > 200) this.actualPoints.shift();
+          }
+        }
+      },
+
+      estimateMinsTo80(soc, minTemp) {
+        if (!Number.isFinite(soc) || soc >= 80) return 0;
+        const curve = this.predictedCurve(minTemp);
+        let mins = 0;
+        for (let s = Math.floor(soc); s < 80; s++) {
+          const stepKwh = 38.3 * 0.01;
+          let kw = 20;
+          for (let i = 0; i < curve.length - 1; i++) {
+            const [s0, k0] = curve[i], [s1, k1] = curve[i + 1];
+            if (s >= s0 && s <= s1) {
+              kw = k0 + ((s - s0) / Math.max(1, s1 - s0)) * (k1 - k0);
+              break;
+            }
+          }
+          mins += (stepKwh / Math.max(2, kw)) * 60;
+        }
+        return Math.round(mins);
+      },
+
+      renderSVG(currentSoc, currentKw, minTemp, abrpGoalSoc) {
+        const svg = document.getElementById('curve-svg');
+        if (!svg) return;
+        const W = 420, H = 200, padL = 36, padR = 14, padT = 16, padB = 26;
+        const xOf = s => padL + (s / 100) * (W - padL - padR);
+        const yOf = k => padT + (1 - Math.min(50, Math.max(0, k)) / 50) * (H - padT - padB);
+
+        const pred = this.predictedCurve(minTemp);
+        const predPath = pred.map(([s, k], i) => `${i === 0 ? 'M' : 'L'}${xOf(s).toFixed(1)},${yOf(k).toFixed(1)}`).join(' ');
+
+        let html = '';
+        for (const k of [0, 10, 20, 30, 40, 50]) {
+          const y = yOf(k);
+          html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(71,85,105,0.35)" stroke-width="1" />`;
+          html += `<text x="${padL - 5}" y="${y + 3}" fill="#94a3b8" font-size="9" text-anchor="end">${k}</text>`;
+        }
+        for (const s of [0, 20, 40, 60, 80, 100]) {
+          const x = xOf(s);
+          html += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${H - padB}" stroke="rgba(71,85,105,0.25)" stroke-width="1" />`;
+          html += `<text x="${x}" y="${H - 8}" fill="#94a3b8" font-size="9" text-anchor="middle">${s}%</text>`;
+        }
+
+        html += `<path d="${predPath}" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="5,4" />`;
+
+        if (Number.isFinite(abrpGoalSoc) && abrpGoalSoc > 0 && abrpGoalSoc <= 100) {
+          const gx = xOf(abrpGoalSoc);
+          html += `<line x1="${gx}" y1="${padT}" x2="${gx}" y2="${H - padB}" stroke="#c084fc" stroke-width="2" stroke-dasharray="4,3" />`;
+          html += `<text x="${Math.min(W - 40, gx + 4)}" y="${padT + 11}" fill="#d8b4fe" font-size="9" font-weight="bold">ABRP ${Math.round(abrpGoalSoc)}%</text>`;
+        }
+
+        if (this.actualPoints.length >= 2) {
+          const actPath = this.actualPoints.map((p, i) => `${i === 0 ? 'M' : 'L'}${xOf(p.soc).toFixed(1)},${yOf(p.kw).toFixed(1)}`).join(' ');
+          html += `<path d="${actPath}" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`;
+        }
+
+        if (Number.isFinite(currentSoc)) {
+          const liveChgKw = (Number.isFinite(currentKw) && currentKw < 0) ? Math.abs(currentKw) : 0;
+          html += `<circle cx="${xOf(currentSoc)}" cy="${yOf(liveChgKw)}" r="5" fill="#22d3ee" stroke="#fff" stroke-width="2" />`;
+        }
+
+        svg.innerHTML = html;
+
+        const peak = Math.max(...pred.map(p => p[1]));
+        document.getElementById('curve-est-peak').textContent = `~${Math.round(peak)} kW`;
+        document.getElementById('curve-time-80').textContent = Number.isFinite(currentSoc) ? `${this.estimateMinsTo80(currentSoc, minTemp)} min` : '— min';
+        document.getElementById('curve-pts-count').textContent = String(this.actualPoints.length);
       }
-      if ($('bar-regen-live')) {
-        const regW = state.smooth.kw < 0 ? Math.min(100, (Math.abs(state.smooth.kw) / 50) * 100) : 0;
-        $('bar-regen-live').style.width = `${regW.toFixed(1)}%`;
+    };
+
+    /* =========================================================================
+     * 9. STAGE 3: REAL-WORLD RANGE ESTIMATOR & ABRP LIVE TELEMETRY CLIENT
+     * ========================================================================= */
+    const RangeEstimator = {
+      PACK_USABLE_KWH: 38.3,
+      baselineEff: parseFloat(safeGetStorage('ioniq_range_baseline', '4.2')) || 4.2,
+
+      compute(socDisp, soh, tripAvgEff, tripMiles) {
+        if (!Number.isFinite(socDisp)) return null;
+        const effSoh = Number.isFinite(soh) && soh > 50 && soh <= 105 ? soh / 100 : 1.0;
+        const usablePack = this.PACK_USABLE_KWH * effSoh;
+        const remKwh = Math.max(0, usablePack * (socDisp / 100));
+        const safeKwh = Math.max(0, usablePack * (Math.max(0, socDisp - 10) / 100));
+        const useTrip = (tripMiles >= 0.5 && Number.isFinite(tripAvgEff));
+        const eff = useTrip ? tripAvgEff : this.baselineEff;
+        return {
+          totalMi: Math.round(remKwh * eff),
+          safeMi: Math.round(safeKwh * eff),
+          remKwh: remKwh,
+          eff: eff,
+          source: useTrip ? 'TRIP' : 'EST'
+        };
       }
-      requestAnimationFrame(animateSmooth);
-    }
+    };
 
-    function renderCurveSVG() {
-      const svg = $('curve-svg');
-      if (!svg) return;
-      const pts = [[10,42],[30,44],[50,44],[60,40],[68,32],[75,20],[80,12],[90,7],[100,3]];
-      const toXY = (soc, kw) => `${(soc / 100) * 300 + 10},${135 - (kw / 50) * 115}`;
-      const predPath = pts.map(([s, k], i) => `${i ? 'L' : 'M'}${toXY(s, k)}`).join(' ');
-      const actPath = state.chargeSession.map((p, i) => `${i ? 'L' : 'M'}${toXY(p.soc, p.kw)}`).join(' ');
-      svg.innerHTML = `<path d="${predPath}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4" />` +
-        (actPath ? `<path d="${actPath}" fill="none" stroke="#22d3ee" stroke-width="3" />` : '');
-    }
+    const ABRPClient = {
+      enabled: false,
+      token: '',
+      apiKey: '',
+      intervalSec: 5,
+      lastPushTs: 0,
+      lastGoalTs: 0,
+      nextGoalSoc: null,
+      status: 'idle',
 
-    // =========================================================================
-    // 7. EVENT WIRING & INIT
-    // =========================================================================
-    function openModal(id) { $(id)?.classList.remove('hidden'); $(id)?.classList.add('flex'); }
-    function closeModal(id) { $(id)?.classList.add('hidden'); $(id)?.classList.remove('flex'); }
+      load() {
+        // Smart migration across any prior Stage 3 localStorage key naming so real phone keys are NEVER lost
+        try {
+          const jsonKeys = ['ioniq_abrp_cfg', 'ioniq_abrp_config', 'ioniq_abrp_settings', 'abrp_cfg', 'abrp_config'];
+          for (const k of jsonKeys) {
+            const raw = safeGetStorage(k);
+            if (!raw) continue;
+            try {
+              const cfg = JSON.parse(raw);
+              if (cfg && typeof cfg === 'object') {
+                if (!this.token) this.token = cfg.token || cfg.userToken || cfg.user_token || '';
+                if (!this.apiKey) this.apiKey = cfg.apiKey || cfg.apikey || cfg.api_key || '';
+                if (cfg.enabled !== undefined) this.enabled = !!cfg.enabled;
+                const iv = Number(cfg.intervalSec || cfg.interval || cfg.intervalMs / 1000);
+                if (Number.isFinite(iv) && iv >= 5 && iv <= 60) this.intervalSec = iv;
+              }
+            } catch (_) {}
+          }
+          // Direct string keys fallback
+          if (!this.token) {
+            for (const k of ['ioniq_abrp_token', 'ioniq_abrp_user_token', 'abrp_token', 'abrp_user_token']) {
+              const v = safeGetStorage(k);
+              if (v) { this.token = v.trim(); break; }
+            }
+          }
+          if (!this.apiKey) {
+            for (const k of ['ioniq_abrp_apikey', 'ioniq_abrp_api_key', 'abrp_apikey', 'abrp_api_key']) {
+              const v = safeGetStorage(k);
+              if (v) { this.apiKey = v.trim(); break; }
+            }
+          }
+          // Catch-all scan of any other localStorage key mentioning 'abrp'
+          if ((!this.token || !this.apiKey) && typeof localStorage !== 'undefined') {
+            for (let i = 0; i < localStorage.length; i++) {
+              const key = localStorage.key(i) || '';
+              if (!/abrp/i.test(key)) continue;
+              const val = localStorage.getItem(key) || '';
+              if (val.startsWith('{')) {
+                try {
+                  const obj = JSON.parse(val);
+                  if (!this.token && (obj.token || obj.userToken)) this.token = String(obj.token || obj.userToken).trim();
+                  if (!this.apiKey && (obj.apiKey || obj.api_key)) this.apiKey = String(obj.apiKey || obj.api_key).trim();
+                } catch (_) {}
+              } else {
+                if (!this.token && /token/i.test(key) && val.trim()) this.token = val.trim();
+                if (!this.apiKey && /key/i.test(key) && val.trim()) this.apiKey = val.trim();
+              }
+            }
+          }
+        } catch (_) {}
+      },
 
-    window.addEventListener('DOMContentLoaded', () => {
-      buildSegments('left-bar-segments', 24);
-      buildSegments('soc-bar-segments', 24);
+      save() {
+        safeSetStorage('ioniq_abrp_cfg', JSON.stringify({
+          enabled: this.enabled,
+          token: this.token,
+          apiKey: this.apiKey,
+          intervalSec: this.intervalSec
+        }));
+      },
 
-      if ($('input-base-eff')) $('input-base-eff').value = state.baseEff;
-      if ($('input-abrp-token')) $('input-abrp-token').value = state.abrpToken;
-      if ($('input-abrp-key')) $('input-abrp-key').value = state.abrpKey;
+      buildPayload(state) {
+        const isParked = Math.abs(state.motorRpm || 0) < 15 && (state.speedMph || 0) < 1.5;
+        const isCharging = isParked && Number.isFinite(state.kw) && state.kw <= -0.8;
+        const isDcfc = isCharging && Math.abs(state.kw) >= 12;
+        const tlm = {
+          utc: Math.floor(Date.now() / 1000),
+          soc: Number.isFinite(state.socDisp) ? Math.round(state.socDisp * 10) / 10 : undefined,
+          power: Number.isFinite(state.kw) ? Math.round(state.kw * 100) / 100 : undefined,
+          batt_temp: Number.isFinite(state.tempAvg) ? Math.round(state.tempAvg * 10) / 10 : undefined,
+          soh: Number.isFinite(state.soh) ? Math.round(state.soh * 10) / 10 : undefined,
+          voltage: Number.isFinite(state.volts) ? Math.round(state.volts * 10) / 10 : undefined,
+          current: Number.isFinite(state.amps) ? Math.round(state.amps * 10) / 10 : undefined,
+          is_charging: isCharging ? 1 : 0,
+          is_dcfc: isDcfc ? 1 : 0,
+          is_parked: isParked ? 1 : 0
+        };
+        if (LiveTripTracker.gpsEnabled && LiveTripTracker.lastLat !== null && !LiveTripTracker.gpsLost) {
+          tlm.lat = Number(LiveTripTracker.lastLat.toFixed(6));
+          tlm.lon = Number(LiveTripTracker.lastLon.toFixed(6));
+          tlm.speed = Math.round(LiveTripTracker.gpsSpeedMph * 1.609344 * 10) / 10;
+        }
+        return tlm;
+      },
 
-      // Dismiss splash cleanly
-      setTimeout(() => {
-        const sp = $('splash-screen');
-        if (sp) { sp.style.opacity = '0'; setTimeout(() => sp.remove(), 450); }
-      }, 650);
+      async sendTelemetry(state, isManualTest = false) {
+        if (!this.token || !this.apiKey) {
+          if (isManualTest) showToast('Enter both ABRP User Token & API Key first', 'warn');
+          return false;
+        }
+        const tlm = this.buildPayload(state);
+        if (tlm.soc === undefined) {
+          if (isManualTest) showToast('No SOC available to ping yet', 'warn');
+          return false;
+        }
+        const url = `https://api.iternio.com/1/tlm/send?api_key=${encodeURIComponent(this.apiKey)}&token=${encodeURIComponent(this.token)}&tlm=${encodeURIComponent(JSON.stringify(tlm))}`;
+        try {
+          const resp = await fetch(url, { method: 'POST' });
+          const data = await resp.json().catch(() => ({}));
+          if (resp.ok && data.status === 'ok') {
+            this.status = 'ok';
+            this.lastPushTs = Date.now();
+            LogBuffer.add(`ABRP OK: Sent SOC ${tlm.soc}% | ${tlm.power ?? 0} kW | chg=${tlm.is_charging}`);
+            updateABRPUI(`Synced ${new Date().toTimeString().slice(0, 8)} • SOC ${tlm.soc}%`);
+            if (isManualTest) showToast('ABRP ping OK!');
+            return true;
+          } else {
+            this.status = 'err';
+            const reason = data.result || `HTTP ${resp.status}`;
+            LogBuffer.add(`ABRP ERR: ${reason}`);
+            updateABRPUI(`Error: ${reason}`);
+            if (isManualTest) showToast(`ABRP Error: ${reason}`, 'err');
+            return false;
+          }
+        } catch (err) {
+          this.status = 'err';
+          LogBuffer.add(`ABRP NET ERR: ${err.message}`);
+          updateABRPUI('Network / CORS error');
+          if (isManualTest) showToast(`ABRP Network Error: ${err.message}`, 'err');
+          return false;
+        }
+      },
 
-      // Modal open/close
-      document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
-      $('btn-range-abrp')?.addEventListener('click', () => openModal('modal-range'));
-      $('btn-open-range-from-set')?.addEventListener('click', () => { closeModal('modal-settings'); openModal('modal-range'); });
-      $('btn-dtc')?.addEventListener('click', () => openModal('modal-dtc'));
-      $('card-dtc')?.addEventListener('click', () => openModal('modal-dtc'));
-      $('btn-curve')?.addEventListener('click', () => { renderCurveSVG(); openModal('modal-curve'); });
-      $('btn-settings')?.addEventListener('click', () => openModal('modal-settings'));
-      $('btn-fullscreen')?.addEventListener('click', () => {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen?.().catch(() => showToast('Fullscreen not supported'));
+      async fetchNextChargeGoal(isManual = false) {
+        if (!this.token || !this.apiKey) {
+          if (isManual) showToast('Enter ABRP Token & API Key first', 'warn');
+          return;
+        }
+        const url = `https://api.iternio.com/1/tlm/get_next_charge?api_key=${encodeURIComponent(this.apiKey)}&token=${encodeURIComponent(this.token)}`;
+        try {
+          const resp = await fetch(url);
+          const data = await resp.json().catch(() => ({}));
+          this.lastGoalTs = Date.now();
+          if (resp.ok && data.status === 'ok' && data.result && Number.isFinite(data.result.soc_perc)) {
+            this.nextGoalSoc = data.result.soc_perc;
+            LogBuffer.add(`ABRP GOAL: Charge to ${this.nextGoalSoc}%`);
+            document.getElementById('abrp-goal-display').textContent = `Target: ${Math.round(this.nextGoalSoc)}%`;
+            if (isManual) showToast(`ABRP Next Charge Goal: ${Math.round(this.nextGoalSoc)}%`);
+          } else {
+            this.nextGoalSoc = null;
+            LogBuffer.add('ABRP GOAL: No active charge goal');
+            document.getElementById('abrp-goal-display').textContent = 'No active goal';
+            if (isManual) showToast('No active ABRP charge goal right now');
+          }
+        } catch (err) {
+          LogBuffer.add(`ABRP GOAL ERR: ${err.message}`);
+          if (isManual) showToast(`Goal fetch failed: ${err.message}`, 'err');
+        }
+      },
+
+      maybeAutoSync(state, isLiveMode) {
+        if (!isLiveMode || !this.enabled || !this.token || !this.apiKey) return;
+        const now = Date.now();
+        if (now - this.lastPushTs >= this.intervalSec * 1000) {
+          this.lastPushTs = now;
+          this.sendTelemetry(state, false);
+        }
+        if (now - this.lastGoalTs >= 60000) {
+          this.lastGoalTs = now;
+          this.fetchNextChargeGoal(false);
+        }
+      }
+    };
+
+    /* =========================================================================
+     * 10. WEB BLUETOOTH OBD2 CLIENT (VGATE ICAR PRO BLE 4.0: 18F0 / 2AF0 / 2AF1)
+     * ========================================================================= */
+    const BLEOBDClient = {
+      SERVICE_UUID: 0x18F0,
+      NOTIFY_UUID: 0x2AF0,
+      WRITE_UUID: 0x2AF1,
+      device: null,
+      server: null,
+      notifyChar: null,
+      writeChar: null,
+      connected: false,
+      hasFirstFrame: false,
+      polling: false,
+      pausedForDTC: false,
+      reconnectTimer: null,
+      wakeLock: null,
+
+      rxBuffer: '',
+      pendingResolve: null,
+      pendingTimeout: null,
+      cmdQueue: Promise.resolve(),
+
+      async acquireWakeLock() {
+        try {
+          if ('wakeLock' in navigator && !this.wakeLock) {
+            this.wakeLock = await navigator.wakeLock.request('screen');
+          }
+        } catch (_) {}
+      },
+      async releaseWakeLock() {
+        try {
+          if (this.wakeLock) { await this.wakeLock.release(); this.wakeLock = null; }
+        } catch (_) {}
+      },
+
+      async connect(useExistingDevice = null) {
+        if (!navigator.bluetooth) {
+          showToast('Web Bluetooth requires Chrome on Android over HTTPS', 'err');
+          return false;
+        }
+        try {
+          if (useExistingDevice) {
+            this.device = useExistingDevice;
+          } else {
+            this.device = await navigator.bluetooth.requestDevice({
+              filters: [
+                { services: [this.SERVICE_UUID] },
+                { namePrefix: 'IOS-Vlink' },
+                { namePrefix: 'V-LINK' },
+                { namePrefix: 'Vgate' },
+                { namePrefix: 'OBD' }
+              ],
+              optionalServices: [this.SERVICE_UUID]
+            });
+          }
+
+          this.device.removeEventListener('gattserverdisconnected', this._onDisconnect);
+          this.device.addEventListener('gattserverdisconnected', this._onDisconnect);
+
+          updateConnectionPill('Connecting...', 'warn');
+          this.server = await this.device.gatt.connect();
+          const service = await this.server.getPrimaryService(this.SERVICE_UUID);
+          this.notifyChar = await service.getCharacteristic(this.NOTIFY_UUID);
+          this.writeChar = await service.getCharacteristic(this.WRITE_UUID);
+
+          await this.notifyChar.startNotifications();
+          this.notifyChar.addEventListener('characteristicvaluechanged', this._onNotify);
+
+          this.connected = true;
+          this.hasFirstFrame = false;
+          AppState.mockMode = false;
+          clearLiveTelemetry();
+          updateMockButtons();
+          updateConnectionPill('Waiting...', 'warn');
+          await this.acquireWakeLock();
+
+          await this.initELM327();
+          this.startPollingLoop();
+          showToast(`Connected to ${this.device.name || 'OBD2 BLE'}`);
+          return true;
+        } catch (err) {
+          LogBuffer.add(`BLE ERR: ${err.message}`);
+          if (err.name !== 'NotFoundError') showToast(`BLE: ${err.message}`, 'err');
+          updateConnectionPill(AppState.mockMode ? 'Mock' : 'Disconnected', AppState.mockMode ? 'ok' : 'err');
+          return false;
+        }
+      },
+
+      async disconnect() {
+        clearTimeout(this.reconnectTimer);
+        this.polling = false;
+        this.connected = false;
+        this.hasFirstFrame = false;
+        await this.releaseWakeLock();
+        try {
+          if (this.device && this.device.gatt && this.device.gatt.connected) {
+            this.device.gatt.disconnect();
+          }
+        } catch (_) {}
+        updateConnectionPill(AppState.mockMode ? 'Mock' : 'Disconnected', AppState.mockMode ? 'ok' : 'err');
+      },
+
+      _onDisconnect: () => {
+        BLEOBDClient.connected = false;
+        BLEOBDClient.polling = false;
+        BLEOBDClient.hasFirstFrame = false;
+        LogBuffer.add('BLE: Disconnected — retrying in 8s');
+        updateConnectionPill('Reconnecting...', 'warn');
+        clearTimeout(BLEOBDClient.reconnectTimer);
+        if (!AppState.mockMode && BLEOBDClient.device) {
+          BLEOBDClient.reconnectTimer = setTimeout(() => {
+            if (!AppState.mockMode && !BLEOBDClient.connected) {
+              BLEOBDClient.connect(BLEOBDClient.device);
+            }
+          }, 8000);
+        }
+      },
+
+      _onNotify: (ev) => {
+        const chunk = new TextDecoder().decode(ev.target.value);
+        BLEOBDClient.rxBuffer += chunk;
+        if (BLEOBDClient.rxBuffer.includes('>')) {
+          const full = BLEOBDClient.rxBuffer;
+          BLEOBDClient.rxBuffer = '';
+          if (BLEOBDClient.pendingResolve) {
+            const res = BLEOBDClient.pendingResolve;
+            clearTimeout(BLEOBDClient.pendingTimeout);
+            BLEOBDClient.pendingResolve = null;
+            res(full);
+          }
+        }
+      },
+
+      sendCommand(rawCmd, timeoutMs = 2400) {
+        const safeCmd = SafetyFilter.validate(rawCmd);
+        this.cmdQueue = this.cmdQueue.then(() => new Promise(async (resolve) => {
+          if (!this.connected || !this.writeChar) return resolve('');
+          this.rxBuffer = '';
+          this.pendingResolve = resolve;
+          this.pendingTimeout = setTimeout(() => {
+            const partial = this.rxBuffer;
+            this.rxBuffer = '';
+            this.pendingResolve = null;
+            resolve(partial);
+          }, timeoutMs);
+
+          try {
+            LogBuffer.add(`TX >> ${safeCmd}`);
+            const data = new TextEncoder().encode(safeCmd + '\r');
+            if (this.writeChar.properties.writeWithoutResponse) {
+              await this.writeChar.writeValueWithoutResponse(data);
+            } else {
+              await this.writeChar.writeValue(data);
+            }
+          } catch (e) {
+            clearTimeout(this.pendingTimeout);
+            this.pendingResolve = null;
+            LogBuffer.add(`TX ERR: ${e.message}`);
+            resolve('');
+          }
+        })).then(reply => {
+          const cleanLog = String(reply || '').replace(/[\r\n>]+/g, ' | ').replace(/\s+/g, ' ').trim();
+          if (cleanLog) LogBuffer.add(`RX << ${cleanLog}`);
+          return reply;
+        });
+        return this.cmdQueue;
+      },
+
+      async configureBMSHeaders() {
+        await this.sendCommand('ATSH7E4');
+        await this.sendCommand('ATFCSH7E4');
+        await this.sendCommand('ATFCSD300000');
+        await this.sendCommand('ATFCSM1');
+      },
+
+      async initELM327() {
+        for (const cmd of ['ATZ', 'ATE0', 'ATL0', 'ATS0', 'ATH1', 'ATSP6', 'ATCAF1']) {
+          await this.sendCommand(cmd, cmd === 'ATZ' ? 3200 : 1800);
+        }
+        await this.configureBMSHeaders();
+      },
+
+      async startPollingLoop() {
+        if (this.polling) return;
+        this.polling = true;
+        while (this.polling && this.connected && !AppState.mockMode) {
+          if (this.pausedForDTC) {
+            await new Promise(r => setTimeout(r, 250));
+            continue;
+          }
+          const r1 = await this.sendCommand('220101', 2200);
+          const b1 = ISOTPParser.decodeUDS22(r1, '220101');
+          if (b1) {
+            const d1 = decodePidData('220101', b1);
+            if (d1) applyLiveTelemetry(d1);
+          }
+
+          if (!this.polling || !this.connected || AppState.mockMode) break;
+          if (this.pausedForDTC) continue;
+
+          const r5 = await this.sendCommand('220105', 2200);
+          const b5 = ISOTPParser.decodeUDS22(r5, '220105');
+          if (b5) {
+            const d5 = decodePidData('220105', b5);
+            if (d5) applyLiveTelemetry(d5);
+          }
+          await new Promise(r => setTimeout(r, 120));
+        }
+      },
+
+      async scanDTCs(scope = '7DF') {
+        this.pausedForDTC = true;
+        const findings = [];
+        const ecus = new Set();
+        const counts = { '03': 0, '07': 0, '0A': 0 };
+        try {
+          await this.sendCommand(scope === '7E4' ? 'ATSH7E4' : 'ATSH7DF');
+          await this.sendCommand('ATFCSM0');
+          const modes = [
+            { cmd: '03', byte: 0x03, label: 'STORED 03' },
+            { cmd: '07', byte: 0x07, label: 'PENDING 07' },
+            { cmd: '0A', byte: 0x0A, label: 'PERM 0A' }
+          ];
+          for (const m of modes) {
+            const raw = await this.sendCommand(m.cmd, 2800);
+            const map = ISOTPParser.parseLines(raw, null);
+            for (const [ecu, payload] of Object.entries(map)) {
+              ecus.add(ecu);
+              const codes = DTCScanner.decodeDTCBytes(payload, m.byte);
+              counts[m.cmd] += codes.length;
+              for (const code of codes) {
+                findings.push({ code, ecu, modeLabel: m.label });
+              }
+            }
+          }
+        } finally {
+          await this.configureBMSHeaders();
+          this.pausedForDTC = false;
+        }
+        return {
+          source: 'LIVE CAR',
+          scope,
+          time: new Date().toTimeString().slice(0, 8),
+          ecus: Array.from(ecus),
+          counts,
+          findings,
+          status: ecus.size === 0 ? 'NO REPLY' : (findings.length ? 'FAULTS' : '0 OK')
+        };
+      }
+    };
+
+    /* =========================================================================
+     * 11. APPLICATION STATE, THEMES, & SMOOTH 60FPS INTERPOLATION ENGINE
+     * ========================================================================= */
+    const THEMES = [
+      { name: 'Eco',   hex: '#10b981', rgb: '16, 185, 129' },
+      { name: 'Cyan',  hex: '#06b6d4', rgb: '6, 182, 212' },
+      { name: 'Blue',  hex: '#3b82f6', rgb: '59, 130, 246' },
+      { name: 'Sport', hex: '#f43f5e', rgb: '244, 63, 94' }
+    ];
+
+    const AppState = {
+      mockMode: true,
+      scenario: 'city',
+      leftBarMode: safeGetStorage('ioniq_left_mode', 'RPM'),
+      themeIdx: parseInt(safeGetStorage('ioniq_theme_idx', '0'), 10) || 0,
+      peakRpm: 0,
+      peakRpmTs: 0,
+      t: {
+        socDisp: null, socBms: null, soh: null,
+        volts: null, amps: null, kw: null,
+        maxPowerKw: 104, maxRegenKw: 104,
+        tempMin: null, tempMax: null, tempAvg: null, heaterTemp: null,
+        maxCellV: null, maxCellNo: null, minCellV: null, minCellNo: null, cellDev: null,
+        aux12v: null, cec: null, ced: null,
+        motorRpm: 0, speedMph: 0,
+        effVal: null, regenKwh: 0
+      }
+    };
+
+    const SmoothGauge = {
+      cur: { powerWavePct: 0, isRegen: false, regenPct: 0, effPct: 0, rpmAbs: 0, kwVal: 0 },
+      tgt: { powerWavePct: 0, isRegen: false, regenPct: 0, effPct: 0, rpmAbs: 0, kwVal: 0 },
+      ledLeftEls: [],
+      ledSocEls: [],
+
+      initLEDs() {
+        const leftStack = document.getElementById('left-led-stack');
+        const socStack = document.getElementById('soc-led-stack');
+        leftStack.innerHTML = '';
+        socStack.innerHTML = '';
+        this.ledLeftEls = [];
+        this.ledSocEls = [];
+        for (let i = 0; i < 24; i++) {
+          const d1 = document.createElement('div');
+          d1.className = 'led-seg';
+          leftStack.appendChild(d1);
+          this.ledLeftEls.push(d1);
+
+          const d2 = document.createElement('div');
+          d2.className = 'led-seg';
+          socStack.appendChild(d2);
+          this.ledSocEls.push(d2);
+        }
+      },
+
+      tick() {
+        const lerp = (a, b, f) => a + (b - a) * f;
+        this.cur.powerWavePct = lerp(this.cur.powerWavePct, this.tgt.powerWavePct, 0.14);
+        this.cur.regenPct = lerp(this.cur.regenPct, this.tgt.regenPct, 0.16);
+        this.cur.effPct = lerp(this.cur.effPct, this.tgt.effPct, 0.14);
+        this.cur.rpmAbs = lerp(this.cur.rpmAbs, this.tgt.rpmAbs, 0.18);
+        this.cur.kwVal = lerp(this.cur.kwVal, this.tgt.kwVal, 0.16);
+        this.cur.isRegen = this.tgt.isRegen;
+
+        const fill = document.getElementById('hud-power-fill');
+        if (fill) {
+          const theme = THEMES[AppState.themeIdx] || THEMES[0];
+          const rgb = this.cur.isRegen ? '34, 211, 238' : theme.rgb;
+          const borderHex = this.cur.isRegen ? '#22d3ee' : theme.hex;
+          const hPct = Math.max(0, Math.min(100, this.cur.powerWavePct));
+          fill.style.height = `${hPct.toFixed(2)}%`;
+          fill.style.borderTopColor = hPct > 1 ? borderHex : 'transparent';
+          fill.style.background = `linear-gradient(0deg, rgba(${rgb}, 0.50) 0%, rgba(${rgb}, 0.24) 68%, rgba(${rgb}, 0.06) 100%)`;
+          fill.style.boxShadow = hPct > 1 ? `0 -8px 26px rgba(${rgb}, 0.42)` : 'none';
+        }
+
+        const regenBar = document.getElementById('bar-regen-live');
+        if (regenBar) regenBar.style.width = `${Math.max(0, Math.min(100, this.cur.regenPct)).toFixed(1)}%`;
+
+        const effBar = document.getElementById('bar-consumption');
+        if (effBar) effBar.style.width = `${Math.max(0, Math.min(100, this.cur.effPct)).toFixed(1)}%`;
+
+        this.renderLeftLEDs();
+        requestAnimationFrame(() => this.tick());
+      },
+
+      renderLeftLEDs() {
+        const els = this.ledLeftEls;
+        if (els.length !== 24) return;
+        const theme = THEMES[AppState.themeIdx] || THEMES[0];
+
+        if (AppState.leftBarMode === 'RPM') {
+          const rawRpm = AppState.t.motorRpm || 0;
+          const isRev = rawRpm <= -15;
+          const litCount = Math.round((Math.min(10000, this.cur.rpmAbs) / 10000) * 24);
+          const peakIdx = AppState.peakRpm > 300 ? Math.min(23, Math.floor((Math.min(10000, AppState.peakRpm) / 10000) * 24)) : -1;
+
+          for (let i = 0; i < 24; i++) {
+            const fromBottom = 23 - i;
+            const el = els[i];
+            if (fromBottom === peakIdx && fromBottom >= litCount) {
+              el.style.backgroundColor = '#f59e0b';
+              el.style.boxShadow = '0 0 8px rgba(245,158,11,0.85)';
+            } else if (fromBottom < litCount) {
+              let col = isRev ? '#c084fc' : (fromBottom >= 20 ? '#f43f5e' : fromBottom >= 15 ? '#f59e0b' : '#22d3ee');
+              el.style.backgroundColor = col;
+              el.style.boxShadow = `0 0 6px ${col}88`;
+            } else {
+              el.style.backgroundColor = 'rgba(30, 41, 59, 0.72)';
+              el.style.boxShadow = 'none';
+            }
+          }
         } else {
-          document.exitFullscreen?.().catch(() => {});
+          const kw = this.cur.kwVal;
+          const maxP = Math.max(20, AppState.t.maxPowerKw || 104);
+          const maxR = Math.max(20, AppState.t.maxRegenKw || 104);
+          const pSegs = kw > 0 ? Math.round(Math.min(1, kw / maxP) * 12) : 0;
+          const rSegs = kw < 0 ? Math.round(Math.min(1, Math.abs(kw) / maxR) * 12) : 0;
+
+          for (let i = 0; i < 24; i++) {
+            const el = els[i];
+            if (i < 12) {
+              const dist = 11 - i;
+              if (dist < pSegs) {
+                const col = dist >= 9 ? '#f43f5e' : dist >= 6 ? '#f59e0b' : theme.hex;
+                el.style.backgroundColor = col;
+                el.style.boxShadow = `0 0 6px ${col}88`;
+              } else {
+                el.style.backgroundColor = 'rgba(30, 41, 59, 0.72)';
+                el.style.boxShadow = 'none';
+              }
+            } else {
+              const dist = i - 12;
+              if (dist < rSegs) {
+                el.style.backgroundColor = '#22d3ee';
+                el.style.boxShadow = '0 0 6px rgba(34,211,238,0.65)';
+              } else {
+                el.style.backgroundColor = 'rgba(30, 41, 59, 0.72)';
+                el.style.boxShadow = 'none';
+              }
+            }
+          }
+        }
+      },
+
+      renderSocLEDs(socDisp) {
+        const els = this.ledSocEls;
+        if (els.length !== 24) return;
+        const lit = Number.isFinite(socDisp) ? Math.round((Math.max(0, Math.min(100, socDisp)) / 100) * 24) : 0;
+        for (let i = 0; i < 24; i++) {
+          const fromBottom = 23 - i;
+          const el = els[i];
+          if (fromBottom < lit) {
+            const isLow = fromBottom < 4;
+            el.style.backgroundColor = isLow ? '#ef4444' : '#f8fafc';
+            el.style.boxShadow = isLow ? '0 0 6px rgba(239,68,68,0.7)' : '0 0 5px rgba(248,250,252,0.4)';
+          } else {
+            el.style.backgroundColor = 'rgba(30, 41, 59, 0.72)';
+            el.style.boxShadow = 'none';
+          }
+        }
+      }
+    };
+
+    /* =========================================================================
+     * 12. UI RENDERER & THEME MANAGER
+     * ========================================================================= */
+    function applyTheme(idx) {
+      AppState.themeIdx = ((idx % THEMES.length) + THEMES.length) % THEMES.length;
+      safeSetStorage('ioniq_theme_idx', String(AppState.themeIdx));
+      const th = THEMES[AppState.themeIdx];
+      document.documentElement.style.setProperty('--accent-hex', th.hex);
+      document.documentElement.style.setProperty('--accent-rgb', th.rgb);
+      document.documentElement.style.setProperty('--accent-soft', `rgba(${th.rgb}, 0.16)`);
+      document.documentElement.style.setProperty('--accent-border', `rgba(${th.rgb}, 0.45)`);
+      renderDashboard();
+    }
+
+    function updateConnectionPill(text, tone = 'ok') {
+      const pill = document.getElementById('status-pill');
+      const dot = document.getElementById('status-dot');
+      const txt = document.getElementById('status-text');
+      if (!pill || !dot || !txt) return;
+      txt.textContent = text;
+      const styles = {
+        ok:   ['border-emerald-500/45 bg-emerald-500/15 text-emerald-300', 'bg-emerald-400'],
+        warn: ['border-amber-500/45 bg-amber-500/15 text-amber-300', 'bg-amber-400'],
+        err:  ['border-rose-500/45 bg-rose-500/15 text-rose-300', 'bg-rose-400']
+      }[tone] || ['border-slate-600 bg-slate-800 text-slate-300', 'bg-slate-400'];
+      pill.className = `flex items-center gap-1.5 px-2.5 py-1 sm:py-0.5 rounded-full border text-xs font-bold whitespace-nowrap shrink-0 ${styles[0]}`;
+      dot.className = `w-2 h-2 rounded-full shrink-0 ${styles[1]}`;
+    }
+
+    function updateMockButtons() {
+      const btn = document.getElementById('btn-mock-toggle');
+      const sel = document.getElementById('mock-scenario');
+      if (btn) {
+        btn.textContent = AppState.mockMode ? 'Mock: ON' : 'Mock: OFF';
+        btn.className = AppState.mockMode
+          ? 'shrink-0 px-2.5 py-1 sm:py-0.5 rounded-xl border border-emerald-500/50 bg-emerald-500/15 text-emerald-300 text-[11px] sm:text-xs font-bold whitespace-nowrap hover:bg-emerald-500/25 transition'
+          : 'shrink-0 px-2.5 py-1 sm:py-0.5 rounded-xl border border-slate-700 bg-slate-800/80 text-slate-300 text-[11px] sm:text-xs font-bold whitespace-nowrap hover:border-slate-500 transition';
+      }
+      if (sel) sel.classList.toggle('hidden', !AppState.mockMode);
+    }
+
+    function updateGPSButtons() {
+      document.querySelectorAll('.btn-gps-action').forEach(btn => {
+        if (!LiveTripTracker.gpsEnabled) {
+          btn.textContent = 'GPS: OFF';
+          btn.className = 'btn-gps-action px-2.5 sm:px-2 py-1 sm:py-0.5 rounded-lg text-[11px] sm:text-[10px] font-bold border border-slate-600 bg-slate-900/90 text-slate-300 leading-tight';
+        } else if (LiveTripTracker.gpsLost) {
+          btn.textContent = 'GPS LOST';
+          btn.className = 'btn-gps-action px-2.5 sm:px-2 py-1 sm:py-0.5 rounded-lg text-[11px] sm:text-[10px] font-bold border border-rose-500/70 bg-rose-500/20 text-rose-200 leading-tight';
+        } else {
+          btn.textContent = 'GPS: ON';
+          btn.className = 'btn-gps-action px-2.5 sm:px-2 py-1 sm:py-0.5 rounded-lg text-[11px] sm:text-[10px] font-bold border border-emerald-500/60 bg-emerald-500/20 text-emerald-200 leading-tight';
         }
       });
-      $('btn-curve-clear')?.addEventListener('click', () => { state.chargeSession = []; renderCurveSVG(); showToast('Charge session cleared'); });
+    }
 
-      // Interactive controls
-      $('left-bar-card')?.addEventListener('click', () => {
-        state.leftBarMode = state.leftBarMode === 'rpm' ? 'pwr' : 'rpm';
-        renderUI();
+    function updateABRPUI(statusMsg) {
+      const btn = document.getElementById('btn-abrp-toggle');
+      const dot = document.getElementById('abrp-dot');
+      const line = document.getElementById('abrp-status-line');
+      if (btn) {
+        btn.textContent = ABRPClient.enabled ? 'ABRP: ON' : 'ABRP: OFF';
+        btn.className = ABRPClient.enabled
+          ? 'px-3 py-1.5 rounded-xl text-xs font-bold border border-emerald-500/60 bg-emerald-500/20 text-emerald-200'
+          : 'px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-600 bg-slate-800 text-slate-300';
+      }
+      if (dot) {
+        dot.className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + (
+          !ABRPClient.enabled ? 'bg-slate-500' :
+          ABRPClient.status === 'ok' ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' :
+          ABRPClient.status === 'err' ? 'bg-rose-400' : 'bg-amber-400'
+        );
+      }
+      if (line && statusMsg) line.textContent = statusMsg;
+    }
+
+    function clearLiveTelemetry() {
+      const t = AppState.t;
+      Object.keys(t).forEach(k => { t[k] = null; });
+      t.maxPowerKw = 104;
+      t.maxRegenKw = 104;
+      t.motorRpm = 0;
+      t.speedMph = 0;
+      t.regenKwh = 0;
+      AppState.peakRpm = 0;
+      renderDashboard();
+    }
+
+    function applyLiveTelemetry(partial) {
+      if (!BLEOBDClient.hasFirstFrame) {
+        BLEOBDClient.hasFirstFrame = true;
+        updateConnectionPill('Live 7E4', 'ok');
+      }
+      Object.assign(AppState.t, partial);
+      const t = AppState.t;
+      if (Number.isFinite(t.volts) && Number.isFinite(t.amps)) {
+        t.kw = (t.volts * t.amps) / 1000;
+      }
+      if (Number.isFinite(t.tempMin) && Number.isFinite(t.tempMax)) {
+        t.tempAvg = (t.tempMin + t.tempMax) / 2;
+      }
+      t.speedMph = (LiveTripTracker.gpsEnabled && !LiveTripTracker.gpsLost) ? LiveTripTracker.gpsSpeedMph : 0;
+
+      LiveTripTracker.updateFromTelemetry(t.kw, t.motorRpm, t.speedMph);
+      t.regenKwh = LiveTripTracker.tripRegenKwh;
+      t.effVal = LiveTripTracker.mode === 'TRIP' ? LiveTripTracker.getTripAvgEff() : LiveTripTracker.smoothedLiveEff;
+
+      ChargeCurveTracker.recordIfDCCharging(t.socDisp, t.kw, t.motorRpm);
+      ABRPClient.maybeAutoSync(t, !AppState.mockMode && BLEOBDClient.connected);
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      const t = AppState.t;
+      const fmt = (v, d = 1) => Number.isFinite(v) ? v.toFixed(d) : '—';
+
+      document.getElementById('val-volts').textContent = fmt(t.volts, 1);
+      document.getElementById('val-amps').textContent = fmt(t.amps, 1);
+
+      const kw = Number.isFinite(t.kw) ? t.kw : 0;
+      const maxP = Math.max(20, t.maxPowerKw || 104);
+      const maxR = Math.max(20, t.maxRegenKw || 104);
+      const isRegen = kw < -0.15;
+      const pwrPct = kw > 0 ? Math.min(100, Math.round((kw / maxP) * 100)) : 0;
+      const regPct = isRegen ? Math.min(100, Math.round((Math.abs(kw) / maxR) * 100)) : 0;
+
+      SmoothGauge.tgt.isRegen = isRegen;
+      SmoothGauge.tgt.powerWavePct = isRegen ? regPct : pwrPct;
+      SmoothGauge.tgt.regenPct = regPct;
+      SmoothGauge.tgt.kwVal = kw;
+      SmoothGauge.tgt.rpmAbs = Math.abs(t.motorRpm || 0);
+      SmoothGauge.tgt.effPct = Number.isFinite(t.effVal) ? Math.min(100, (t.effVal / 8) * 100) : 0;
+
+      document.getElementById('val-regen-kwh').textContent = fmt(t.regenKwh || 0, 2);
+      document.getElementById('val-regen-pct').textContent = `${regPct}%`;
+      document.getElementById('val-regen-kw').textContent = isRegen ? Math.abs(kw).toFixed(1) : '0.0';
+
+      const powerLabel = document.getElementById('val-power-label');
+      powerLabel.textContent = isRegen ? `REGEN • ${regPct}%` : `POWER • ${pwrPct}%`;
+      powerLabel.className = isRegen ? 'text-cyan-300 tracking-wide' : 'text-emerald-400 tracking-wide';
+
+      const gpsLabel = document.getElementById('val-gps-label');
+      if (AppState.mockMode) {
+        gpsLabel.textContent = 'GPS (SIM)';
+        gpsLabel.className = 'text-cyan-300';
+      } else if (!LiveTripTracker.gpsEnabled) {
+        gpsLabel.textContent = 'GPS OFF';
+        gpsLabel.className = 'text-slate-400';
+      } else if (LiveTripTracker.gpsLost) {
+        gpsLabel.textContent = 'GPS LOST';
+        gpsLabel.className = 'text-rose-400 font-bold';
+      } else {
+        gpsLabel.textContent = 'GPS LIVE';
+        gpsLabel.className = 'text-emerald-400';
+      }
+
+      const mphEl = document.getElementById('val-mph');
+      const hasSpeed = AppState.mockMode || (LiveTripTracker.gpsEnabled && !LiveTripTracker.gpsLost);
+      const dispMph = Math.round(t.speedMph || 0);
+      mphEl.textContent = hasSpeed ? String(dispMph) : '—';
+      mphEl.classList.toggle('mph-3digit', hasSpeed && dispMph >= 100);
+
+      const kwStr = Number.isFinite(t.kw) ? `${t.kw >= 0 ? '+' : ''}${t.kw.toFixed(1)} kW` : '— kW';
+      document.getElementById('val-kw-centre').textContent = kwStr;
+
+      // Left Vertical Bar Labels (Strictly locked 1-line text!)
+      const leftCard = document.getElementById('left-bar-card');
+      const stateEl = document.getElementById('left-bar-state');
+      if (AppState.leftBarMode === 'RPM') {
+        const rpm = Math.round(t.motorRpm || 0);
+        const absRpm = Math.abs(rpm);
+        const now = Date.now();
+        if (absRpm >= AppState.peakRpm || now - AppState.peakRpmTs > 2200) {
+          AppState.peakRpm = absRpm;
+          AppState.peakRpmTs = now;
+        }
+        document.getElementById('left-bar-title').textContent = 'RPM';
+        document.getElementById('left-bar-topval').textContent = '10k';
+        document.getElementById('left-bar-subval').textContent = `P${(AppState.peakRpm / 1000).toFixed(1)}k`;
+        document.getElementById('left-bar-bigval').textContent = absRpm.toLocaleString();
+        document.getElementById('left-bar-unit').textContent = 'MOTOR RPM';
+
+        if (rpm <= -15) {
+          stateEl.textContent = 'REV';
+          stateEl.className = 'text-purple-300';
+          leftCard.classList.add('rev-glow');
+        } else if (rpm >= 15) {
+          stateEl.textContent = 'FWD';
+          stateEl.className = 'text-cyan-300';
+          leftCard.classList.remove('rev-glow');
+        } else {
+          stateEl.textContent = 'IDLE';
+          stateEl.className = 'text-emerald-400';
+          leftCard.classList.remove('rev-glow');
+        }
+      } else {
+        leftCard.classList.remove('rev-glow');
+        document.getElementById('left-bar-title').textContent = 'PWR';
+        document.getElementById('left-bar-topval').textContent = String(Math.round(maxP));
+        stateEl.textContent = 'CHG';
+        stateEl.className = 'text-cyan-300';
+        document.getElementById('left-bar-subval').textContent = `-${Math.round(maxR)}`;
+        document.getElementById('left-bar-bigval').textContent = Number.isFinite(t.kw) ? Math.abs(t.kw).toFixed(1) : '—';
+        document.getElementById('left-bar-unit').textContent = 'LIVE KW';
+      }
+
+      // Hero Real-World Range Pill
+      const range = RangeEstimator.compute(
+        t.socDisp, t.soh,
+        AppState.mockMode ? t.effVal : LiveTripTracker.getTripAvgEff(),
+        AppState.mockMode ? 10 : LiveTripTracker.tripMiles
+      );
+      const rangeBtn = document.getElementById('btn-range-abrp');
+      if (range) {
+        document.getElementById('val-range-mi').textContent = String(range.totalMi);
+        document.getElementById('val-range-kwh-mobile').textContent = `${range.remKwh.toFixed(1)} kWh`;
+        document.getElementById('val-range-kwh-desk').textContent = `• ${range.remKwh.toFixed(1)} kWh`;
+        document.getElementById('val-range-src').textContent = range.source;
+        document.getElementById('modal-range-total').textContent = String(range.totalMi);
+        document.getElementById('modal-range-safe').textContent = String(range.safeMi);
+        document.getElementById('modal-range-kwh').textContent = range.remKwh.toFixed(1);
+        document.getElementById('modal-range-eff').textContent = range.eff.toFixed(1);
+
+        const tone = range.totalMi <= 15 ? 'rose' : range.totalMi <= 30 ? 'amber' : 'emerald';
+        rangeBtn.className = `w-full shrink-0 rounded-xl px-3 sm:px-2.5 py-2 sm:py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-left transition shadow-sm border ${
+          tone === 'rose' ? 'bg-rose-500/15 border-rose-500/60 hover:bg-rose-500/20' :
+          tone === 'amber' ? 'bg-amber-500/15 border-amber-500/60 hover:bg-amber-500/20' :
+          'bg-emerald-500/12 border-emerald-500/50 hover:bg-emerald-500/20'
+        }`;
+        document.getElementById('val-range-mi').className = `font-num text-[1.75rem] sm:text-[1.6rem] font-bold leading-none ${
+          tone === 'rose' ? 'text-rose-300' : tone === 'amber' ? 'text-amber-300' : 'text-emerald-300'
+        }`;
+      } else {
+        document.getElementById('val-range-mi').textContent = '—';
+        document.getElementById('val-range-kwh-mobile').textContent = '— kWh';
+        document.getElementById('val-range-kwh-desk').textContent = '• — kWh';
+      }
+
+      // Hero Efficiency Card
+      document.getElementById('eff-mode-badge').textContent = LiveTripTracker.mode === 'TRIP' ? 'TRIP' : 'LIVE';
+      document.getElementById('val-eff').textContent = Number.isFinite(t.effVal) ? t.effVal.toFixed(1) : '—';
+
+      // Battery Temp Readiness Card
+      const minT = t.tempMin, maxT = t.tempMax;
+      document.getElementById('val-temp-minmax').textContent = (Number.isFinite(minT) && Number.isFinite(maxT))
+        ? `${Math.round(minT)}° / ${Math.round(maxT)}°C` : '— / —';
+      document.getElementById('val-temp-avg').textContent = Number.isFinite(minT) ? String(Math.round(minT)) : '—';
+
+      const tempBadge = document.getElementById('temp-badge');
+      const marker = document.getElementById('temp-marker');
+      if (Number.isFinite(minT)) {
+        const pct = Math.max(2, Math.min(98, (minT / 45) * 100));
+        marker.style.left = `${pct}%`;
+        if (minT < 10) {
+          tempBadge.textContent = 'COLD-GATED • ~22 kW';
+          tempBadge.className = 'px-2.5 py-1 sm:py-0.5 rounded-lg text-[10px] font-bold border border-rose-500/50 bg-rose-500/15 text-rose-300 leading-tight whitespace-nowrap self-start sm:self-center';
+        } else if (minT < 20) {
+          tempBadge.textContent = 'COOL • ~34 kW EST.';
+          tempBadge.className = 'px-2.5 py-1 sm:py-0.5 rounded-lg text-[10px] font-bold border border-amber-500/50 bg-amber-500/15 text-amber-300 leading-tight whitespace-nowrap self-start sm:self-center';
+        } else if (minT <= 35) {
+          tempBadge.textContent = 'OPTIMAL • ~44 kW EST.';
+          tempBadge.className = 'px-2.5 py-1 sm:py-0.5 rounded-lg text-[10px] font-bold border border-emerald-500/50 bg-emerald-500/15 text-emerald-300 leading-tight whitespace-nowrap self-start sm:self-center';
+        } else {
+          tempBadge.textContent = 'WARM • TAPERING';
+          tempBadge.className = 'px-2.5 py-1 sm:py-0.5 rounded-lg text-[10px] font-bold border border-amber-500/50 bg-amber-500/15 text-amber-300 leading-tight whitespace-nowrap self-start sm:self-center';
+        }
+      } else {
+        tempBadge.textContent = 'WAITING';
+      }
+
+      // Right SOC Bar
+      SmoothGauge.renderSocLEDs(t.socDisp);
+      document.getElementById('val-soc-disp').textContent = Number.isFinite(t.socDisp) ? `${t.socDisp.toFixed(1)}%` : '—%';
+      document.getElementById('val-soc-bms').textContent = Number.isFinite(t.socBms) ? `${t.socBms.toFixed(1)}%` : '—%';
+      document.getElementById('val-soh').textContent = Number.isFinite(t.soh) ? `${t.soh.toFixed(1)}%` : '—%';
+
+      // Bottom 6 Pack Health Cards
+      document.getElementById('val-max-cell').textContent = fmt(t.maxCellV, 2);
+      document.getElementById('val-max-cell-no').textContent = Number.isFinite(t.maxCellNo) ? `#${Math.round(t.maxCellNo)}` : '#—';
+      document.getElementById('val-min-cell').textContent = fmt(t.minCellV, 2);
+      document.getElementById('val-min-cell-no').textContent = Number.isFinite(t.minCellNo) ? `#${Math.round(t.minCellNo)}` : '#—';
+      document.getElementById('val-cell-dev').textContent = fmt(t.cellDev, 2);
+      document.getElementById('val-aux-12v').textContent = fmt(t.aux12v, 1);
+      document.getElementById('val-cec-ced').textContent = (Number.isFinite(t.cec) && Number.isFinite(t.ced))
+        ? `${Math.round(t.cec)} / ${Math.round(t.ced)}` : '— / —';
+
+      if (!document.getElementById('modal-curve').classList.contains('hidden')) {
+        ChargeCurveTracker.renderSVG(t.socDisp, t.kw, t.tempMin, ABRPClient.nextGoalSoc);
+      }
+    }
+
+    /* =========================================================================
+     * 13. INTERACTIVE MOCK SIMULATOR (5 REALISTIC 38 kWh SCENARIOS)
+     * ========================================================================= */
+    let mockTick = 0;
+    function stepMockSimulator() {
+      if (!AppState.mockMode) return;
+      mockTick += 0.18;
+      const s = AppState.scenario;
+      const t = AppState.t;
+      const wave = Math.sin(mockTick);
+      const wave2 = Math.cos(mockTick * 0.6);
+
+      t.soh = 98.4;
+      t.aux12v = 14.1;
+      t.cec = 4128;
+      t.ced = 3992;
+      t.maxPowerKw = 104;
+      t.maxRegenKw = 104;
+
+      if (s === 'city') {
+        t.socDisp = 72.5; t.socBms = 70.0;
+        t.speedMph = Math.max(0, 28 + wave * 18);
+        t.kw = 11 + wave * 14;
+        t.volts = 338.2 - (t.kw * 0.14);
+        t.amps = (t.kw * 1000) / t.volts;
+        t.motorRpm = Math.round(t.speedMph * 102);
+        t.tempMin = 26; t.tempMax = 29; t.tempAvg = 27.5;
+        t.effVal = 4.9 + wave2 * 0.5;
+        t.regenKwh = 1.90;
+        t.maxCellV = 3.84; t.maxCellNo = 42; t.minCellV = 3.82; t.minCellNo = 17; t.cellDev = 0.02;
+      } else if (s === 'motorway') {
+        t.socDisp = 58.0; t.socBms = 56.5;
+        t.speedMph = 68 + wave * 4;
+        t.kw = 18.5 + wave * 5;
+        t.volts = 328.4 - (t.kw * 0.15);
+        t.amps = (t.kw * 1000) / t.volts;
+        t.motorRpm = Math.round(t.speedMph * 102);
+        t.tempMin = 29; t.tempMax = 32; t.tempAvg = 30.5;
+        t.effVal = 3.8 + wave2 * 0.25;
+        t.regenKwh = 0.85;
+        t.maxCellV = 3.74; t.maxCellNo = 12; t.minCellV = 3.72; t.minCellNo = 61; t.cellDev = 0.02;
+      } else if (s === 'regen') {
+        t.socDisp = 64.5; t.socBms = 62.5;
+        t.speedMph = 36 + wave * 8;
+        t.kw = -28 - wave2 * 16;
+        t.volts = 344.5;
+        t.amps = (t.kw * 1000) / t.volts;
+        t.motorRpm = Math.round(t.speedMph * 102);
+        t.tempMin = 24; t.tempMax = 26; t.tempAvg = 25;
+        t.effVal = 7.4;
+        t.regenKwh = 3.12;
+        t.maxCellV = 3.92; t.maxCellNo = 42; t.minCellV = 3.90; t.minCellNo = 17; t.cellDev = 0.02;
+      } else if (s === 'rapid') {
+        t.socDisp = Math.min(82, 34 + (mockTick * 0.8) % 48);
+        t.socBms = t.socDisp - 1.5;
+        t.speedMph = 0;
+        const chgKw = t.socDisp < 60 ? 43.6 : t.socDisp < 70 ? 35.5 : 21.0;
+        t.kw = -chgKw;
+        t.volts = 342 + (t.socDisp * 0.35);
+        t.amps = (t.kw * 1000) / t.volts;
+        t.motorRpm = 0;
+        t.tempMin = 28; t.tempMax = 33; t.tempAvg = 30.5;
+        t.effVal = 4.6;
+        t.regenKwh = 1.15;
+        t.maxCellV = 4.02; t.maxCellNo = 8; t.minCellV = 4.00; t.minCellNo = 55; t.cellDev = 0.02;
+        ChargeCurveTracker.recordIfDCCharging(t.socDisp, t.kw, 0);
+      } else if (s === 'winter') {
+        t.socDisp = 41.0; t.socBms = 42.5;
+        t.speedMph = 44 + wave * 10;
+        t.kw = 16 + wave * 9;
+        t.volts = 319.8;
+        t.amps = (t.kw * 1000) / t.volts;
+        t.motorRpm = Math.round(t.speedMph * 102);
+        t.tempMin = 4; t.tempMax = 7; t.tempAvg = 5.5;
+        t.maxPowerKw = 86; t.maxRegenKw = 68;
+        t.effVal = 3.2 + wave2 * 0.3;
+        t.regenKwh = 0.64;
+        t.maxCellV = 3.64; t.maxCellNo = 3; t.minCellV = 3.62; t.minCellNo = 72; t.cellDev = 0.02;
+      }
+
+      renderDashboard();
+    }
+
+    /* =========================================================================
+     * 14. AUTOMATED 10-TEST SELF-TEST SUITE (VERIFIED AGAINST REAL CAR LOGS!)
+     * ========================================================================= */
+    function runSelfTests() {
+      const results = [];
+      const assert = (name, cond, detail = '') => results.push({ name, ok: !!cond, detail });
+
+      let blocked04 = false;
+      try { SafetyFilter.validate('04'); } catch (_) { blocked04 = true; }
+      assert('SafetyFilter blocks Mode 04 (Clear DTCs)', blocked04);
+
+      let blocked2E = false;
+      try { SafetyFilter.validate('2E0101FF'); } catch (_) { blocked2E = true; }
+      assert('SafetyFilter blocks UDS 2E (Write)', blocked2E);
+
+      const real220101 = '7EC103E620101FFFDE7 | 7EC21FF7A0000000003 | 7EC22003D0CFE060606 | 7EC23060606060005BD | 7EC2407BC4400009800 | 7EC25013D4B0001389D | 7EC2600006A0B000064 | 7EC27B2001B28420D01 | 7EC284C000000000BB8';
+      const b1 = ISOTPParser.decodeUDS22(real220101, '220101');
+      const d1 = decodePidData('220101', b1);
+      assert('Real 220101 SOC BMS (61.0%) & Volts (332.6V)', d1 && Math.abs(d1.socBms - 61.0) < 0.01 && Math.abs(d1.volts - 332.6) < 0.05);
+      assert('Real 220101 CEC (2714.7) & Aux 12V (15.2V)', d1 && Math.abs(d1.cec - 2714.7) < 0.1 && Math.abs(d1.aux12v - 15.2) < 0.05);
+
+      const rev220101 = '7EC103E620101FFFDE7 | 7EC21FF7A0000000003 | 7EC2200550CFA060606 | 7EC23060606060005BD | 7EC2407BC4400009800 | 7EC25013D4B0001389D | 7EC2600006A0B000064 | 7EC27B2001B28500D01 | 7EC284BFFFBFFFB0BB8';
+      const dRev = decodePidData('220101', ISOTPParser.decodeUDS22(rev220101, '220101'));
+      assert('Real 220101 Reverse Motor RPM (-5 RPM)', dRev && dRev.motorRpm === -5);
+
+      const real220105 = '7EC102E620105003F46 | 7EC2110000000000000 | 7EC2200000005980025 | 7EC23AB26C000015006 | 7EC247A03BD09001E0E | 7EC257A000C02070844 | 7EC26034C010000AAAA';
+      const d5 = decodePidData('220105', ISOTPParser.decodeUDS22(real220105, '220105'));
+      assert('Real 220105 SOH (95.7%) & Display SOC (61.0%)', d5 && Math.abs(d5.soh - 95.7) < 0.05 && Math.abs(d5.socDisp - 61.0) < 0.05);
+      assert('Real 220105 Max Regen (96.43) & Max Power (99.20)', d5 && Math.abs(d5.maxRegenKw - 96.43) < 0.05 && Math.abs(d5.maxPowerKw - 99.20) < 0.05);
+
+      const trunc = '7EC102E620105003F46 | 7EC2110000000000000 | 7EC2200000009980028 | 7EC23A0264800015004';
+      assert('Truncated ISO-TP Frame Safely Rejected', ISOTPParser.decodeUDS22(trunc, '220105') === null);
+
+      const dtcCodes = DTCScanner.decodeDTCBytes([0x4A, 0x01, 0x0C, 0x17], 0x0A);
+      assert('DTC Mode 0A P0C17 Decode & Hyundai Note', dtcCodes.includes('P0C17') && DTCScanner.describe('P0C17').includes('Benign'));
+
+      const rng = RangeEstimator.compute(50, 100, 4.0, 2.0);
+      const abrp = ABRPClient.buildPayload({ socDisp: 50, kw: 12.5, tempAvg: 24, soh: 96, volts: 335, amps: 37.3, motorRpm: 3200, speedMph: 32 });
+      assert('Range Math (77 mi) & ABRP Payload Check', rng && rng.totalMi === 77 && abrp.soc === 50 && abrp.is_parked === 0);
+
+      const passed = results.filter(r => r.ok).length;
+      LogBuffer.add(`=== SELF-TEST: ${passed}/${results.length} PASSED ===`);
+      results.forEach(r => LogBuffer.add(`${r.ok ? 'PASS' : 'FAIL'} | ${r.name}`));
+      showToast(`Self-Test: ${passed}/${results.length} passed!`, passed === results.length ? 'ok' : 'err');
+    }
+
+    /* =========================================================================
+     * 15. MODAL & EVENT WIRING
+     * ========================================================================= */
+    function openModal(id) {
+      document.getElementById(id)?.classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id)?.classList.add('hidden');
+      if (id === 'modal-views') {
+        ['iframe-portrait', 'iframe-landscape'].forEach(fid => {
+          const f = document.getElementById(fid);
+          if (f) {
+            f.removeAttribute('srcdoc');
+            f.src = 'about:blank';
+          }
+        });
+      }
+    }
+
+    function renderDTCResults(res) {
+      const summary = document.getElementById('dtc-summary-bar');
+      const list = document.getElementById('dtc-results-list');
+      const cardStatus = document.getElementById('val-dtc-status');
+      const dot = document.getElementById('dtc-dot');
+      if (!res || !summary || !list) return;
+
+      summary.textContent = `Status: ${res.status} (${res.source}) | Scope: ${res.scope} | 03:${res.counts['03']} 07:${res.counts['07']} 0A:${res.counts['0A']} | ${res.time}`;
+
+      if (cardStatus && dot) {
+        if (res.status === '0 OK') {
+          cardStatus.textContent = '0 OK';
+          cardStatus.className = 'font-num text-xs font-bold text-emerald-300 mt-0.5 whitespace-nowrap';
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+        } else if (res.status === 'FAULTS') {
+          cardStatus.textContent = `${res.findings.length} CODE${res.findings.length === 1 ? '' : 'S'}`;
+          cardStatus.className = 'font-num text-xs font-bold text-amber-300 mt-0.5 whitespace-nowrap';
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+        } else {
+          cardStatus.textContent = res.status;
+          cardStatus.className = 'font-num text-xs font-bold text-slate-300 mt-0.5 whitespace-nowrap';
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0';
+        }
+      }
+
+      list.innerHTML = '';
+      if (!res.findings.length) {
+        const empty = document.createElement('div');
+        empty.className = 'rounded-xl bg-emerald-500/10 border border-emerald-500/40 p-3 text-xs font-bold text-emerald-200';
+        empty.textContent = res.status === 'NO REPLY'
+          ? 'No ECU replied. Make sure the car is in READY mode (or ignition ON) and BLE is connected.'
+          : `No Stored, Pending, or Permanent DTCs detected across ${res.ecus.length ? res.ecus.join(', ') : res.scope}.`;
+        list.appendChild(empty);
+        return;
+      }
+
+      for (const f of res.findings) {
+        const row = document.createElement('div');
+        const isPerm = f.modeLabel.includes('PERM');
+        row.className = `rounded-xl p-3 border ${isPerm ? 'bg-amber-500/10 border-amber-500/45' : 'bg-rose-500/10 border-rose-500/45'}`;
+
+        const top = document.createElement('div');
+        top.className = 'flex items-center justify-between gap-2 mb-1';
+
+        const codeEl = document.createElement('span');
+        codeEl.className = 'font-num text-sm font-bold text-white';
+        codeEl.textContent = f.code;
+
+        const metaEl = document.createElement('span');
+        metaEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-slate-900/90 border border-slate-700 text-slate-200';
+        const ecuName = DTCScanner.ECU_LABELS[f.ecu] || 'EV Module';
+        metaEl.textContent = `${f.modeLabel} • ${f.ecu} ${ecuName}`;
+
+        const descEl = document.createElement('div');
+        descEl.className = 'text-xs text-slate-200 leading-snug';
+        descEl.textContent = DTCScanner.describe(f.code);
+
+        top.appendChild(codeEl);
+        top.appendChild(metaEl);
+        row.appendChild(top);
+        row.appendChild(descEl);
+        list.appendChild(row);
+      }
+    }
+
+    function syncABRPModalInputs() {
+      const tokEl = document.getElementById('input-abrp-token');
+      const keyEl = document.getElementById('input-abrp-apikey');
+      const ivEl = document.getElementById('input-abrp-interval');
+      const baseEl = document.getElementById('input-baseline-eff');
+      const baseLbl = document.getElementById('val-baseline-eff');
+      if (tokEl) tokEl.value = ABRPClient.token || '';
+      if (keyEl) keyEl.value = ABRPClient.apiKey || '';
+      if (ivEl) ivEl.value = String(ABRPClient.intervalSec || 5);
+      if (baseEl) baseEl.value = String(RangeEstimator.baselineEff.toFixed(1));
+      if (baseLbl) baseLbl.textContent = `${RangeEstimator.baselineEff.toFixed(1)} mi/kWh`;
+      updateABRPUI();
+    }
+
+    function wireEvents() {
+      // Splash screen auto-dismiss & tap-to-enter
+      const splash = document.getElementById('splash-screen');
+      const hideSplash = () => splash?.classList.add('splash-hidden');
+      splash?.addEventListener('click', hideSplash);
+      if (window.__IONIQ_EMBED_PREVIEW || new URLSearchParams(window.location.search).get('preview') === '1') {
+        hideSplash();
+      } else {
+        setTimeout(hideSplash, 950);
+      }
+
+      // Modal close buttons & backdrop tap-to-close
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
       });
-      $('btn-efficiency')?.addEventListener('click', () => {
-        state.effMode = state.effMode === 'live' ? 'trip' : 'live';
-        renderUI();
-      });
-      $('hud-speed-main')?.addEventListener('click', () => {
-        state.themeIdx = (state.themeIdx + 1) % THEMES.length;
-        document.documentElement.style.setProperty('--accent', THEMES[state.themeIdx]);
-        showToast('HUD accent updated');
-      });
-      $('mock-scenario')?.addEventListener('change', e => { state.scenario = e.target.value; stepMock(); renderUI(); });
-      $('btn-mock')?.addEventListener('click', () => {
-        state.mock = !state.mock;
-        $('btn-mock').textContent = `Mock: ${state.mock ? 'ON' : 'OFF'}`;
-        $('status-text').textContent = state.mock ? 'Mock' : 'Live';
-        showToast(state.mock ? 'Mock Mode ON' : 'Live Mode (awaiting BLE)');
-      });
-      $('btn-gps')?.addEventListener('click', () => {
-        state.gpsOn = !state.gpsOn;
-        $('btn-gps').textContent = `GPS: ${state.gpsOn ? 'ON' : 'OFF'}`;
-        $('val-gps-label').textContent = state.gpsOn ? 'GPS LIVE' : 'GPS (SIM)';
+      ['modal-range-abrp', 'modal-curve', 'modal-dtc', 'modal-settings', 'modal-views'].forEach(mid => {
+        const m = document.getElementById(mid);
+        m?.addEventListener('click', (e) => {
+          if (e.target === m) closeModal(mid);
+        });
       });
 
-      // ABRP inputs
-      $('input-base-eff')?.addEventListener('change', e => {
-        state.baseEff = parseFloat(e.target.value) || 4.2;
-        localStorage.setItem('ioniq_base_eff', String(state.baseEff));
-        renderUI();
-      });
-      $('input-abrp-token')?.addEventListener('change', e => { state.abrpToken = e.target.value.trim(); localStorage.setItem('ioniq_abrp_token', state.abrpToken); });
-      $('input-abrp-key')?.addEventListener('change', e => { state.abrpKey = e.target.value.trim(); localStorage.setItem('ioniq_abrp_key', state.abrpKey); });
-      $('btn-abrp-toggle')?.addEventListener('click', () => {
-        state.abrpOn = !state.abrpOn;
-        $('btn-abrp-toggle').textContent = `ABRP: ${state.abrpOn ? 'ON' : 'OFF'}`;
-        $('abrp-dot').className = `w-2 h-2 rounded-full ${state.abrpOn ? 'bg-emerald-400' : 'bg-amber-400'}`;
-        showToast(`ABRP ${state.abrpOn ? 'enabled' : 'disabled'}`);
-      });
-      $('btn-abrp-ping')?.addEventListener('click', () => {
-        if (!state.abrpToken || !state.abrpKey) return showToast('Enter Token & API Key first');
-        $('abrp-status').textContent = 'Status: Test ping queued (Live credentials saved)';
-        showToast('ABRP ping ready');
+      // Header controls
+      document.getElementById('btn-duck').addEventListener('click', () => {
+        showToast('FluffyDucky Productions • IONIQ EV 38 kWh Read-Only Cluster');
       });
 
-      // DTC simulator & copy
-      $('btn-dtc-sim-ok')?.addEventListener('click', () => {
-        $('dtc-output').textContent = DTCScanner.formatReport('7DF', [], 'SIM');
-        $('val-dtc-badge').textContent = '0 OK';
-        $('val-dtc-dot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
-      });
-      $('btn-dtc-sim-fault')?.addEventListener('click', () => {
-        const faults = [
-          { code: 'P0C17', mode: 'PERM 0A', ecu: '7EB' },
-          { code: 'P1A80', mode: 'PEND 07', ecu: '7EC' }
-        ];
-        $('dtc-output').textContent = DTCScanner.formatReport('7DF', faults, 'SIM');
-        $('val-dtc-badge').textContent = '2 FAULTS';
-        $('val-dtc-dot').className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
-      });
-      $('btn-dtc-scan-live')?.addEventListener('click', () => showToast('Connect BLE in car to scan live ECUs'));
-      $('btn-dtc-copy')?.addEventListener('click', () => {
-        navigator.clipboard?.writeText(DTCScanner.lastReport).catch(() => {});
-        showToast('DTC report copied');
+      document.getElementById('mock-scenario').addEventListener('change', (e) => {
+        AppState.scenario = e.target.value;
+        stepMockSimulator();
+        showToast(`Scenario: ${e.target.options[e.target.selectedIndex].text}`);
       });
 
-      // BLE button
-      $('btn-ble')?.addEventListener('click', () => {
-        if (!navigator.bluetooth) return showToast('Use Chrome on Android for Web Bluetooth');
-        showToast('Ready to pair Vgate iCar Pro (0x18F0)');
+      document.getElementById('btn-mock-toggle').addEventListener('click', async () => {
+        AppState.mockMode = !AppState.mockMode;
+        if (AppState.mockMode) {
+          if (BLEOBDClient.connected) await BLEOBDClient.disconnect();
+          updateConnectionPill('Mock', 'ok');
+          stepMockSimulator();
+          showToast('Mock Mode Enabled');
+        } else {
+          clearLiveTelemetry();
+          updateConnectionPill(BLEOBDClient.connected ? 'Live 7E4' : 'Disconnected', BLEOBDClient.connected ? 'ok' : 'warn');
+          showToast('Live Mode — Tap BLE to connect');
+        }
+        updateMockButtons();
       });
 
-      // Self-test suite
-      $('btn-test-parser')?.addEventListener('click', () => {
-        const s1 = SafetyFilter.validate('220101') && SafetyFilter.validate('03') && !SafetyFilter.validate('04');
-        const iso = ISOTPParser.assemble(['7EC28000000000000', '7EC100A62010111223344', '7EC2155667788000000']);
-        const r = calcRangeMiles(50, 100, 4.0);
-        const ok = s1 && iso && r && Math.round(r.mi0) === 77;
-        appendLog(`SELF-TEST: Safety=${s1 ? 'PASS' : 'FAIL'} | ISOTP=${iso ? 'PASS' : 'FAIL'} | Range=${r ? 'PASS' : 'FAIL'} -> ${ok ? 'ALL PASS' : 'CHECK'}`);
-        showToast(ok ? 'Self-tests PASSED' : 'Check debug log');
-      });
-      $('btn-copy-log')?.addEventListener('click', () => {
-        navigator.clipboard?.writeText($('debug-log')?.textContent || '').catch(() => {});
-        showToast('CAN log copied');
+      document.getElementById('btn-ble').addEventListener('click', async () => {
+        if (BLEOBDClient.connected) {
+          await BLEOBDClient.disconnect();
+          showToast('BLE Disconnected');
+        } else {
+          await BLEOBDClient.connect();
+        }
       });
 
-      // Start loops
-      stepMock();
-      renderUI();
-      setInterval(() => { if (state.mock) { stepMock(); renderUI(); } }, 650);
-      requestAnimationFrame(animateSmooth);
+      document.getElementById('btn-dtc').addEventListener('click', () => openModal('modal-dtc'));
+      document.getElementById('card-dtc').addEventListener('click', () => openModal('modal-dtc'));
+      document.getElementById('btn-settings').addEventListener('click', () => openModal('modal-settings'));
+
+      // Fullscreen toggle (safe in sandboxed iframes & mobile Chrome)
+      document.getElementById('btn-fullscreen').addEventListener('click', () => {
+        try {
+          if (!document.fullscreenElement) {
+            const p = document.documentElement.requestFullscreen?.();
+            if (p && typeof p.catch === 'function') {
+              p.catch(() => showToast('Fullscreen not permitted in this preview frame', 'warn'));
+            }
+          } else {
+            const p = document.exitFullscreen?.();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          }
+        } catch (_) {
+          showToast('Fullscreen unavailable in this browser', 'warn');
+        }
+      });
+
+      // Left bar RPM <-> PWR toggle
+      const toggleLeftBar = () => {
+        AppState.leftBarMode = AppState.leftBarMode === 'RPM' ? 'PWR' : 'RPM';
+        safeSetStorage('ioniq_left_mode', AppState.leftBarMode);
+        renderDashboard();
+        showToast(`Left Bar: ${AppState.leftBarMode === 'RPM' ? 'Motor RPM Tachometer' : 'Power / Regen kW'}`);
+      };
+      document.getElementById('left-bar-card').addEventListener('click', toggleLeftBar);
+      document.getElementById('btn-settings-leftbar').addEventListener('click', toggleLeftBar);
+
+      // Tap MPH to cycle theme
+      document.getElementById('hud-speed-main').addEventListener('click', () => {
+        applyTheme(AppState.themeIdx + 1);
+        showToast(`Theme: ${THEMES[AppState.themeIdx].name}`);
+      });
+
+      // GPS & Charge Curve actions (Portrait + Landscape buttons)
+      document.querySelectorAll('.btn-gps-action').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (LiveTripTracker.gpsEnabled) {
+            LiveTripTracker.stopGPS();
+            showToast('Live GPS Disabled');
+          } else {
+            LiveTripTracker.startGPS();
+          }
+          renderDashboard();
+        });
+      });
+
+      document.querySelectorAll('.btn-curve-action').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openModal('modal-curve');
+          ChargeCurveTracker.renderSVG(AppState.t.socDisp, AppState.t.kw, AppState.t.tempMin, ABRPClient.nextGoalSoc);
+        });
+      });
+
+      document.getElementById('btn-curve-clear').addEventListener('click', () => {
+        ChargeCurveTracker.actualPoints = [];
+        ChargeCurveTracker.renderSVG(AppState.t.socDisp, AppState.t.kw, AppState.t.tempMin, ABRPClient.nextGoalSoc);
+        showToast('Live charge plot cleared');
+      });
+
+      // Efficiency LIVE <-> TRIP toggle
+      document.getElementById('btn-efficiency').addEventListener('click', () => {
+        LiveTripTracker.mode = LiveTripTracker.mode === 'LIVE' ? 'TRIP' : 'LIVE';
+        if (!AppState.mockMode) {
+          AppState.t.effVal = LiveTripTracker.mode === 'TRIP' ? LiveTripTracker.getTripAvgEff() : LiveTripTracker.smoothedLiveEff;
+        }
+        renderDashboard();
+        showToast(`Efficiency Mode: ${LiveTripTracker.mode === 'TRIP' ? 'Trip Average' : 'Live Instant'}`);
+      });
+
+      // Range & ABRP Modal
+      const openRangeABRP = () => {
+        closeModal('modal-settings');
+        syncABRPModalInputs();
+        openModal('modal-range-abrp');
+      };
+      document.getElementById('btn-range-abrp').addEventListener('click', openRangeABRP);
+      document.getElementById('btn-settings-abrp').addEventListener('click', openRangeABRP);
+
+      document.getElementById('input-baseline-eff').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (Number.isFinite(val)) {
+          RangeEstimator.baselineEff = val;
+          safeSetStorage('ioniq_range_baseline', val.toFixed(1));
+          document.getElementById('val-baseline-eff').textContent = `${val.toFixed(1)} mi/kWh`;
+          renderDashboard();
+        }
+      });
+
+      const captureABRPInputs = () => {
+        ABRPClient.token = (document.getElementById('input-abrp-token')?.value || '').trim();
+        ABRPClient.apiKey = (document.getElementById('input-abrp-apikey')?.value || '').trim();
+        ABRPClient.intervalSec = parseInt(document.getElementById('input-abrp-interval')?.value || '5', 10) || 5;
+        ABRPClient.save();
+      };
+
+      document.getElementById('btn-abrp-toggle').addEventListener('click', () => {
+        captureABRPInputs();
+        ABRPClient.enabled = !ABRPClient.enabled;
+        ABRPClient.save();
+        updateABRPUI(ABRPClient.enabled ? 'Enabled — waiting for Live BLE frames' : 'Disabled');
+        showToast(ABRPClient.enabled ? 'ABRP Live Sync: ON' : 'ABRP Live Sync: OFF');
+      });
+
+      document.getElementById('btn-abrp-save').addEventListener('click', () => {
+        captureABRPInputs();
+        updateABRPUI('Credentials saved locally');
+        showToast('ABRP keys saved locally!');
+      });
+
+      document.getElementById('btn-abrp-ping').addEventListener('click', async () => {
+        captureABRPInputs();
+        await ABRPClient.sendTelemetry(AppState.t, true);
+      });
+
+      document.getElementById('btn-abrp-goal').addEventListener('click', async () => {
+        captureABRPInputs();
+        await ABRPClient.fetchNextChargeGoal(true);
+      });
+
+      // Read-Only DTC Scanner actions
+      document.getElementById('btn-dtc-scan').addEventListener('click', async () => {
+        const scope = document.getElementById('dtc-scope')?.value || '7DF';
+        const btn = document.getElementById('btn-dtc-scan');
+        if (BLEOBDClient.connected && !AppState.mockMode) {
+          btn.disabled = true;
+          btn.textContent = 'Scanning...';
+          try {
+            const res = await BLEOBDClient.scanDTCs(scope);
+            DTCScanner.lastReport = res;
+            renderDTCResults(res);
+            showToast(`DTC Scan Complete: ${res.status}`);
+          } catch (err) {
+            showToast(`DTC Scan Failed: ${err.message}`, 'err');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = '🔍 Scan Now';
+          }
+        } else if (AppState.mockMode) {
+          const demo = {
+            source: 'MOCK DEMO',
+            scope,
+            time: new Date().toTimeString().slice(0, 8),
+            ecus: scope === '7E4' ? ['7EC'] : ['7EB', '7EA', '7ED', '7EC'],
+            counts: { '03': 0, '07': 0, '0A': scope === '7E4' ? 0 : 1 },
+            findings: scope === '7E4' ? [] : [{ code: 'P0C17', ecu: '7EB', modeLabel: 'PERM 0A' }],
+            status: scope === '7E4' ? '0 OK' : 'FAULTS'
+          };
+          DTCScanner.lastReport = demo;
+          renderDTCResults(demo);
+          showToast('Simulated DTC scan complete (Mock Mode)');
+        } else {
+          showToast('Connect BLE in READY mode to scan DTCs', 'warn');
+        }
+      });
+
+      document.getElementById('btn-dtc-copy').addEventListener('click', () => {
+        if (!DTCScanner.lastReport) {
+          showToast('Run a DTC scan first', 'warn');
+          return;
+        }
+        copyText(DTCScanner.buildReportText(DTCScanner.lastReport), 'DTC Report copied');
+      });
+
+      // Settings: themes, trip reset, log tools, self-test
+      document.querySelectorAll('#theme-buttons button[data-theme]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyTheme(Number(btn.dataset.theme));
+          showToast(`Theme: ${THEMES[AppState.themeIdx].name}`);
+        });
+      });
+
+      document.getElementById('btn-reset-trip').addEventListener('click', () => {
+        LiveTripTracker.reset();
+        renderDashboard();
+        showToast('Trip counters reset');
+      });
+
+      document.getElementById('btn-copy-log').addEventListener('click', () => copyText(LogBuffer.text(), 'CAN Log copied'));
+      document.getElementById('btn-clear-log').addEventListener('click', () => { LogBuffer.clear(); showToast('Log cleared'); });
+      document.getElementById('btn-run-selftest').addEventListener('click', runSelfTests);
+
+      // Dual-orientation side-by-side Views previewer (srcdoc works in Preview sandbox & GitHub Pages!)
+      document.getElementById('btn-settings-views').addEventListener('click', () => {
+        closeModal('modal-settings');
+        const clone = document.documentElement.cloneNode(true);
+        ['modal-views', 'modal-settings', 'modal-dtc', 'modal-curve', 'modal-range-abrp'].forEach(mid => {
+          clone.querySelector('#' + mid)?.classList.add('hidden');
+        });
+        clone.querySelector('#splash-screen')?.classList.add('splash-hidden');
+        const logEl = clone.querySelector('#can-log-output');
+        if (logEl) logEl.textContent = '';
+        ['iframe-portrait', 'iframe-landscape'].forEach(fid => {
+          const f = clone.querySelector('#' + fid);
+          if (f) {
+            f.removeAttribute('src');
+            f.removeAttribute('srcdoc');
+          }
+        });
+        const head = clone.querySelector('head');
+        if (head) {
+          const flagScript = document.createElement('script');
+          flagScript.textContent = 'window.__IONIQ_EMBED_PREVIEW = true;';
+          head.insertBefore(flagScript, head.firstChild);
+        }
+        const snapshotHtml = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const pFrame = document.getElementById('iframe-portrait');
+        const lFrame = document.getElementById('iframe-landscape');
+        pFrame.removeAttribute('src');
+        lFrame.removeAttribute('src');
+        pFrame.srcdoc = snapshotHtml;
+        lFrame.srcdoc = snapshotHtml;
+        openModal('modal-views');
+      });
+    }
+
+    /* =========================================================================
+     * 16. BOOT SEQUENCE (Starts 60fps Loop + Cold-Start BLE Check on Load)
+     * ========================================================================= */
+    window.addEventListener('load', () => {
+      ABRPClient.load();
+      SmoothGauge.initLEDs();
+      wireEvents();
+      syncABRPModalInputs();
+      applyTheme(AppState.themeIdx);
+      updateMockButtons();
+      updateGPSButtons();
+      updateABRPUI();
+
+      SmoothGauge.tick();
+      stepMockSimulator();
+      setInterval(stepMockSimulator, 700);
+
+      if (!window.__IONIQ_EMBED_PREVIEW && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
+
+      if (!window.__IONIQ_EMBED_PREVIEW && navigator.bluetooth && typeof navigator.bluetooth.getDevices === 'function') {
+        navigator.bluetooth.getDevices().then(devices => {
+          const saved = devices.find(d => /v-?link|vgate|obd/i.test(d.name || ''));
+          if (saved) {
+            LogBuffer.add(`BLE: Previously authorized adapter found (${saved.name})`);
+          }
+        }).catch(() => {});
+      }
     });
+  })();
   </script>
 </body>
 </html>
