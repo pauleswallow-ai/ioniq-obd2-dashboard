@@ -100,6 +100,7 @@
       <button id="btn-ble" class="px-2 py-1.5 rounded-lg text-[11px] font-bold border border-cyan-500/60 bg-cyan-500/15 text-cyan-300">⚡ BLE</button>
       <button id="btn-dtc" class="px-2 py-1.5 rounded-lg text-[11px] font-bold border border-slate-600 bg-slate-900 text-slate-200">DTC</button>
       <button id="btn-settings" class="px-2 py-1.5 rounded-lg text-[11px] font-bold border border-slate-600 bg-slate-900 text-slate-200" title="Settings">⚙</button>
+      <button id="btn-fullscreen" class="px-2 py-1.5 rounded-lg text-[11px] font-bold border border-slate-600 bg-slate-900 text-slate-200" title="Fullscreen">⛶</button>
     </div>
   </header>
 
@@ -218,15 +219,15 @@
 
         <!-- Battery Temperature Readiness Card -->
         <div class="hud-glass rounded-2xl px-3 py-2 flex flex-col gap-1.5">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
             <div class="flex items-center gap-2 min-w-0">
               <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-sm shrink-0">🌡️</div>
               <div class="min-w-0">
-                <div class="text-[10px] font-bold text-slate-400 truncate">PACK <span id="val-temp-minmax">MIN — • MAX —</span></div>
-                <div class="font-mono-num text-xl font-bold text-white leading-tight"><span id="val-temp-avg">—</span>°C</div>
+                <div class="text-[10px] font-bold text-slate-400 whitespace-nowrap overflow-hidden text-ellipsis">PACK <span id="val-temp-minmax">MIN — • MAX —</span></div>
+                <div class="font-mono-num text-lg sm:text-xl font-bold text-white leading-tight"><span id="val-temp-avg">—</span>°C</div>
               </div>
             </div>
-            <div id="temp-badge" class="px-2 py-1 rounded-lg text-[10px] font-bold border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 text-right leading-tight whitespace-nowrap">WAITING</div>
+            <div id="temp-badge" class="px-2 py-1 rounded-lg text-[10px] font-bold border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 text-center sm:text-right leading-tight whitespace-nowrap self-start sm:self-center">WAITING</div>
           </div>
           <div class="relative w-full h-2.5 rounded-full overflow-visible mt-1" style="background: linear-gradient(90deg, #ef4444 0%, #f59e0b 28%, #10b981 55%, #10b981 75%, #f59e0b 88%, #ef4444 100%);">
             <div id="temp-marker" class="w-3.5 h-3.5 rounded-full bg-white border-2 border-slate-950 shadow-md absolute top-1/2 -translate-y-1/2 -translate-x-1/2" style="left:50%"></div>
@@ -752,6 +753,13 @@
       $('card-dtc')?.addEventListener('click', () => openModal('modal-dtc'));
       $('btn-curve')?.addEventListener('click', () => { renderCurveSVG(); openModal('modal-curve'); });
       $('btn-settings')?.addEventListener('click', () => openModal('modal-settings'));
+      $('btn-fullscreen')?.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => showToast('Fullscreen not supported'));
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      });
       $('btn-curve-clear')?.addEventListener('click', () => { state.chargeSession = []; renderCurveSVG(); showToast('Charge session cleared'); });
 
       // Interactive controls
