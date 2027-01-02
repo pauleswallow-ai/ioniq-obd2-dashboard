@@ -129,13 +129,19 @@
       pointer-events: none;
     }
 
-    /* Short Landscape Height Guard (Android Chrome Landscape 360-410px) */
-    @media (min-width: 640px) and (max-height: 460px) {
+    /* Short Landscape Height Guard (Android Chrome Landscape 350-500px) */
+    @media (min-width: 640px) and (max-height: 500px) {
       .short-ls-speed { font-size: 4.1rem !important; line-height: 0.88 !important; }
       .short-ls-speed-3d { font-size: 3.1rem !important; line-height: 0.9 !important; }
-      .short-ls-range-val { font-size: 1.5rem !important; }
-      .short-ls-eff-val { font-size: 1.35rem !important; }
-      .short-ls-pad { padding-top: 0.25rem !important; padding-bottom: 0.25rem !important; }
+      .short-ls-range-val { font-size: 1.45rem !important; }
+      .short-ls-eff-val { font-size: 1.3rem !important; }
+      .short-ls-pad { padding-top: 0.35rem !important; padding-bottom: 0.35rem !important; }
+      .short-ls-pill-pad { padding-top: 0.3rem !important; padding-bottom: 0.3rem !important; }
+      .short-ls-strip-pad { padding-top: 0.25rem !important; padding-bottom: 0.25rem !important; }
+      .short-ls-temp-pad { padding-top: 0.3rem !important; padding-bottom: 0.3rem !important; }
+      .short-ls-stack-gap { gap: 0.35rem !important; }
+      .short-ls-bar-mt { margin-top: 0.3rem !important; }
+      .short-ls-lbl-mt { margin-top: 0.2rem !important; }
     }
   </style>
 </head>
@@ -258,7 +264,7 @@
         <!-- Top Strip: Volts/Amps + Regen Harvest (Side-by-side in Landscape, Stacked in Portrait) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-1 shrink-0">
           <!-- Volts & Amps Card -->
-          <div class="hud-glass rounded-xl px-2.5 py-1.5 sm:py-1 flex items-center justify-between gap-2">
+          <div class="hud-glass rounded-xl px-2.5 py-1.5 sm:py-1 short-ls-strip-pad flex items-center justify-between gap-2">
             <div class="min-w-0">
               <div class="text-[9px] font-bold text-slate-400 uppercase leading-none">VOLTS</div>
               <div class="font-num text-sm sm:text-base font-bold text-white leading-tight mt-0.5 whitespace-nowrap">
@@ -275,7 +281,7 @@
           </div>
 
           <!-- Regen Harvest Card -->
-          <div class="hud-glass rounded-xl px-2.5 py-1.5 sm:py-1 flex flex-col justify-center">
+          <div class="hud-glass rounded-xl px-2.5 py-1.5 sm:py-1 short-ls-strip-pad flex flex-col justify-center">
             <div class="flex items-center justify-between text-[9px] font-bold leading-none">
               <span class="text-emerald-300 uppercase">REGEN</span>
               <span class="font-num text-slate-200 whitespace-nowrap"><span id="val-regen-kwh">0.00</span> <span class="text-slate-400">kWh</span></span>
@@ -290,30 +296,29 @@
           </div>
         </div>
 
-        <!-- MAIN SPEEDO, POWER WAVE, RANGE & EFFICIENCY HUD -->
-        <div id="hud-card" class="hud-glass relative rounded-2xl flex-1 min-h-0 overflow-hidden p-2.5 sm:p-2 short-ls-pad flex flex-col justify-between">
+        <!-- MAIN SPEEDO, POWER WAVE, RANGE & EFFICIENCY HUD (2 Clean Full-Height Columns in Landscape) -->
+        <div id="hud-card" class="hud-glass relative rounded-2xl flex-1 min-h-0 overflow-hidden p-2.5 sm:p-2 short-ls-pad flex flex-col sm:flex-row sm:items-stretch justify-between gap-2 sm:gap-2.5">
           <!-- Animated 60fps Power/Regen Backdrop Fill -->
           <div id="hud-power-fill">
             <div id="hud-power-edge"></div>
           </div>
 
-          <!-- Top Utility Pill Row (GPS + Curve) -->
-          <div class="relative z-10 flex items-center justify-between gap-1.5 shrink-0">
-            <div id="hud-power-status" class="text-[10px] sm:text-[11px] font-bold tracking-wider uppercase text-cyan-300 truncate">READY • 0%</div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button id="btn-gps-toggle" class="px-2 py-0.5 rounded-lg border border-slate-700 bg-slate-900/85 text-slate-300 text-[10px] sm:text-[11px] font-bold whitespace-nowrap hover:border-cyan-400 transition">GPS: OFF</button>
-              <button id="btn-curve" class="px-2 py-0.5 rounded-lg border border-cyan-500/50 bg-cyan-500/15 text-cyan-200 text-[10px] sm:text-[11px] font-bold whitespace-nowrap hover:bg-cyan-500/25 transition">⚡ Curve</button>
+          <!-- Left Column (Landscape) / Upper Section (Portrait): Utility Row + Speedometer -->
+          <div class="relative z-10 flex-1 min-w-0 min-h-0 flex flex-col justify-between">
+            <!-- Top Utility Pill Row (Isolated in Left Column in Landscape so it never collides with Range!) -->
+            <div class="flex items-center justify-between gap-1 shrink-0">
+              <div id="hud-power-status" class="text-[10px] sm:text-[11px] font-bold tracking-wider uppercase text-cyan-300 truncate">READY • 0%</div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button id="btn-gps-toggle" class="px-1.5 sm:px-2 py-0.5 rounded-lg border border-slate-700 bg-slate-900/85 text-slate-300 text-[10px] font-bold whitespace-nowrap hover:border-cyan-400 transition">GPS: OFF</button>
+                <button id="btn-curve" class="px-1.5 sm:px-2 py-0.5 rounded-lg border border-cyan-500/50 bg-cyan-500/15 text-cyan-200 text-[10px] font-bold whitespace-nowrap hover:bg-cyan-500/25 transition">⚡ Curve</button>
+              </div>
             </div>
-          </div>
-
-          <!-- Responsive Hero Area: Stacked in Portrait | Side-by-Side Split in Landscape -->
-          <div class="relative z-10 flex-1 min-h-0 flex flex-col sm:flex-row sm:items-center justify-evenly sm:justify-between gap-2 sm:gap-3 my-1">
 
             <!-- Speedometer Block (Tap MPH to cycle HUD theme) -->
-            <div id="hud-speedo-wrap" class="flex flex-col items-center sm:items-start justify-center cursor-pointer sm:min-w-[44%]" title="Tap speed to cycle HUD accent colour">
+            <div id="hud-speedo-wrap" class="flex-1 min-h-0 flex flex-col items-center sm:items-start justify-center cursor-pointer py-1 sm:py-0" title="Tap speed to cycle HUD accent colour">
               <div id="val-speed-src" class="text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-0.5">GPS (SIM)</div>
               <div class="flex items-center gap-2">
-                <div id="val-mph" class="font-num text-[5.2rem] sm:text-[5.4rem] short-ls-speed font-bold text-white leading-[0.86] drop-shadow-[0_4px_16px_rgba(0,0,0,0.7)]">0</div>
+                <div id="val-mph" class="font-num text-[5.2rem] sm:text-[5.2rem] short-ls-speed font-bold text-white leading-[0.86] drop-shadow-[0_4px_16px_rgba(0,0,0,0.7)]">0</div>
                 <div class="flex flex-col items-start justify-center gap-1">
                   <span class="text-sm sm:text-base font-bold tracking-widest text-slate-300 leading-none">MPH</span>
                   <div class="px-2 py-1 rounded-lg bg-slate-950/80 border border-slate-700/80 text-center">
@@ -322,49 +327,49 @@
                 </div>
               </div>
             </div>
+          </div>
 
-            <!-- Right / Lower Hero Stack: Real-World Range Pill + Efficiency Card -->
-            <div class="flex flex-col gap-2 sm:gap-1.5 w-full sm:flex-1 sm:max-w-[54%] min-w-0">
+          <!-- Right Column (Landscape: Full Card Height) / Lower Stack (Portrait): Real-World Range + Efficiency -->
+          <div class="relative z-10 flex flex-col justify-center gap-2 sm:gap-1.5 short-ls-stack-gap w-full sm:w-[52%] sm:shrink-0 min-w-0">
 
-              <!-- HERO REAL-WORLD RANGE PILL (2-Row Stacked on Portrait | Clean Single Row on Landscape) -->
-              <button id="btn-range-abrp" type="button" class="w-full rounded-xl border border-emerald-500/45 bg-emerald-950/65 hover:bg-emerald-900/60 px-3 py-2 sm:py-1.5 text-left transition flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
-                <div class="flex items-center justify-between sm:justify-start gap-1.5 w-full sm:w-auto">
-                  <div class="flex items-center gap-1.5">
-                    <span id="abrp-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" title="ABRP status"></span>
-                    <span class="text-[11px] font-bold tracking-wider text-emerald-200 uppercase whitespace-nowrap">RANGE</span>
-                  </div>
-                  <span id="val-rem-kwh" class="font-num text-xs font-bold text-emerald-300/90 whitespace-nowrap sm:hidden">• — kWh</span>
+            <!-- HERO REAL-WORLD RANGE PILL (2-Row Stacked on Portrait | Clean Single Row on Landscape) -->
+            <button id="btn-range-abrp" type="button" class="w-full rounded-xl border border-emerald-500/45 bg-emerald-950/65 hover:bg-emerald-900/60 px-3 py-2 sm:py-1.5 short-ls-pill-pad text-left transition flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+              <div class="flex items-center justify-between sm:justify-start gap-1.5 w-full sm:w-auto">
+                <div class="flex items-center gap-1.5">
+                  <span id="abrp-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" title="ABRP status"></span>
+                  <span class="text-[11px] font-bold tracking-wider text-emerald-200 uppercase whitespace-nowrap">RANGE</span>
                 </div>
-                <div class="flex items-baseline justify-between sm:justify-end gap-2 w-full sm:w-auto">
-                  <span id="val-range-mi" class="font-num text-3xl sm:text-2xl short-ls-range-val font-bold text-white leading-none whitespace-nowrap">— mi</span>
-                  <span id="val-rem-kwh-ls" class="hidden sm:inline font-num text-xs font-bold text-emerald-300/90 whitespace-nowrap">• — kWh</span>
-                </div>
-              </button>
+                <span id="val-rem-kwh" class="font-num text-xs font-bold text-emerald-300/90 whitespace-nowrap sm:hidden">• — kWh</span>
+              </div>
+              <div class="flex items-baseline justify-between sm:justify-end gap-1.5 w-full sm:w-auto">
+                <span id="val-range-mi" class="font-num text-3xl sm:text-2xl short-ls-range-val font-bold text-white leading-none whitespace-nowrap">— mi</span>
+                <span id="val-rem-kwh-ls" class="hidden sm:inline font-num text-xs font-bold text-emerald-300/90 whitespace-nowrap">• — kWh</span>
+              </div>
+            </button>
 
-              <!-- HERO EFFICIENCY BAR (Tap to toggle LIVE vs TRIP) -->
-              <button id="btn-eff-toggle" type="button" class="w-full rounded-xl border border-slate-700/80 bg-slate-950/85 hover:border-cyan-400/60 px-3 py-2 sm:py-1.5 text-left transition">
-                <div class="flex items-center justify-between gap-2">
-                  <span id="eff-mode-badge" class="px-2 py-0.5 rounded-md border border-cyan-400/60 bg-cyan-500/20 text-cyan-200 text-[10px] font-bold tracking-wider uppercase whitespace-nowrap">LIVE</span>
-                  <div class="font-num text-2xl sm:text-xl short-ls-eff-val font-bold text-white leading-none whitespace-nowrap">
-                    <span id="val-eff">—</span> <span class="text-xs sm:text-sm font-bold text-slate-300">mi/kWh</span>
-                  </div>
+            <!-- HERO EFFICIENCY BAR (Tap to toggle LIVE vs TRIP) -->
+            <button id="btn-eff-toggle" type="button" class="w-full rounded-xl border border-slate-700/80 bg-slate-950/85 hover:border-cyan-400/60 px-3 py-2 sm:py-1.5 short-ls-pill-pad text-left transition">
+              <div class="flex items-center justify-between gap-2">
+                <span id="eff-mode-badge" class="px-2 py-0.5 rounded-md border border-cyan-400/60 bg-cyan-500/20 text-cyan-200 text-[10px] font-bold tracking-wider uppercase whitespace-nowrap">LIVE</span>
+                <div class="font-num text-2xl sm:text-xl short-ls-eff-val font-bold text-white leading-none whitespace-nowrap">
+                  <span id="val-eff">—</span> <span class="text-xs sm:text-sm font-bold text-slate-300">mi/kWh</span>
                 </div>
-                <div class="w-full h-2.5 sm:h-2 rounded-full bg-slate-800 overflow-hidden mt-1.5">
-                  <div id="bar-consumption" class="h-full rounded-full smooth-bar" style="width: 0%; background: linear-gradient(90deg, #f59e0b 0%, #10b981 55%, #22d3ee 100%);"></div>
-                </div>
-                <div class="flex items-center justify-between font-num text-[10px] font-bold text-slate-400 mt-1 leading-none">
-                  <span>0</span>
-                  <span>4</span>
-                  <span>8 mi/kWh</span>
-                </div>
-              </button>
+              </div>
+              <div class="w-full h-2.5 sm:h-2 rounded-full bg-slate-800 overflow-hidden mt-1.5 short-ls-bar-mt">
+                <div id="bar-consumption" class="h-full rounded-full smooth-bar" style="width: 0%; background: linear-gradient(90deg, #f59e0b 0%, #10b981 55%, #22d3ee 100%);"></div>
+              </div>
+              <div class="flex items-center justify-between font-num text-[10px] font-bold text-slate-400 mt-1 short-ls-lbl-mt leading-none">
+                <span>0</span>
+                <span>4</span>
+                <span>8 mi/kWh</span>
+              </div>
+            </button>
 
-            </div>
           </div>
         </div>
 
         <!-- BATTERY PACK THERMAL READINESS CARD (Stacks on Portrait to prevent overlap | Sleek Row on Landscape) -->
-        <div class="hud-glass rounded-2xl px-3 py-2 sm:py-1.5 shrink-0">
+        <div class="hud-glass rounded-2xl px-3 py-2 sm:py-1.5 short-ls-temp-pad shrink-0">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2">
             <div class="flex items-center justify-between sm:justify-start gap-2.5">
               <div class="flex items-center gap-2">
@@ -375,7 +380,7 @@
                 </div>
                 <div>
                   <div id="val-temp-minmax" class="font-num text-[10px] font-bold text-slate-400 uppercase leading-none">PACK MIN —°C • MAX —°C</div>
-                  <div id="val-temp-main" class="font-num text-xl sm:text-lg font-bold text-white leading-tight mt-0.5">—°C</div>
+                  <div id="val-temp-main" class="font-num text-xl sm:text-base font-bold text-white leading-tight mt-0.5">—°C</div>
                 </div>
               </div>
             </div>
@@ -386,10 +391,10 @@
           </div>
 
           <!-- Scale-Accurate 0°C – 45°C Thermal Bar -->
-          <div class="relative w-full h-2 rounded-full mt-2 sm:mt-1.5" style="background: linear-gradient(90deg, #ef4444 0%, #f59e0b 25%, #10b981 55%, #10b981 75%, #f59e0b 88%, #ef4444 100%);">
+          <div class="relative w-full h-2 rounded-full mt-2 sm:mt-1.5 short-ls-bar-mt" style="background: linear-gradient(90deg, #ef4444 0%, #f59e0b 25%, #10b981 55%, #10b981 75%, #f59e0b 88%, #ef4444 100%);">
             <div id="temp-marker" class="smooth-bar absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-slate-950 shadow-md" style="left: 50%;"></div>
           </div>
-          <div class="flex items-center justify-between font-num text-[9px] font-bold text-slate-400 mt-1 leading-none">
+          <div class="flex items-center justify-between font-num text-[9px] font-bold text-slate-400 mt-1 short-ls-lbl-mt leading-none">
             <span>0°C</span>
             <span>10°C</span>
             <span>25°C</span>
@@ -545,7 +550,7 @@
       </div>
     </div>
 
-    <!-- VISUALISATION A: 88-Cell Responsive Heatmap Matrix (4/8 cols Portrait / 11 cols Landscape) -->
+    <!-- VISUALISATION A: 88-Cell Responsive Heatmap Matrix (4 cols Portrait / 11 cols Landscape) -->
     <div id="p2-view-grid" class="hud-glass rounded-2xl p-2 sm:p-2.5">
       <div id="cells-heatmap-grid" class="grid grid-cols-4 sm:grid-cols-11 gap-1.5 sm:gap-1"></div>
     </div>
@@ -603,7 +608,7 @@
       <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
         <div>
           <h3 class="text-base font-bold text-white">Real-World Range &amp; ABRP Live Telemetry</h3>
-          <p class="text-xs text-slate-400">38.3 kWh usable • SOH-adjusted • Live BLE only</p>
+          <p class="text-xs text-slate-400">38.3 kWh usable • SOH-adjusted • Stabilised blend</p>
         </div>
         <button data-close="modal-range" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 font-bold hover:text-white">✕</button>
       </div>
@@ -1641,6 +1646,7 @@
         this.tripRegenKwh = 0;
         this.smoothedLiveEff = null;
         this.lastSampleTs = 0;
+        RangeEstimator.resetSmoothing();
       },
 
       haversineMiles(lat1, lon1, lat2, lon2) {
@@ -1877,25 +1883,68 @@
     };
 
     /* =========================================================================
-     * 9. STAGE 3: REAL-WORLD RANGE ESTIMATOR & ABRP LIVE TELEMETRY CLIENT
+     * 9. STAGE 3: STABILISED REAL-WORLD RANGE ESTIMATOR & ABRP TELEMETRY CLIENT
      * ========================================================================= */
     const RangeEstimator = {
       USABLE_KWH_NEW: 38.3,
+      PRIOR_MILES: 8.0, // Virtual baseline anchor miles to prevent early-trip hill/accel swings
       baselineEff: parseFloat(safeGetStorage('ioniq_baseline_eff', '4.2')) || 4.2,
+      smoothedEff: null,
 
-      compute(socDisp, sohPct, effMiPerKwh, tripMiles = 0) {
+      resetSmoothing() {
+        this.smoothedEff = null;
+      },
+
+      compute(socDisp, sohPct, effMiPerKwh, tripMiles = 0, tripKwhNet = null, applyDamping = true) {
         if (!Number.isFinite(socDisp)) return null;
         const sohFactor = Number.isFinite(sohPct) ? Math.max(0.5, Math.min(1.05, sohPct / 100)) : 0.97;
         const remKwh = this.USABLE_KWH_NEW * sohFactor * (Math.max(0, Math.min(100, socDisp)) / 100);
         const safeKwh = this.USABLE_KWH_NEW * sohFactor * (Math.max(0, Math.min(100, socDisp) - 10) / 100);
-        const useLive = tripMiles >= 0.5 && Number.isFinite(effMiPerKwh) && effMiPerKwh >= 1.5;
-        const eff = useLive ? effMiPerKwh : this.baselineEff;
+
+        const base = Math.max(2.0, Math.min(7.5, this.baselineEff || 4.2));
+        let targetEff = base;
+        let liveWeightPct = 0;
+
+        if (tripMiles >= 0.2 && Number.isFinite(tripKwhNet)) {
+          // Energy-conserving Bayesian blend: 8 virtual baseline miles + real trip miles & net kWh
+          const priorKwh = this.PRIOR_MILES / base;
+          const totalKwh = Math.max(0.25, priorKwh + tripKwhNet);
+          const rawBlended = (this.PRIOR_MILES + tripMiles) / totalKwh;
+          targetEff = Math.max(2.2, Math.min(6.8, rawBlended));
+          liveWeightPct = Math.round((tripMiles / (this.PRIOR_MILES + tripMiles)) * 100);
+        } else if (tripMiles >= 0.2 && Number.isFinite(effMiPerKwh) && effMiPerKwh >= 1.5) {
+          // Harmonic energy blend fallback when only efficiency is provided (Mock Mode / tests)
+          const priorKwh = this.PRIOR_MILES / base;
+          const liveKwh = tripMiles / Math.max(1.5, Math.min(8.5, effMiPerKwh));
+          const rawBlended = (this.PRIOR_MILES + tripMiles) / (priorKwh + liveKwh);
+          targetEff = Math.max(2.2, Math.min(6.8, rawBlended));
+          liveWeightPct = Math.round((tripMiles / (this.PRIOR_MILES + tripMiles)) * 100);
+        }
+
+        // Gentle low-pass damping so hills & acceleration never jerk the displayed miles
+        let eff = targetEff;
+        if (applyDamping) {
+          if (this.smoothedEff === null) {
+            this.smoothedEff = targetEff;
+          } else {
+            this.smoothedEff = this.smoothedEff * 0.92 + targetEff * 0.08;
+          }
+          eff = this.smoothedEff;
+        }
+
+        const sourceLabel = liveWeightPct === 0
+          ? `Baseline (${eff.toFixed(1)} mi/kWh)`
+          : liveWeightPct >= 75
+            ? `Live Trip (${eff.toFixed(1)} mi/kWh • ${liveWeightPct}% live)`
+            : `Blended (${eff.toFixed(1)} mi/kWh • ${liveWeightPct}% live)`;
+
         return {
           remKwh,
           totalMi: Math.round(remKwh * eff),
           safeMi: Math.round(safeKwh * eff),
           effUsed: eff,
-          sourceLabel: useLive ? `Live Trip Avg (${eff.toFixed(1)} mi/kWh)` : `Baseline (${eff.toFixed(1)} mi/kWh)`
+          liveWeightPct,
+          sourceLabel
         };
       }
     };
@@ -2516,13 +2565,13 @@
       if (!btn) return;
       if (!LiveTripTracker.gpsEnabled) {
         btn.textContent = 'GPS: OFF';
-        btn.className = 'px-2 py-0.5 rounded-lg border border-slate-700 bg-slate-900/85 text-slate-300 text-[10px] sm:text-[11px] font-bold whitespace-nowrap hover:border-cyan-400 transition';
+        btn.className = 'px-1.5 sm:px-2 py-0.5 rounded-lg border border-slate-700 bg-slate-900/85 text-slate-300 text-[10px] font-bold whitespace-nowrap hover:border-cyan-400 transition';
       } else if (LiveTripTracker.gpsLost) {
         btn.textContent = 'GPS LOST';
-        btn.className = 'px-2 py-0.5 rounded-lg border border-rose-500/70 bg-rose-500/20 text-rose-200 text-[10px] sm:text-[11px] font-bold whitespace-nowrap animate-pulse';
+        btn.className = 'px-1.5 sm:px-2 py-0.5 rounded-lg border border-rose-500/70 bg-rose-500/20 text-rose-200 text-[10px] font-bold whitespace-nowrap animate-pulse';
       } else {
         btn.textContent = 'GPS: ON';
-        btn.className = 'px-2 py-0.5 rounded-lg border border-emerald-500/60 bg-emerald-500/20 text-emerald-200 text-[10px] sm:text-[11px] font-bold whitespace-nowrap';
+        btn.className = 'px-1.5 sm:px-2 py-0.5 rounded-lg border border-emerald-500/60 bg-emerald-500/20 text-emerald-200 text-[10px] font-bold whitespace-nowrap';
       }
     }
 
@@ -2569,6 +2618,7 @@
       t.speedMph = 0;
       t.regenKwh = 0;
       AppState.peakRpm = 0;
+      RangeEstimator.resetSmoothing();
       CellPackTracker.clear();
       renderDashboard();
     }
@@ -2667,7 +2717,7 @@
         const is3d = !showDash && mphVal >= 100;
         mphEl.className = is3d
           ? 'font-num text-[3.8rem] sm:text-[4.1rem] short-ls-speed-3d font-bold text-white leading-[0.88] drop-shadow-[0_4px_16px_rgba(0,0,0,0.7)]'
-          : 'font-num text-[5.2rem] sm:text-[5.4rem] short-ls-speed font-bold text-white leading-[0.86] drop-shadow-[0_4px_16px_rgba(0,0,0,0.7)]';
+          : 'font-num text-[5.2rem] sm:text-[5.2rem] short-ls-speed font-bold text-white leading-[0.86] drop-shadow-[0_4px_16px_rgba(0,0,0,0.7)]';
       }
       if (srcEl) {
         if (AppState.mockMode) {
@@ -2699,9 +2749,16 @@
         }
       }
 
-      // Real-World Remaining Range
+      // Stabilised Real-World Remaining Range (8-mile baseline anchor + low-pass damping)
       const effForRange = AppState.mockMode ? t.effVal : LiveTripTracker.getTripAvgEff();
-      const rng = RangeEstimator.compute(t.socDisp, t.soh, effForRange, AppState.mockMode ? 5 : LiveTripTracker.tripMiles);
+      const rng = RangeEstimator.compute(
+        t.socDisp,
+        t.soh,
+        effForRange,
+        AppState.mockMode ? 12 : LiveTripTracker.tripMiles,
+        AppState.mockMode ? null : LiveTripTracker.tripKwhNet,
+        true
+      );
       document.getElementById('val-range-mi').textContent = rng ? `${rng.totalMi} mi` : '— mi';
       const kwhTxt = rng ? `• ${rng.remKwh.toFixed(1)} kWh` : '• — kWh';
       document.getElementById('val-rem-kwh').textContent = kwhTxt;
@@ -2975,10 +3032,15 @@
       const dtcs = DTCScanner.parseModeResponse('7EB044A010C170000', '0A');
       assert('DTC Mode 0A P0C17 Decode & Hyundai Note', dtcs.length === 1 && dtcs[0].code === 'P0C17' && /Hyundai/i.test(dtcs[0].note));
 
-      // 10: Range Math & ABRP Payload Check
-      const rng = RangeEstimator.compute(50, 100, 4.0, 2.0);
+      // 10: Stabilised Range Blending (resists early 0.6 mi uphill plunge) & ABRP Payload Check
+      const savedBase = RangeEstimator.baselineEff;
+      const savedSmooth = RangeEstimator.smoothedEff;
+      RangeEstimator.baselineEff = 4.2;
+      const rngEarly = RangeEstimator.compute(50, 100, 2.4, 0.6, 0.25, false); // raw 2.4 mi/kWh would plunge to 46 mi; blended stays ~76 mi
+      RangeEstimator.baselineEff = savedBase;
+      RangeEstimator.smoothedEff = savedSmooth;
       const abrp = ABRPClient.buildPayload({ socDisp: 50, kw: 12.5, tempAvg: 24, soh: 96, volts: 335, amps: 37.3, motorRpm: 3200, speedMph: 32 });
-      assert('Range Math (77 mi) & ABRP Payload Check', rng && rng.totalMi === 77 && abrp.soc === 50 && abrp.is_parked === 0);
+      assert('Stabilised Range Blend (76 mi vs 46 mi plunge) & ABRP Check', rngEarly && rngEarly.totalMi === 76 && abrp.soc === 50 && abrp.is_parked === 0);
 
       // 11: Real 220101 Module Temps (20,21,20,23,24°C) & HV Isolation Resistance (3000 kOhm)
       const drive220101 = '7EC103E620101FFFDE7 | 7EC21FF250000000003 | 7EC2200210BFC181414 | 7EC23151417180009AE | 7EC240EAE4400009800 | 7EC250140BA00013F03 | 7EC2600006B31000066 | 7EC27B1001B729A0D01 | 7EC2832000000000BB8';
@@ -3078,11 +3140,13 @@
       // Top bar controls
       document.getElementById('mock-scenario').addEventListener('change', (e) => {
         AppState.scenario = e.target.value;
+        RangeEstimator.resetSmoothing();
         stepMockSimulator();
       });
 
       document.getElementById('btn-mock-toggle').addEventListener('click', () => {
         AppState.mockMode = !AppState.mockMode;
+        RangeEstimator.resetSmoothing();
         if (AppState.mockMode) {
           if (BLEOBDClient.connected) BLEOBDClient.disconnect();
           setConnBadge('Mock', 'ok');
@@ -3196,6 +3260,7 @@
         const v = parseFloat(e.target.value);
         if (Number.isFinite(v) && v >= 2.0 && v <= 7.5) {
           RangeEstimator.baselineEff = v;
+          RangeEstimator.resetSmoothing();
           safeSetStorage('ioniq_baseline_eff', v);
           renderDashboard();
         }
